@@ -19,12 +19,14 @@ Free means free: no ads, no subscriptions, no account, no servers, no tracking. 
 ## Features
 
 - **Scan**: iPhone Pro with LiDAR uses Apple's RoomPlan (walls, doors, windows, furniture). Every other iPhone traces the room: tap each floor corner with a live tape-measure readout, and corners that are nearly square are squared up. Then aim at the top of a wall for the ceiling height, and at two opposite corners of each door and window.
+- **Know how exact it is** (after blender-anything): every size carries a ± in centimetres, from RoomPlan's confidence on LiDAR phones and, when tracing, from how far away and how low each corner was tapped (far, shallow taps are flagged as weak, and corners are only taken while tracking is steady). Finish a trace at the first corner and Cutaway measures how far tracking drifted on the way round, then shares the drift out between the corners (the surveyor's compass rule). The ceiling can be read on several walls; the spread is its error.
+- **Check it**: measure one wall with a tape and correct the whole room to match (a tape beats any scan); compare two measurements of the same room, with walls paired up and differences bigger than both errors marked; or lay a robot vacuum's map, or any floor plan picture, under the walls and line it up by hand. Will it fit? says when a gap is within the measuring error.
 - **Fix it**: rename, retype or resize anything the scan got wrong, set the ceiling, add or edit doors and windows, and undo any change.
 - **See it**: a 3D cutaway where the walls in your way fade out, an architect-style floor plan, and every number with how sure it is.
 - **Will it fit?**: drop in a sofa, bed or wardrobe (common sizes, your own, or furniture from your other rooms when you're moving house). It lands where it fits best; drag and turn it, and see straight away whether it fits and how much space is left.
 - **Paint and flooring**: litres of paint, flooring with waste, skirting boards and wallpaper rolls, from the measured walls.
 - **Share**: a 3D link that opens in any browser (the room lives inside the link, nothing is uploaded), where whoever opens it can try their own furniture and send the room back; a picture card with a QR code; a spinning vertical video for Reels and TikTok; and AR models for Messages.
-- **Export**: a two-page room report (PDF), Blender script (real size, named objects, evidence table), USDZ, OBJ, floor plan PDF, SVG, PNG, CSV, JSON.
+- **Export**: a two-page room report (PDF), Blender script (real size, named objects, evidence table with ± errors), USDZ, OBJ, floor plan PDF, SVG, PNG, CSV, JSON. Every format carries the errors and the tape check.
 - **Siri and Shortcuts**: "Scan a room with Cutaway", or the `cutaway://scan` link, opens the scanner.
 - **Track a shot**: film a few seconds and get the camera path in Blender with your video behind it and a shadow-catching floor, so CG stays put in your footage.
 
@@ -83,7 +85,7 @@ python tools/test_blender_shot.py /tmp/out          # camera tracking: reproject
 
 The Swift unit tests (`ios/CutawayTests`) check the app against the same references: share links made by Python decode in Swift, and the geometry, tracing maths, fit check, calculators and every export agree. They run on an iPhone simulator in the GitHub workflow, or with Cmd-U in Xcode.
 
-The tracing test runs 600 simulated rooms with 3 cm of tapping error: squaring up makes every corner exactly square and cuts the average wall error from 3.4 cm to 2.4 cm. The shot test checks that a point seen by the phone lands on the same pixel in Blender, for all four ways of holding the phone (worst error 0.0004 px).
+The tracing test runs 600 simulated rooms with 3 cm of tapping error: squaring up makes every corner exactly square and cuts the average wall error from 3.4 cm to 2.4 cm. It then walks 1,200 rooms with tracking that drifts 1 cm per metre: finishing at the first corner and sharing the drift out cuts the average wall error from 4.0 cm to 1.3 cm (at 0.5 cm per metre, from 2.5 cm to 1.3 cm). The shot test checks that a point seen by the phone lands on the same pixel in Blender, for all four ways of holding the phone (worst error 0.0004 px).
 
 ## Credits
 
