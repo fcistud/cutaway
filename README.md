@@ -15,7 +15,7 @@ Every earlier version is kept on its own branch: see [VERSIONS.md](VERSIONS.md).
 | `ios/` | The iPhone app (SwiftUI, RoomPlan, ARKit, SceneKit, App Intents). iOS 17+, every iPhone. `project.yml` generates the Xcode project; `CutawayTests/` holds its unit tests. |
 | `docs/` | The website, served free by GitHub Pages: landing page, the shared-room viewer with its furniture check (`docs/r/`), the paint and flooring calculator, privacy policy and help page. |
 | `user-site/` | Two files for your `fcistud.github.io` repository: shared links that open straight in the app, and a `robots.txt` that points search engines at the sitemap. Optional. |
-| `tools/` | The share-link and room format reference, the tracing maths reference, the tests for the Blender exports, the generator for the Swift test cases, and the icon and screenshot scripts. |
+| `tools/` | The share-link and room format reference, the tracing maths reference, the tests for the Blender exports, the generator for the Swift test cases, the icon and screenshot scripts, the 3D library builder (`library/`), the example clip's Blender scripts (`example_clip/`) and the website clip maker (`web_clip.py`). |
 | `.github/workflows/ios.yml` | Builds the app and runs its tests on GitHub's Macs, and uploads to TestFlight when you ask. |
 
 ## Features
