@@ -78,6 +78,18 @@ struct RoomDetailView: View {
         }
         .navigationTitle(room.name)
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            // Only in the Simulator, for App Store pictures: see ScreenshotMode.
+            if let t = ScreenshotMode.roomTab {
+                ScreenshotMode.roomTab = nil
+                tab = t
+                if t == .plan { selected = room.plannedItems.first?.id }
+            }
+            if ScreenshotMode.openFit {
+                ScreenshotMode.openFit = false
+                fitting = true
+            }
+        }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if !history.isEmpty {

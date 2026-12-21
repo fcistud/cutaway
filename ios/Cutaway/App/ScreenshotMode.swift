@@ -1,0 +1,103 @@
+import Foundation
+
+/// For App Store pictures and design checks in the Simulator. Launched with `-screenshots <screen>`, the app forgets
+/// its rooms and settings, fills itself with two example rooms and opens that screen. See tools/screenshots.sh.
+/// Screens: onboarding, empty, home, room3d, plan, numbers, paint, fit, settings, import.
+/// Add `-screenshotUnits imperial` for feet and inches.
+enum ScreenshotMode {
+    static let screen: String? = value(after: "-screenshots")
+    static var on: Bool { screen != nil }
+
+    /// The room that deep links open: the sample flat, made fresh for each launch.
+    static var featuredRoom: UUID?
+    /// Each screen is opened once, when the app starts.
+    private static var opened = false
+
+    private static func value(after flag: String) -> String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
+        return args[i + 1]
+    }
+
+    /// Settings as a new user has them, before any view reads them.
+    static func resetSettings() {
+        guard let screen = screen else { return }
+        let d = UserDefaults.standard
+        for key in ["calc.coats", "calc.coverage", "calc.ceiling", "calc.waste", "calc.pack", "calc.board", "calc.rollW", "calc.rollL"] {
+            d.removeObject(forKey: key)
+        }
+        d.set(screen != "onboarding", forKey: "onboarded")
+        d.set(value(after: "-screenshotUnits") == "imperial" ? UnitSystem.imperial.rawValue : UnitSystem.metric.rawValue, forKey: "units")
+        d.set(true, forKey: "watermark")
+        d.set(true, forKey: "squareCorners")
+        d.set(0, forKey: "goodMoments")
+        d.set(Date().timeIntervalSince1970, forKey: "lastReviewAsk")      // never ask for a rating in a screenshot
+    }
+
+    /// Replaces whatever is stored with the sample flat and a bedroom (whose furniture "Will it fit?" offers).
+    static func fill(_ store: RoomStore) {
+        guard let screen = screen else { return }
+        store.deleteEverything()
+        guard screen != "empty" && screen != "onboarding" else { return }
+        var bedroom = bedroomExample
+        bedroom.created = Date().addingTimeInterval(-3 * 86400)
+        store.save(bedroom)
+        var flat = Room.sample
+        flat.id = UUID()
+        flat.created = Date().addingTimeInterval(-3600)
+        store.save(flat)
+        featuredRoom = flat.id
+    }
+
+    enum Destination {
+        case none, room(UUID, RoomDetailView.Tab), paint(UUID), fit(UUID), settings, importing(Room)
+    }
+
+    /// What to open on launch, once.
+    static func destination() -> Destination {
+        guard let screen = screen, !opened else { return .none }
+        opened = true
+        guard let id = featuredRoom else { return .none }
+        switch screen {
+        case "room3d": return .room(id, .model)
+        case "plan": return .room(id, .plan)
+        case "numbers": return .room(id, .numbers)
+        case "paint": return .paint(id)
+        case "fit": return .fit(id)
+        case "settings": return .settings
+        case "import":
+            var shared = bedroomExample
+            shared.id = UUID()
+            shared.name = "Sam's spare room"
+            shared.source = .shared
+            return .importing(shared)
+        default: return .none
+        }
+    }
+
+    /// Asked for by the room screen when it opens: which tab to show, whether to select the planned furniture,
+    /// and whether to open "Will it fit?".
+    static var roomTab: RoomDetailView.Tab?
+    static var openFit = false
+
+    static let bedroomExample: Room = {
+        let w = 3.4, d = 3.1, h = 2.4
+        let floor = [Pt(x: -w / 2, y: -d / 2), Pt(x: w / 2, y: -d / 2), Pt(x: w / 2, y: d / 2), Pt(x: -w / 2, y: d / 2)]
+        let walls = floor.indices.map { Wall(a: floor[$0], b: floor[($0 + 1) % floor.count], height: h, evidence: .measured) }
+        let openings = [
+            Opening(kind: .window, wall: 0, offset: 1.7, width: 1.2, bottom: 0.9, height: 1.2, evidence: .measured),
+            Opening(kind: .door, wall: 3, offset: 0.65, width: 0.82, bottom: 0, height: 2.03, evidence: .measured),
+        ]
+        func item(_ kind: ItemKind, _ label: String, _ x: Double, _ y: Double, _ iw: Double, _ dp: Double, _ ih: Double) -> Item {
+            Item(kind: kind, label: label, x: x, y: y, bottom: 0, width: iw, depth: dp, height: ih, angle: 0, evidence: .measured, planned: false)
+        }
+        let items = [
+            item(.bed, "Double bed", -0.15, -0.5, 1.45, 2.05, 0.5),
+            item(.storage, "Bedside table", -1.2, -1.3, 0.45, 0.4, 0.55),
+            item(.storage, "Bedside table", 0.88, -1.3, 0.45, 0.4, 0.55),
+            item(.storage, "Wardrobe", 1.15, 1.25, 1.0, 0.6, 2.0),
+            item(.storage, "Chest of drawers", 0.0, 1.31, 0.8, 0.48, 0.9),
+        ]
+        return Room(name: "Bedroom", source: .traced, height: h, floor: floor, walls: walls, openings: openings, items: items)
+    }()
+}

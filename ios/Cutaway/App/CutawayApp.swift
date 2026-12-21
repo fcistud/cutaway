@@ -4,6 +4,10 @@ import SwiftUI
 struct CutawayApp: App {
     @StateObject var store = RoomStore()
 
+    init() {
+        ScreenshotMode.resetSettings()
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView().environmentObject(store)
@@ -21,6 +25,7 @@ struct RootView: View {
             HomeView(path: $path)
                 .navigationDestination(for: UUID.self) { RoomDetailView(roomID: $0) }
                 .navigationDestination(for: Shot.self) { ShotDetailView(shot: $0) }
+                .navigationDestination(for: PaintRoute.self) { PaintScreen(roomID: $0.room) }
         }
         .fullScreenCover(isPresented: Binding(get: { !onboarded }, set: { onboarded = !$0 })) {
             OnboardingView { onboarded = true }
@@ -28,9 +33,32 @@ struct RootView: View {
         .sheet(item: $store.pendingImport) { room in
             ImportView(room: room) { saved in path.append(saved.id) }
         }
+        .onAppear(perform: openScreenshotDestination)
         .onOpenURL(perform: handle)
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
             if let url = activity.webpageURL { handle(url) }
+        }
+    }
+
+    /// Only in the Simulator, for App Store pictures: see ScreenshotMode.
+    private func openScreenshotDestination() {
+        switch ScreenshotMode.destination() {
+        case .none: break
+        case .room(let id, let tab):
+            ScreenshotMode.roomTab = tab
+            path.append(id)
+        case .paint(let id):
+            ScreenshotMode.roomTab = .numbers
+            path.append(id)
+            path.append(PaintRoute(room: id))
+        case .fit(let id):
+            ScreenshotMode.roomTab = .plan
+            ScreenshotMode.openFit = true
+            path.append(id)
+        case .settings:
+            Router.shared.settingsRequested = true
+        case .importing(let room):
+            store.pendingImport = room
         }
     }
 

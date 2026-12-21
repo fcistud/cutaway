@@ -6,6 +6,7 @@ import SwiftUI
 final class Router: ObservableObject {
     static let shared = Router()
     @Published var scanRequested = false
+    @Published var settingsRequested = false
 }
 
 struct ScanRoomIntent: AppIntent {

@@ -95,8 +95,16 @@ struct HomeView: View {
         .onAppear {
             store.reloadShots()
             startRequestedScan()
+            openRequestedSettings()
         }
         .onChange(of: router.scanRequested) { _, _ in startRequestedScan() }
+        .onChange(of: router.settingsRequested) { _, _ in openRequestedSettings() }
+    }
+
+    private func openRequestedSettings() {
+        guard router.settingsRequested else { return }
+        router.settingsRequested = false
+        settings = true
     }
 
     /// From Siri, Shortcuts or a cutaway://scan link.

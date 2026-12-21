@@ -4,7 +4,7 @@ name: iPhone app
 
 on:
   push:
-    paths: ["ios/**", ".github/workflows/ios.yml"]
+    paths: ["ios/**", "tools/screenshots.sh", ".github/workflows/ios.yml"]
   pull_request:
     paths: ["ios/**"]
   workflow_dispatch:
@@ -17,6 +17,8 @@ on:
 jobs:
   build:
     runs-on: macos-latest
+    permissions:
+      contents: write          # to save the screenshots to the "screenshots" branch
     steps:
       - uses: actions/checkout@v4
       - name: Xcode version
@@ -32,19 +34,45 @@ jobs:
           xcodebuild -project Cutaway.xcodeproj -scheme Cutaway -configuration Release \
             -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: unre|BUILD" || true
           grep -q "BUILD SUCCEEDED" build.log
+      - name: Pick the biggest iPhone simulator
+        run: |
+          xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          runtimes = json.load(sys.stdin)["devices"]
+          ios = sorted((k for k in runtimes if ".iOS-" in k), key=lambda k: [int(x) for x in k.split(".iOS-")[1].split("-")])
+          for k in reversed(ios):
+              phones = [d for d in runtimes[k] if d["name"].startswith("iPhone")]
+              if phones:
+                  rank = lambda d: (0 if "Pro Max" in d["name"] else 1 if " Pro" in d["name"] else 2,
+                                    [-int(t) if t.isdigit() else 0 for t in d["name"].split()])
+                  best = min(phones, key=rank)
+                  print("SIM=" + best["udid"]); print("SIM_NAME=" + best["name"]); break
+          ' >> "$GITHUB_ENV"
+          cat "$GITHUB_ENV"
       - name: Run the tests on an iPhone simulator
         run: |
           set -o pipefail
           cd ios
-          SIM=$(xcrun simctl list devices available --json | python3 -c '
-          import json, sys
-          runtimes = json.load(sys.stdin)["devices"]
-          ios = sorted((k for k in runtimes if ".iOS-" in k), key=lambda k: [int(x) for x in k.split(".iOS-")[1].split("-")])
-          print(next(d["udid"] for k in reversed(ios) for d in runtimes[k] if d["name"].startswith("iPhone")))')
-          echo "Simulator: $SIM"
-          xcodebuild -project Cutaway.xcodeproj -scheme Cutaway -destination "id=$SIM" CODE_SIGNING_ALLOWED=NO test 2>&1 | tee test.log \
+          echo "Simulator: $SIM_NAME ($SIM)"
+          xcodebuild -project Cutaway.xcodeproj -scheme Cutaway -destination "id=$SIM" -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO test 2>&1 | tee test.log \
             | grep -E "error:|Test Case .*(passed|failed)|Executed|TEST (SUCCEEDED|FAILED)" || true
           grep -q "TEST SUCCEEDED" test.log
+      - name: Take screenshots of every screen
+        run: |
+          bash tools/screenshots.sh "$SIM" ios/build/Build/Products/Debug-iphonesimulator/Cutaway.app "$RUNNER_TEMP/shots"
+          echo "$SIM_NAME, $(date -u), ${GITHUB_SHA}" > "$RUNNER_TEMP/shots/README.txt"
+      - name: Save the screenshots to the screenshots branch
+        if: always() && github.event_name == 'push' && hashFiles('ios/build/Build/Products/Debug-iphonesimulator/Cutaway.app/Info.plist') != ''
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd "$RUNNER_TEMP/shots"
+          git init -q -b screenshots
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "Screenshots of ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" screenshots
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@v4

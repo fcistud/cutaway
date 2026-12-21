@@ -30,6 +30,7 @@ final class RoomStore: ObservableObject {
         try? fm.createDirectory(at: roomsDir, withIntermediateDirectories: true)
         try? fm.createDirectory(at: shotsDir, withIntermediateDirectories: true)
         reload()
+        if ScreenshotMode.on { ScreenshotMode.fill(self) }
     }
 
     func reload() {

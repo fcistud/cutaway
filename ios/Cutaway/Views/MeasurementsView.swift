@@ -22,9 +22,7 @@ struct MeasurementsView: View {
             }
 
             Section {
-                NavigationLink {
-                    CalculatorsView(room: room, units: units)
-                } label: {
+                NavigationLink(value: PaintRoute(room: room.id)) {
                     Label("Paint, flooring and skirting", systemImage: "paintbrush.pointed")
                 }
             }
@@ -97,6 +95,25 @@ struct MeasurementsView: View {
             }
             Spacer()
             EvidenceChip(evidence: e)
+        }
+    }
+}
+
+/// Opens the paint and flooring calculator for a room.
+struct PaintRoute: Hashable {
+    var room: UUID
+}
+
+struct PaintScreen: View {
+    @EnvironmentObject var store: RoomStore
+    @AppStorage("units") var unitsRaw = UnitSystem.localDefault.rawValue
+    var roomID: UUID
+
+    var body: some View {
+        if let room = store.room(roomID) {
+            CalculatorsView(room: room, units: UnitSystem(rawValue: unitsRaw) ?? .metric)
+        } else {
+            ContentUnavailableView("This room was deleted", systemImage: "trash")
         }
     }
 }
