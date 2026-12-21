@@ -341,9 +341,12 @@ enum EndCard {
             let para = NSMutableParagraphStyle(); para.alignment = .center
             let a: [NSAttributedString.Key: Any] = [.font: title, .foregroundColor: Theme.uiInk, .paragraphStyle: para]
             let b: [NSAttributedString.Key: Any] = [.font: small, .foregroundColor: Theme.uiInk, .paragraphStyle: para]
-            ("Cutaway" as NSString).draw(in: CGRect(x: 0, y: size.height * 0.38, width: size.width, height: title.lineHeight * 1.1), withAttributes: a)
-            ("Made with Cutaway, free on the App Store" as NSString)
-                .draw(in: CGRect(x: size.width * 0.08, y: size.height * 0.38 + title.lineHeight * 1.15, width: size.width * 0.84, height: small.lineHeight * 2.4), withAttributes: b)
+            // Made with / Cutaway / Free on the App Store, centred a little above the middle
+            let top = size.height * 0.36
+            ("Made with" as NSString).draw(in: CGRect(x: 0, y: top, width: size.width, height: small.lineHeight * 1.2), withAttributes: b)
+            ("Cutaway" as NSString).draw(in: CGRect(x: 0, y: top + small.lineHeight * 1.05, width: size.width, height: title.lineHeight * 1.1), withAttributes: a)
+            ("Free on the App Store" as NSString)
+                .draw(in: CGRect(x: 0, y: top + small.lineHeight * 1.05 + title.lineHeight * 1.05, width: size.width, height: small.lineHeight * 1.2), withAttributes: b)
         }
     }
 }

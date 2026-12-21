@@ -167,9 +167,10 @@ enum PlanDrawing {
             p.closeSubpath()
             let colour: Color = g.verdict == .doesNotFit || g.verdict == .blocks ? .red : ink
             ctx.stroke(p, with: .color(colour.opacity(0.9)), style: StrokeStyle(lineWidth: 1.4, dash: [5, 4]))
-            // each name at its own place along the front edge, so sizes that end close together don't overprint
-            let along = Pt(x: cos(g.item.angle), y: sin(g.item.angle)) * (g.item.width * (Double(i % 3) - 1) * 0.3)
-            let edge = g.item.centre + g.item.front * (g.item.depth / 2 + Double(9 / f.scale)) + along
+            // each name just outside its own front edge, one line further out per size, so sizes whose edges are
+            // close together (a king and a super king) don't print over each other
+            let out = Double((9 + 13 * CGFloat(i)) / f.scale)
+            let edge = g.item.centre + g.item.front * (g.item.depth / 2 + out)
             let at = f.point(edge)
             let deg = upright(g.item.angle)
             ctx.drawLayer { l in

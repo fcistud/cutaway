@@ -273,6 +273,31 @@ final class ShotTests: XCTestCase {
         XCTAssertEqual(end.z, 4, accuracy: 1e-4)
     }
 
+    /// The example's T. rex is what the home screen, the App Store pictures and the website show: once the camera has
+    /// found it, it must stay in the picture, standing on the floor in front of the camera.
+    func testTheExampleTRexStaysInThePicture() throws {
+        let folder = try XCTUnwrap(Bundle.main.url(forResource: "Example", withExtension: nil))
+        let d = try XCTUnwrap(ShotData.load(folder))
+        let rex = ExampleShot.rex
+        let lib = try XCTUnwrap(Library.item(rex.model))
+        let speed = lib.speed(for: rex.action, size: rex.size)
+        var seen = 0, counted = 0
+        for f in d.frames where f.time >= 1.2 {
+            counted += 1
+            let (p, _) = rex.pose(at: f.time, duration: d.duration, speed: speed)
+            for h in [Float(0.05), rex.size * 0.9] {            // its feet and its back
+                let c = f.transform.inverse * SIMD4<Float>(p.x, d.floorY + h, p.z, 1)
+                guard c.z < -0.3 else { continue }
+                let u = f.fx * c.x / -c.z + f.cx, v = -f.fy * c.y / -c.z + f.cy
+                if u > 0, u < Float(d.size.width), v > 0, v < Float(d.size.height) { seen += 1 }
+            }
+        }
+        XCTAssertGreaterThan(counted, 48)
+        XCTAssertGreaterThanOrEqual(Double(seen) / Double(counted * 2), 0.95, "the T. rex leaves the picture")
+        // and it ends up roaring at the camera, not walking off
+        XCTAssertEqual(rex.animation(at: d.duration - 0.1, speed: speed), "act")
+    }
+
     func testWalkersStopWhenTheyGetThere() {
         var t = ShotThing(model: "trex", x: 0, z: 0, size: 2.3)
         t.action = "walk"; t.toX = 0; t.toZ = 2; t.then = "act"
@@ -289,9 +314,7 @@ final class ShotTests: XCTestCase {
     func testMakingAVideoOfTheExample() async throws {
         let folder = try XCTUnwrap(Bundle.main.url(forResource: "Example", withExtension: nil))
         let d = try XCTUnwrap(ShotData.load(folder))
-        var rex = ShotThing(model: "trex", x: -3.2, z: 2.5, size: 1.6)
-        rex.action = "walk"; rex.toX = -1.2; rex.toZ = 2.5; rex.then = "act"
-        let url = try await ShotExporter.export(d, things: [rex], endCard: true) { _ in }
+        let url = try await ShotExporter.export(d, things: [ExampleShot.rex], endCard: true) { _ in }
         let asset = AVURLAsset(url: url)
         let seconds = try await asset.load(.duration).seconds
         XCTAssertEqual(seconds, Double(d.frames.count) / d.fps + 1, accuracy: 0.15, "the clip and a one-second end card")
