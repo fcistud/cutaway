@@ -6,6 +6,8 @@ It's the consumer version of [blender-anything](https://github.com/TiElixir/blen
 
 Free means free: no ads, no subscriptions, no account, no servers, no tracking. It costs nothing to run.
 
+Every earlier version is kept on its own branch: see [VERSIONS.md](VERSIONS.md).
+
 ## What's here
 
 | folder | what it is |
