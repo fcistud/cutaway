@@ -1,101 +1,152 @@
 import SwiftUI
 import UIKit
 
-/// Every number in the room, each with how it was measured.
+/// Every number in the room, each with how it was measured, ruled like the schedules on an architect's drawing.
 struct MeasurementsView: View {
     var room: Room
     var units: UnitSystem
     @State var copied = false
 
     var body: some View {
-        List {
-            Section {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
                 TitleBlock(cells: [
-                    ("Floor area", Fmt.area(room.floorArea, units)),
-                    ("Ceiling", Fmt.length(room.height, units)),
-                    ("Around the walls", Fmt.length(room.perimeter, units)),
                     ("Wall to paint", Fmt.area(room.paintableWallArea, units)),
                     ("Volume", Fmt.volume(room.volume, units)),
-                    ("Scanned by", room.source == .lidar ? "LiDAR" : (room.source == .traced ? "Tapping" : "Shared")),
+                    ("Measured by", room.source.method),
                 ])
-                .listRowInsets(EdgeInsets())
-            }
 
-            Section {
                 NavigationLink(value: PaintRoute(room: room.id)) {
-                    Label("Paint, flooring and skirting", systemImage: "paintbrush.pointed")
-                }
-            }
-
-            Section {
-                ForEach(Array(room.walls.enumerated()), id: \.offset) { i, w in
-                    row("Wall \(i + 1)", Fmt.length(w.length, units), w.evidence)
-                }
-            } header: { Text("Walls") } footer: {
-                Text(room.source == .traced ? "Wall lengths come from the corners you tapped. The ceiling height is the one you set." : "Lengths are measured along the inside of each wall.")
-            }
-
-            if !room.openings.isEmpty {
-                Section {
-                    ForEach(Array(room.openings.enumerated()), id: \.offset) { _, o in
-                        row("\(o.kind.title) on wall \(o.wall + 1)",
-                            "\(Fmt.length(o.width, units)) wide, \(Fmt.length(o.height, units)) high" + (o.kind == .window ? ", \(Fmt.length(o.bottom, units)) up" : ""),
-                            o.evidence)
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Paint, flooring and skirting").font(.body.weight(.semibold))
+                            Text("How much to buy for this room").font(.footnote).foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                     }
-                } header: { Text("Doors and windows") }
-            }
+                    .foregroundStyle(Theme.pen)
+                    .padding(.horizontal, 14).padding(.vertical, 12)
+                    .background(Theme.tape.opacity(0.22))
+                    .sheetBorder()
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(SheetPressStyle())
+                .padding(.top, 12)
+                .accessibilityIdentifier("numbers.paint")
 
-            if !room.scannedItems.isEmpty {
-                Section {
-                    ForEach(room.scannedItems) { it in row(it.label, Fmt.dims(it.width, it.depth, it.height, units), it.evidence) }
-                } header: { Text("Furniture") } footer: { Text("Width × depth × height.") }
-            }
+                heading("Walls")
+                ScheduleTable(rows: room.walls.indices.map { i in
+                    ScheduleRow(name: "Wall \(i + 1)", value: Fmt.length(room.walls[i].length, units), evidence: room.walls[i].evidence)
+                })
+                note(room.source == .traced ? "Wall lengths come from the corners you tapped. The ceiling height is the one you set."
+                                            : "Lengths are measured along the inside of each wall.")
 
-            if !room.plannedItems.isEmpty {
-                Section {
-                    ForEach(room.plannedItems) { it in
+                if !room.openings.isEmpty {
+                    heading("Doors and windows")
+                    ScheduleTable(rows: room.openings.map { o in
+                        ScheduleRow(name: "\(o.kind.title) on wall \(o.wall + 1)",
+                                    value: "\(Fmt.length(o.width, units)) wide, \(Fmt.length(o.height, units)) high"
+                                        + (o.kind == .window ? ", \(Fmt.length(o.bottom, units)) up" : ""),
+                                    evidence: o.evidence)
+                    })
+                }
+
+                if !room.scannedItems.isEmpty {
+                    heading("Furniture")
+                    ScheduleTable(rows: room.scannedItems.map { it in
+                        ScheduleRow(name: it.label, value: Fmt.dims(it.width, it.depth, it.height, units), evidence: it.evidence)
+                    })
+                    note("Width × depth × height.")
+                }
+
+                if !room.plannedItems.isEmpty {
+                    heading("Will it fit?")
+                    ScheduleTable(rows: room.plannedItems.map { it in
                         let fit = FitCheck.evaluate(it, in: room, units: units)
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack {
-                                Text(it.label)
-                                Spacer()
-                                Image(systemName: fit.fits ? "checkmark.circle.fill" : "xmark.octagon.fill")
-                                    .foregroundStyle(fit.fits ? Theme.color(for: .measured) : .red)
-                            }
-                            Text(Fmt.dims(it.width, it.depth, it.height, units)).font(.footnote).foregroundStyle(.secondary)
-                            Text(fit.message).font(.footnote)
+                        return ScheduleRow(name: it.label, value: Fmt.dims(it.width, it.depth, it.height, units),
+                                           detail: fit.message, fits: fit.fits)
+                    })
+                }
+
+                heading("How sure is each number?")
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(Evidence.allCases, id: \.self) { e in
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            EvidenceChip(evidence: e).frame(width: 92, alignment: .leading)
+                            Text(e.explanation).font(.footnote).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                } header: { Text("Will it fit?") }
-            }
-
-            Section {
-                ForEach(Evidence.allCases, id: \.self) { e in
-                    HStack(alignment: .firstTextBaseline) {
-                        EvidenceChip(evidence: e).frame(width: 96, alignment: .leading)
-                        Text(e.explanation).font(.footnote).foregroundStyle(.secondary)
-                    }
                 }
-            } header: { Text("How sure is each number?") }
 
-            Section {
                 Button {
                     UIPasteboard.general.string = Exporters.summary(room, units: units)
                     copied = true
-                } label: { Label(copied ? "Copied" : "Copy all measurements", systemImage: copied ? "checkmark" : "doc.on.doc") }
+                } label: { Text(copied ? "Copied" : "Copy all measurements") }
+                    .buttonStyle(TapeButtonStyle(prominent: false, height: 46))
+                    .padding(.top, 22)
             }
+            .padding(16)
         }
+        .background(Theme.desk)
     }
 
-    private func row(_ title: String, _ value: String, _ e: Evidence) -> some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                Text(value).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+    private func heading(_ text: String) -> some View {
+        Text(text)
+            .font(Theme.heading(19, relativeTo: .headline))
+            .foregroundStyle(Theme.pen)
+            .padding(.top, 22).padding(.bottom, 6)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).font(.footnote).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 6)
+    }
+}
+
+struct ScheduleRow {
+    var name: String
+    var value: String
+    var evidence: Evidence? = nil
+    var detail: String? = nil
+    /// For things you're trying in the room: does it fit?
+    var fits: Bool? = nil
+}
+
+/// Rows of a drawing's schedule: what, how big, and how sure.
+struct ScheduleTable: View {
+    var rows: [ScheduleRow]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(rows.indices, id: \.self) { i in
+                let r = rows[i]
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(r.name).font(.body)
+                        Text(r.value).font(Theme.numbers(19, relativeTo: .body)).monospacedDigit()
+                        if let detail = r.detail {
+                            Text(detail).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    Spacer(minLength: 8)
+                    if let e = r.evidence { EvidenceChip(evidence: e) }
+                    if let fits = r.fits {
+                        Text(fits ? "Fits" : "Doesn't fit")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(fits ? Theme.color(for: .measured) : Color.red)
+                    }
+                }
+                .padding(.horizontal, 14).padding(.vertical, 10)
+                .accessibilityElement(children: .combine)
+                if i < rows.count - 1 { Rectangle().fill(Theme.rule).frame(height: 1) }
             }
-            Spacer()
-            EvidenceChip(evidence: e)
         }
+        .foregroundStyle(Theme.pen)
+        .sheetBorder()
     }
 }
 

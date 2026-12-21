@@ -1,77 +1,87 @@
 import SwiftUI
 import RoomPlan
 
-/// Three short pages, shown once. Camera permission is asked for later, when you first scan.
+/// Shown once. The example flat turns slowly while you read one sentence, then you measure a room or look around
+/// the example first. Camera permission is asked for later, when a scan starts.
 struct OnboardingView: View {
-    var onDone: () -> Void
-    @State var page = 0
-    let sample = Room.sample
+    var onMeasure: () -> Void
+    var onExample: () -> Void
+    @AppStorage("units") var unitsRaw = UnitSystem.localDefault.rawValue
+    let example = Room.sample
     let hasLiDAR = RoomCaptureSession.isSupported
+
+    private var units: UnitSystem { UnitSystem(rawValue: unitsRaw) ?? .metric }
 
     var body: some View {
         VStack(spacing: 0) {
-            ZStack(alignment: .bottom) {
-                Theme.tape.ignoresSafeArea(edges: .top)
-                TapeTicks().frame(height: 12)
-            }
-            .frame(height: 16)
-            .overlay(alignment: .bottom) { Rectangle().fill(Theme.ink).frame(height: 2) }
+            TapeTicks(color: Theme.ink)
+                .frame(height: 10)
+                .padding(.top, 4)
+                .background(Theme.tape.ignoresSafeArea(edges: .top))
+                .overlay(alignment: .bottom) { Rectangle().fill(Theme.ink).frame(height: 2) }
 
-            TabView(selection: $page) {
-                VStack(alignment: .leading, spacing: 16) {
-                    Room3DView(room: sample, interactive: false, autoSpin: true)
-                        .frame(maxWidth: .infinity, minHeight: 300)
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
-                    Text("Measure a room by walking around it.").font(Theme.numbers(36, relativeTo: .largeTitle))
-                    Text(hasLiDAR ? "Your iPhone has LiDAR, so walls, doors, windows and furniture appear as you walk."
-                                  : "Tap each corner of the floor and Cutaway draws the walls, measuring as you go. Then aim at the ceiling, doors and windows.")
-                        .foregroundStyle(.secondary)
-                }
-                .padding(24).tag(0)
-
-                VStack(alignment: .leading, spacing: 18) {
-                    Text("Then do something with it.").font(Theme.numbers(36, relativeTo: .largeTitle))
-                    feature("square.grid.3x3", "A floor plan with every wall length", "Save it as an image, PDF or SVG.")
-                    feature("sofa", "Will it fit?", "Try a sofa or a bed at its real size before you buy.")
-                    feature("paintbrush.pointed", "Paint and flooring", "How much to buy, worked out from your walls.")
-                    feature("link", "Send it in 3D", "A link anyone can open, on any phone.")
-                    feature("cube.transparent", "Blender at real size", "And camera tracking for your own videos.")
-                    Spacer()
-                }
-                .padding(24).tag(1)
-
-                VStack(alignment: .leading, spacing: 18) {
-                    Text("Free means free.").font(Theme.numbers(36, relativeTo: .largeTitle))
-                    ForEach(["No ads", "No subscriptions", "No pro version", "No account", "Your rooms stay on this iPhone"], id: \.self) { line in
-                        Label(line, systemImage: "checkmark").font(.title3.weight(.semibold))
+            Room3DView(room: example, interactive: false, autoSpin: true)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay(alignment: .bottomLeading) {
+                    // The drawing's title block: what you get for every room you measure.
+                    HStack(spacing: 0) {
+                        cell("Example flat", nil)
+                        cell("Floor", Fmt.area(example.floorArea, units))
+                        cell("Ceiling", Fmt.length(example.height, units))
                     }
-                    Spacer()
-                    Button("Start measuring", action: onDone).buttonStyle(TapeButtonStyle())
+                    .foregroundStyle(Theme.pen)
+                    .sheetBorder()
+                    .fixedSize()
+                    .padding(16)
+                    .accessibilityElement(children: .combine)
                 }
-                .padding(24).tag(2)
-            }
-            .tabViewStyle(.page(indexDisplayMode: .always))
-            .indexViewStyle(.page(backgroundDisplayMode: .always))
+                .accessibilityLabel("An example flat in 3D, with its floor area and ceiling height")
 
-            if page < 2 {
-                HStack {
-                    Button("Skip", action: onDone)
-                    Spacer()
-                    Button("Next") { withAnimation { page += 1 } }.buttonStyle(.borderedProminent).tint(Theme.ink)
-                }
-                .padding(.horizontal, 24).padding(.bottom, 12)
+            Rectangle().fill(Theme.pen).frame(height: 1.5)
+
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Measure a room by walking around it.")
+                    .font(Theme.numbers(40, relativeTo: .largeTitle))
+                    .foregroundStyle(Theme.pen)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(hasLiDAR
+                     ? "Cutaway draws the floor plan and a 3D model as you go, with every wall, door and window measured. It's free: no account, no ads, nothing to unlock."
+                     : "Tap the corners of a room and Cutaway draws the floor plan and a 3D model, with every wall measured. It's free: no account, no ads, nothing to unlock.")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 10)
+                Button("Measure my first room", action: onMeasure)
+                    .buttonStyle(TapeButtonStyle())
+                    .padding(.top, 22)
+                    .accessibilityIdentifier("onboarding.measure")
+                Button("Look around the example flat first", action: onExample)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.pen)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .padding(.top, 4)
+                    .accessibilityIdentifier("onboarding.example")
             }
+            .padding(.horizontal, 24)
+            .padding(.top, 24)
+            .padding(.bottom, 8)
+            .background(Theme.paper)
         }
-        .background(Color(.systemBackground))
+        .background(Theme.stage)
     }
 
-    private func feature(_ symbol: String, _ title: String, _ detail: String) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: symbol).font(.title2).frame(width: 34)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+    private func cell(_ name: String, _ value: String?) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let value = value {
+                Text(name).font(.caption2).foregroundStyle(.secondary)
+                Text(value).font(Theme.numbers(19)).monospacedDigit()
+            } else {
+                Text(name).font(Theme.heading(19))
             }
         }
+        .padding(.horizontal, 10).padding(.vertical, 6)
+        .frame(maxHeight: .infinity, alignment: value == nil ? .center : .leading)
+        .overlay(alignment: .leading) { if value != nil { Rectangle().fill(Theme.rule).frame(width: 1) } }
     }
 }

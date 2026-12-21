@@ -117,17 +117,28 @@ enum ShareMedia {
     }
 }
 
+/// The markings along a tape measure. Numbered, like centimetres, when there is room.
 struct TapeTicks: View {
+    var numbered = false
+    var color: Color = Theme.ink
+
     var body: some View {
         Canvas { ctx, size in
             var x: CGFloat = 0
             var n = 0
+            let short: CGFloat = numbered ? 0.3 : 0.4, middle: CGFloat = numbered ? 0.52 : 0.7
             while x < size.width {
-                let h = n % 10 == 0 ? size.height : (n % 5 == 0 ? size.height * 0.7 : size.height * 0.4)
-                ctx.fill(Path(CGRect(x: x, y: size.height - h, width: n % 10 == 0 ? 1.4 : 0.9, height: h)), with: .color(Theme.ink))
+                let long = n % 10 == 0
+                let h = long ? size.height : (n % 5 == 0 ? size.height * middle : size.height * short)
+                ctx.fill(Path(CGRect(x: x, y: size.height - h, width: long ? 1.4 : 0.9, height: h)), with: .color(color))
+                if numbered && long && n > 0 {
+                    ctx.draw(Text("\(n / 10)").font(Theme.heading(11)).foregroundColor(color),
+                             at: CGPoint(x: x + 3, y: -1), anchor: .topLeading)
+                }
                 x += 4; n += 1
             }
         }
+        .accessibilityHidden(true)
     }
 }
 

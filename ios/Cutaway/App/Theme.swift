@@ -11,14 +11,61 @@ enum Theme {
 
     static let uiTape = UIColor(red: 1.0, green: 0.78, blue: 0.172, alpha: 1)
     static let uiInk = UIColor(red: 0.137, green: 0.149, blue: 0.169, alpha: 1)
-    static let uiStage = UIColor(red: 0.953, green: 0.961, blue: 0.957, alpha: 1)
+
+    // Colours that follow dark mode. In the dark, drawings turn into light lines on graphite paper.
+    private static func adaptive(_ light: UIColor, _ dark: UIColor) -> UIColor {
+        UIColor { $0.userInterfaceStyle == .dark ? dark : light }
+    }
+    private static func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> UIColor {
+        UIColor(red: r / 255, green: g / 255, blue: b / 255, alpha: a)
+    }
+    /// Lines, borders and text on paper: graphite by day, pale grey at night.
+    static let uiPen = adaptive(uiInk, rgb(226, 230, 228))
+    /// Drawing paper.
+    static let uiPaper = adaptive(rgb(255, 255, 255), rgb(33, 36, 40))
+    /// The surface the sheets lie on.
+    static let uiDesk = adaptive(rgb(236, 239, 237), rgb(18, 20, 23))
+    /// Behind the 3D model. Pictures and videos for sharing always use the light one.
+    static let uiStage = adaptive(rgb(243, 245, 244), rgb(26, 29, 33))
+    static let uiStageLight = rgb(243, 245, 244)
+    /// The 1 m grid inside a floor.
+    static let uiGrid = adaptive(rgb(225, 230, 228), rgb(48, 53, 58))
+    /// Furniture that was scanned, on a plan.
+    static let uiFurniture = adaptive(rgb(241, 242, 241), rgb(52, 57, 62))
+    /// The band across the top of the home screen: tape yellow by day, graphite at night with yellow markings.
+    static let uiBand = adaptive(uiTape, rgb(35, 38, 43))
+    static let uiBandInk = adaptive(uiInk, uiTape)
+    /// Hairlines between rows of a title block.
+    static let uiRule = adaptive(rgb(35, 38, 43, 0.22), rgb(226, 230, 228, 0.2))
+
+    static let pen = Color(uiPen)
+    static let paper = Color(uiPaper)
+    static let desk = Color(uiDesk)
+    static let stage = Color(uiStage)
+    static let rule = Color(uiRule)
+    static let band = Color(uiBand)
+    static let bandInk = Color(uiBandInk)
+
+    private static let measuredColour = Color(adaptive(rgb(46, 125, 79), rgb(112, 204, 142)))
+    private static let estimatedColour = Color(adaptive(rgb(143, 99, 0), rgb(232, 184, 72)))
+    private static let guessedColour = Color(adaptive(rgb(107, 112, 120), rgb(162, 168, 174)))
 
     static func color(for e: Evidence) -> Color {
         switch e {
-        case .measured: return Color(red: 0.18, green: 0.49, blue: 0.31)
-        case .estimated: return Color(red: 0.56, green: 0.39, blue: 0.0)
-        case .guessed: return Color(red: 0.42, green: 0.44, blue: 0.47)
+        case .measured: return measuredColour
+        case .estimated: return estimatedColour
+        case .guessed: return guessedColour
         }
+    }
+
+    /// Navigation titles in the same condensed face as the numbers, so every screen reads as one drawing set.
+    /// Only the fonts change: bar backgrounds stay the system's own (Liquid Glass on iOS 26).
+    static func styleNavigationBars() {
+        let title = UIFont(name: "BarlowCondensed-SemiBold", size: 22) ?? .systemFont(ofSize: 17, weight: .semibold)
+        let large = UIFont(name: "BarlowCondensed-Bold", size: 38) ?? .systemFont(ofSize: 34, weight: .bold)
+        let bar = UINavigationBar.appearance()
+        bar.titleTextAttributes = [.font: UIFontMetrics(forTextStyle: .headline).scaledFont(for: title)]
+        bar.largeTitleTextAttributes = [.font: UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: large)]
     }
 
     /// Condensed numerals, like a tape measure. Falls back to the system font if the bundled one is missing.
@@ -30,20 +77,45 @@ enum Theme {
     }
 }
 
-/// The big yellow button: tape fill, graphite text and outline.
+/// The big yellow button: tape fill, graphite text and outline. Not prominent: paper with a pen outline.
 struct TapeButtonStyle: ButtonStyle {
     var prominent = true
+    var height: CGFloat = 52
+    @Environment(\.isEnabled) var isEnabled
+
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        return configuration.label
             .font(.headline)
-            .foregroundStyle(Theme.ink)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .padding(.horizontal, 16)
-            .background(prominent ? (configuration.isPressed ? Theme.tapeDeep : Theme.tape) : Color(.secondarySystemBackground))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.ink, lineWidth: prominent ? 2 : 1))
-            .clipShape(RoundedRectangle(cornerRadius: 14))
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .foregroundStyle(prominent ? Theme.ink : Theme.pen)
+            .frame(maxWidth: .infinity, minHeight: height)
+            .padding(.horizontal, 14)
+            .background(shape.fill(prominent ? (configuration.isPressed ? Theme.tapeDeep : Theme.tape)
+                                            : (configuration.isPressed ? Theme.desk : Theme.paper)))
+            .overlay(shape.strokeBorder(prominent ? Theme.ink : Theme.pen, lineWidth: prominent ? 2 : 1.5))
+            .opacity(isEnabled ? 1 : 0.45)
     }
+}
+
+/// Tapping a drawing: it dims a little, like pressing on paper.
+struct SheetPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.8 : 1)
+    }
+}
+
+/// A drawing sheet: paper with a pen border and square corners.
+struct SheetBorder: ViewModifier {
+    var width: CGFloat = 1.5
+    func body(content: Content) -> some View {
+        content
+            .background(Theme.paper)
+            .overlay(Rectangle().strokeBorder(Theme.pen, lineWidth: width))
+    }
+}
+
+extension View {
+    func sheetBorder(_ width: CGFloat = 1.5) -> some View { modifier(SheetBorder(width: width)) }
 }
 
 /// A small dot and word saying how a size is known.
@@ -81,14 +153,14 @@ struct TitleBlock: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 10).padding(.vertical, 7)
-                        .overlay(alignment: .trailing) { if c < rows[r].count - 1 { Rectangle().fill(Color.secondary.opacity(0.35)).frame(width: 1) } }
+                        .overlay(alignment: .trailing) { if c < rows[r].count - 1 { Rectangle().fill(Theme.rule).frame(width: 1) } }
                     }
                 }
-                .overlay(alignment: .bottom) { if r < rows.count - 1 { Rectangle().fill(Color.secondary.opacity(0.35)).frame(height: 1) } }
+                .overlay(alignment: .bottom) { if r < rows.count - 1 { Rectangle().fill(Theme.rule).frame(height: 1) } }
             }
         }
-        .background(Color(.systemBackground))
-        .overlay(Rectangle().stroke(Color.primary, lineWidth: 1.5))
+        .foregroundStyle(Theme.pen)
+        .sheetBorder()
         .accessibilityElement(children: .combine)
     }
 }

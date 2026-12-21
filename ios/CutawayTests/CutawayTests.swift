@@ -211,14 +211,14 @@ final class ExportTests: XCTestCase {
         let doc = try XCTUnwrap(PDFDocument(url: url))
         XCTAssertEqual(doc.pageCount, 2)
         let text = doc.string ?? ""
-        XCTAssertTrue(text.contains("Sample flat"), "report text: \(text.prefix(200))")
+        XCTAssertTrue(text.contains("Example flat"), "report text: \(text.prefix(200))")
     }
 
     func testBlenderScriptHasTheRoomInside() throws {
         let url = try Exporters.blenderRoomScript(Room.sample, units: .metric)
         let script = try String(contentsOf: url, encoding: .utf8)
         XCTAssertFalse(script.contains("__CUTAWAY_ROOM_JSON__"))
-        XCTAssertTrue(script.contains("\"Sample flat\""))
+        XCTAssertTrue(script.contains("\"Example flat\""))
         XCTAssertTrue(script.contains("import bpy"))
     }
 

@@ -37,6 +37,7 @@ struct Room3DView: UIViewRepresentable {
             let size = view.bounds.size
             RoomScene.place(b, aspect: size.height > 0 ? Float(size.width / size.height) : 0.8, azimuth: -135)
             if let t = keepCamera { b.camera.simdTransform = t }
+            b.scene.background.contents = nil          // on screen, the view's own colour, which follows dark mode
             view.scene = b.scene
             view.pointOfView = b.camera
             let ctl = view.defaultCameraController

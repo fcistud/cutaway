@@ -2,8 +2,8 @@
 @testable import Cutaway
 
 enum Vectors {
-    static let sampleLink = "1.fVJNT4NQEPwrzZ4fydvlu7eq_0DjpfGACpZIwbRNPBj_u7P7gLZoTCmBmd2Z2X180Y7WkqaOGlpvI8m9iyT27uqhvLgUszI8PDn6RNefbZAEv13qXOJnzRG8MlGQA3jpORfPQLQwRapBU7HzjlP8E-8KaMWhT-FEAHtYAZYAA1RnFELHT1jsoF14w9Ci2q1pMxxNRCncS9HWUl_NBIlU2Xh1QrJElFd7uh2apq5Xp-q5q8mMIp6KMyRBvR_FHD08ro6nqn_VQk6mSh1MYle4XGy3wTexMSMuS2e5M5lkbOmIOrPZkmVsMwuxAwsfzHQW55DOUorJ56kbQ961fdu_nSdisc1GsMA86TwPByWw5b8seq9JLhbNv2kZDy1i_TJYwgriQBrt6GYY3o-7umssJMbN9SPRMTDqdIKMH20O-5dd1R5ID72nNd1X-4-uXjVddaLvHw"
-    static let sampleName = "Sample flat"
+    static let sampleLink = "1.fVLbToNQEPyVZp8Pydnl3jdvf2B8aXxABUukYNommhj_3dk9QFs0ppTAzO7M7B6-aEtrSVNHDa03keTeRRJ7d_FQnl2KWRkeHh19oOvPNkiC3yx1zvGT5ghemCjIATz3nItnIFqYItWgqdh5xyn-iXcFtOLQp3AigD2sAEuAAaozCqHjJyx20C68YWhR7da0GY4mohTupWhrqa9mgkSqbLw6IVkiyqs93QxNU9erY_XU1WRGEU_FGZKg3o9iju4fVodj1b9oISdTpQ4msStcLrbb4JvYmBGXpbPcmUwytnREndlsyTK2mYXYgYUPZjqJc0hnKcXk89SNIW_bvu1fTxOx2GYjWGCedJ6HgxLY8l8WvZckF4vm37SMhxaxfhksYQVxII12dD0Mb4dt3TUWEuPm-pHoGBh1OkHGj672u-dt1e5JD72nNd19Vrv3rl41XXWk7x8"
+    static let sampleName = "Example flat"
     static let sampleArea = 22.32
     static let sampleCounts = (walls: 6, openings: 4, items: 14)
     /// (wall index, [(u0, u1, z0, z1)]) for the sample room.

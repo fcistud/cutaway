@@ -44,38 +44,34 @@ struct RoomDetailView: View {
     @ViewBuilder
     private func content(_ room: Room) -> some View {
         VStack(spacing: 0) {
-            Picker("View", selection: $tab) {
-                ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal).padding(.vertical, 8)
+            RoomTitleBlock(room: room, units: units, tab: $tab)
+                .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 12)
 
             ZStack {
                 switch tab {
                 case .model:
                     Room3DView(room: room)
-                        .ignoresSafeArea(edges: .horizontal)
                         .overlay(alignment: .bottom) {
-                            Text("Drag to turn it. Pinch to zoom.").font(.footnote).foregroundStyle(.secondary).padding(8)
+                            Text("Drag to turn it. Pinch to zoom.").font(.footnote).foregroundStyle(.secondary).padding(10)
                         }
                 case .plan:
                     FloorPlanView(room: room, units: units, selected: $selected) { commit($0, from: room) }
-                        .environment(\.colorScheme, .light)
                 case .numbers:
                     MeasurementsView(room: room, units: units)
                 }
                 if let working = working {
-                    VStack(spacing: 10) {
-                        ProgressView(value: progress > 0 ? progress : nil) { Text(working) }
-                    }
-                    .padding(20).frame(maxWidth: 280)
-                    .background(.regularMaterial).clipShape(RoundedRectangle(cornerRadius: 14))
+                    ProgressView(value: progress > 0 ? progress : nil) { Text(working).font(.subheadline.weight(.semibold)) }
+                        .tint(Theme.pen)
+                        .padding(18).frame(maxWidth: 260)
+                        .sheetBorder()
                 }
             }
             .frame(maxHeight: .infinity)
+            .overlay(alignment: .top) { Rectangle().fill(Theme.pen).frame(height: 1.5) }
 
             actionBar(room)
         }
+        .background(Theme.desk)
         .navigationTitle(room.name)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
@@ -145,8 +141,9 @@ struct RoomDetailView: View {
 
     private func actionBar(_ room: Room) -> some View {
         HStack(spacing: 10) {
-            Button { fitting = true } label: { Label("Will it fit?", systemImage: "sofa") }
+            Button { fitting = true } label: { Text("Will it fit?") }
                 .buttonStyle(TapeButtonStyle())
+                .accessibilityIdentifier("room.fit")
 
             Menu {
                 Section("Anyone can open these") {
@@ -155,24 +152,25 @@ struct RoomDetailView: View {
                     Button { shareVideo(room) } label: { Label("Share a spinning video", systemImage: "film") }
                     Button { shareFile(.usdz, room) } label: { Label("Send in AR (iPhone and iPad)", systemImage: "arkit") }
                 }
+                Menu {
+                    ForEach(Exporters.Format.allCases) { f in
+                        Button { shareFile(f, room) } label: { Label(f.title, systemImage: f.symbol) }
+                    }
+                } label: { Label("Save as a file", systemImage: "doc") }
             } label: {
-                Label("Share", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity, minHeight: 52)
+                Label("Share", systemImage: "square.and.arrow.up")
+                    .font(.headline)
+                    .foregroundStyle(Theme.pen)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.paper))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.pen, lineWidth: 1.5))
             }
-            .buttonStyle(.bordered).tint(.primary)
-
-            Menu {
-                ForEach(Exporters.Format.allCases) { f in
-                    Button { shareFile(f, room) } label: { Label(f.title, systemImage: f.symbol) }
-                }
-            } label: {
-                Label("Export", systemImage: "arrow.down.doc").frame(maxWidth: .infinity, minHeight: 52)
-            }
-            .buttonStyle(.bordered).tint(.primary)
+            .tint(Theme.pen)
+            .accessibilityIdentifier("room.share")
         }
-        .labelStyle(.titleAndIcon)
-        .font(.subheadline.weight(.semibold))
-        .padding(.horizontal).padding(.vertical, 10)
-        .background(.bar)
+        .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 8)
+        .background(Theme.desk)
+        .overlay(alignment: .top) { Rectangle().fill(Theme.rule).frame(height: 1) }
     }
 
     // MARK: changes and undo
@@ -264,5 +262,53 @@ final class ShareText: NSObject, UIActivityItemSource {
     func activityViewControllerPlaceholderItem(_ c: UIActivityViewController) -> Any { text }
     func activityViewController(_ c: UIActivityViewController, itemForActivityType t: UIActivity.ActivityType?) -> Any? {
         t == .copyToPasteboard ? nil : text
+    }
+}
+
+/// The top of a room: its main numbers in a title block, whose bottom row picks the view, like the index of a
+/// drawing set.
+struct RoomTitleBlock: View {
+    var room: Room
+    var units: UnitSystem
+    @Binding var tab: RoomDetailView.Tab
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                stat("Floor", Fmt.area(room.floorArea, units), first: true)
+                stat("Ceiling", Fmt.length(room.height, units))
+                stat("Around the walls", Fmt.length(room.perimeter, units))
+            }
+            .accessibilityElement(children: .combine)
+            Rectangle().fill(Theme.pen).frame(height: 1.5)
+            HStack(spacing: 0) {
+                ForEach(RoomDetailView.Tab.allCases) { t in
+                    Button { tab = t } label: {
+                        Text(t.rawValue)
+                            .font(Theme.heading(19, relativeTo: .headline))
+                            .foregroundStyle(tab == t ? Theme.ink : Theme.pen)
+                            .frame(maxWidth: .infinity, minHeight: 40)
+                            .background(tab == t ? Theme.tape : Color.clear)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(SheetPressStyle())
+                    .overlay(alignment: .leading) { if t != .model { Rectangle().fill(Theme.pen).frame(width: 1.5) } }
+                    .accessibilityAddTraits(tab == t ? .isSelected : [])
+                    .accessibilityIdentifier("room.tab.\(t.rawValue)")
+                }
+            }
+        }
+        .foregroundStyle(Theme.pen)
+        .sheetBorder()
+    }
+
+    private func stat(_ name: String, _ value: String, first: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(name).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+            Text(value).font(Theme.numbers(23, relativeTo: .title3)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 10).padding(.vertical, 6)
+        .overlay(alignment: .leading) { if !first { Rectangle().fill(Theme.rule).frame(width: 1) } }
     }
 }

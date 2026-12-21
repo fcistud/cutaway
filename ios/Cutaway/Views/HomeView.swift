@@ -6,6 +6,7 @@ enum ScanMode: String, Identifiable {
     var id: String { rawValue }
 }
 
+/// Your rooms, drawn as sheets in a drawing set, with the button to measure another.
 struct HomeView: View {
     @EnvironmentObject var store: RoomStore
     @Binding var path: NavigationPath
@@ -13,72 +14,54 @@ struct HomeView: View {
     @State var scanning: ScanMode?
     @State var filming = false
     @State var settings = false
+    @State var renaming: Room?
+    @State var newName = ""
+    @State var deleting: Room?
     @ObservedObject var router = Router.shared
     let hasLiDAR = RoomCaptureSession.isSupported
     private var units: UnitSystem { UnitSystem(rawValue: unitsRaw) ?? .metric }
 
     var body: some View {
-        List {
-            Section {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Measure a room by walking around it.")
-                        .font(Theme.numbers(32, relativeTo: .largeTitle))
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(hasLiDAR
-                         ? "Walk slowly around the room. Walls, doors, windows and furniture appear as you go."
-                         : "Aim at each corner where the wall meets the floor, then at the ceiling, doors and windows. Cutaway draws the room as you go.")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    Button { scanning = hasLiDAR ? .lidar : .trace } label: {
-                        Label("Scan a room", systemImage: "viewfinder")
-                    }
-                    .buttonStyle(TapeButtonStyle())
-                    if hasLiDAR {
-                        Button("Or tap the corners yourself") { scanning = .trace }
-                            .font(.footnote).frame(maxWidth: .infinity)
-                    }
-                    HStack(spacing: 10) {
-                        Button { filming = true } label: { Label("Track a shot", systemImage: "video") }
-                        Button {
-                            let r = store.addSample()
-                            path.append(r.id)
-                        } label: { Label("Sample room", systemImage: "sparkles") }
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(.primary)
-                }
-                .padding(.vertical, 6)
-            }
-
-            Section {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
                 if store.rooms.isEmpty {
-                    Text("Rooms you scan appear here. They stay on this iPhone.")
-                        .foregroundStyle(.secondary)
+                    firstRoom
                 } else {
-                    ForEach(store.rooms) { room in
-                        NavigationLink(value: room.id) { RoomRow(room: room, units: units) }
-                    }
-                    .onDelete { idx in idx.map { store.rooms[$0] }.forEach(store.delete) }
-                }
-            } header: { Text("Your rooms") }
-
-            if !store.shots.isEmpty {
-                Section {
-                    ForEach(store.shots) { shot in
-                        NavigationLink(value: shot) {
-                            Label("\(shot.name), \(Int(shot.duration.rounded())) s", systemImage: "video")
+                    label("Your rooms")
+                    LazyVStack(spacing: 16) {
+                        ForEach(store.rooms) { room in
+                            NavigationLink(value: room.id) { RoomSheet(room: room, units: units) }
+                                .buttonStyle(SheetPressStyle())
+                                .contextMenu {
+                                    Button { newName = room.name; renaming = room } label: { Label("Rename", systemImage: "pencil") }
+                                    Button(role: .destructive) { deleting = room } label: { Label("Delete", systemImage: "trash") }
+                                }
+                                .accessibilityIdentifier("home.room")
                         }
                     }
-                    .onDelete { idx in idx.map { store.shots[$0] }.forEach(store.delete) }
-                } header: { Text("Your shots for Blender") }
+                }
+
+                if !store.shots.isEmpty {
+                    label("Camera shots for Blender")
+                    ruledList(store.shots.map { shot in
+                        RuledRow(title: shot.name, detail: "\(Int(shot.duration.rounded())) seconds, \(Fmt.date(shot.created))") { path.append(shot) }
+                    })
+                }
+
+                label("Also in Cutaway")
+                ruledList([
+                    RuledRow(title: "Look around the example flat", detail: "Try every feature without measuring anything", action: openExample),
+                    RuledRow(title: "Track a camera move", detail: "Film a shot, then add 3D things to it in Blender") { filming = true },
+                ])
             }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 20)
         }
-        .navigationTitle("Cutaway")
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { settings = true } label: { Image(systemName: "gearshape") }
-                    .accessibilityLabel("Settings")
-            }
-        }
+        .background(Theme.desk)
+        .safeAreaInset(edge: .top, spacing: 0) { TapeHeader { settings = true } }
+        .safeAreaInset(edge: .bottom, spacing: 0) { measureBar }
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationTitle("Rooms")
         .fullScreenCover(item: $scanning) { mode in
             ScanFlowView(mode: mode) { room in
                 scanning = nil
@@ -92,6 +75,25 @@ struct HomeView: View {
         .sheet(isPresented: $settings) {
             NavigationStack { SettingsView() }.environmentObject(store)
         }
+        .alert("Rename room", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField("Name", text: $newName)
+            Button("Save") {
+                if var r = renaming {
+                    let t = newName.trimmingCharacters(in: .whitespaces)
+                    if !t.isEmpty { r.name = t; store.save(r) }
+                }
+                renaming = nil
+            }
+            Button("Cancel", role: .cancel) { renaming = nil }
+        }
+        .confirmationDialog("Delete \(deleting?.name ?? "this room")?",
+                            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                            titleVisibility: .visible) {
+            Button("Delete room", role: .destructive) {
+                if let r = deleting { store.delete(r) }
+                deleting = nil
+            }
+        } message: { Text("It's only stored on this iPhone, so it can't be brought back.") }
         .onAppear {
             store.reloadShots()
             startRequestedScan()
@@ -101,13 +103,93 @@ struct HomeView: View {
         .onChange(of: router.settingsRequested) { _, _ in openRequestedSettings() }
     }
 
+    // MARK: parts
+
+    /// No rooms yet: an unmeasured room, waiting for its numbers.
+    private var firstRoom: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            UnmeasuredRoom()
+                .frame(height: 230)
+                .sheetBorder()
+                .padding(.top, 18)
+            Text("No rooms measured yet")
+                .font(Theme.numbers(30, relativeTo: .title))
+                .foregroundStyle(Theme.pen)
+                .padding(.top, 18)
+            Text(hasLiDAR
+                 ? "Walk slowly around a room with your iPhone. Walls, doors, windows and furniture appear as you go, each with its size."
+                 : "Stand in a room and tap each corner where the wall meets the floor. Cutaway draws the walls and measures them as you go.")
+                .font(.body)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 6)
+        }
+    }
+
+    private var measureBar: some View {
+        VStack(spacing: 4) {
+            Button { scanning = hasLiDAR ? .lidar : .trace } label: { Text("Measure a room") }
+                .buttonStyle(TapeButtonStyle())
+                .accessibilityIdentifier("home.measure")
+            if hasLiDAR {
+                Button("Tap the corners instead") { scanning = .trace }
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Theme.pen)
+                    .frame(minHeight: 30)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 10)
+        .padding(.bottom, hasLiDAR ? 0 : 8)
+        .background(Theme.desk.opacity(0.97))
+        .overlay(alignment: .top) { Rectangle().fill(Theme.rule).frame(height: 1) }
+    }
+
+    private func label(_ text: String) -> some View {
+        Text(text)
+            .font(Theme.heading(18, relativeTo: .headline))
+            .foregroundStyle(.secondary)
+            .padding(.top, 22).padding(.bottom, 8)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    /// Rows ruled like a table on a drawing.
+    private func ruledList(_ rows: [RuledRow]) -> some View {
+        VStack(spacing: 0) {
+            ForEach(rows.indices, id: \.self) { i in
+                Button(action: rows[i].action) {
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(rows[i].title).font(.body.weight(.semibold)).foregroundStyle(Theme.pen)
+                            Text(rows[i].detail).font(.footnote).foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                    }
+                    .padding(.horizontal, 14).padding(.vertical, 12)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(SheetPressStyle())
+                if i < rows.count - 1 { Rectangle().fill(Theme.rule).frame(height: 1) }
+            }
+        }
+        .sheetBorder()
+    }
+
+    // MARK: actions
+
+    private func openExample() {
+        let example = store.rooms.first { $0.source == .sample } ?? store.addSample()
+        path.append(example.id)
+    }
+
     private func openRequestedSettings() {
         guard router.settingsRequested else { return }
         router.settingsRequested = false
         settings = true
     }
 
-    /// From Siri, Shortcuts or a cutaway://scan link.
+    /// From Siri, Shortcuts, a cutaway://scan link, or "Measure my first room" when you start.
     private func startRequestedScan() {
         guard router.scanRequested else { return }
         router.scanRequested = false
@@ -115,27 +197,128 @@ struct HomeView: View {
     }
 }
 
-struct RoomRow: View {
+struct RuledRow {
+    var title: String
+    var detail: String
+    var action: () -> Void
+}
+
+/// The band across the top, like the case of a tape measure.
+struct TapeHeader: View {
+    var onSettings: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .center) {
+                Text("Cutaway")
+                    .font(Theme.numbers(32, relativeTo: .largeTitle))
+                    .foregroundStyle(Theme.bandInk)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button(action: onSettings) {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 21, weight: .medium))
+                        .foregroundStyle(Theme.bandInk)
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Settings")
+                .accessibilityIdentifier("home.settings")
+            }
+            .padding(.leading, 16).padding(.trailing, 6)
+            .padding(.bottom, 2)
+            TapeTicks(numbered: true, color: Theme.bandInk).frame(height: 16)
+        }
+        .background(Theme.band.ignoresSafeArea(edges: .top))
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.ink).frame(height: 2) }
+    }
+}
+
+/// One room as a drawing sheet: the plan with its wall lengths, and a title block underneath.
+struct RoomSheet: View {
     var room: Room
     var units: UnitSystem
 
+    private var caption: String {
+        room.source == .sample ? "Example to try things on" : "\(room.source.title), \(Fmt.date(room.created))"
+    }
+
     var body: some View {
-        HStack(spacing: 12) {
-            PlanImage(room: room, units: units, labels: false, scaleBar: false, padding: 6)
-                .frame(width: 60, height: 60)
-                .background(Color.white)
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.secondary.opacity(0.4)))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .environment(\.colorScheme, .light)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(room.name).font(.headline)
-                Text("\(Fmt.area(room.floorArea, units)), \(Fmt.date(room.created))")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                Label(room.source.title, systemImage: room.source.symbol)
-                    .font(.caption).foregroundStyle(.secondary)
+        VStack(spacing: 0) {
+            PlanImage(room: room, units: units, labels: true, scaleBar: false, padding: 34, names: false, area: false, adaptive: true)
+                .frame(height: 200)
+                .frame(maxWidth: .infinity)
+            Rectangle().fill(Theme.pen).frame(height: 1.5)
+            HStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(room.name).font(Theme.heading(23, relativeTo: .title3)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(caption).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 12)
+                stat("Floor", Fmt.area(room.floorArea, units))
+                stat("Ceiling", Fmt.length(room.height, units))
             }
+            .frame(minHeight: 58)
         }
-        .padding(.vertical, 2)
+        .foregroundStyle(Theme.pen)
+        .sheetBorder()
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(room.name), \(Fmt.area(room.floorArea, units)), ceiling \(Fmt.length(room.height, units))")
+        .accessibilityHint("Opens the room")
+    }
+
+    private func stat(_ name: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(name).font(.caption).foregroundStyle(.secondary)
+            Text(value).font(Theme.numbers(22)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .padding(.horizontal, 10)
+        .frame(width: 92, alignment: .leading)
+        .frame(maxHeight: .infinity)
+        .overlay(alignment: .leading) { Rectangle().fill(Theme.rule).frame(width: 1) }
+    }
+}
+
+/// A room nobody has measured yet: dashed walls, the corners you would tap, and dimension lines waiting for numbers.
+struct UnmeasuredRoom: View {
+    @AppStorage("units") var unitsRaw = UnitSystem.localDefault.rawValue
+
+    var body: some View {
+        let unknown = unitsRaw == UnitSystem.imperial.rawValue ? "? ft" : "? m"
+        Canvas { ctx, size in
+            let pen = Theme.pen
+            let w = min(size.width - 110, 260.0), h = min(size.height - 90, 140.0)
+            let x0 = (size.width - w) / 2 + 12, y0 = (size.height - h) / 2 + 10
+            // an L-shaped room, the way most flats are
+            let notchW = w * 0.32, notchH = h * 0.38
+            let pts = [CGPoint(x: x0, y: y0), CGPoint(x: x0 + w, y: y0), CGPoint(x: x0 + w, y: y0 + h - notchH),
+                       CGPoint(x: x0 + w - notchW, y: y0 + h - notchH), CGPoint(x: x0 + w - notchW, y: y0 + h),
+                       CGPoint(x: x0, y: y0 + h)]
+            var walls = Path()
+            walls.addLines(pts)
+            walls.closeSubpath()
+            ctx.stroke(walls, with: .color(pen), style: StrokeStyle(lineWidth: 3, lineCap: .square, dash: [9, 6]))
+            // corner marks where you would tap
+            for p in pts {
+                ctx.stroke(Path(ellipseIn: CGRect(x: p.x - 7, y: p.y - 7, width: 14, height: 14)), with: .color(Theme.tapeDeep), lineWidth: 2)
+            }
+            // dimension lines, above and to the left
+            func dimension(_ a: CGPoint, _ b: CGPoint, label at: CGPoint, vertical: Bool) {
+                var line = Path()
+                line.move(to: a); line.addLine(to: b)
+                let tick: CGFloat = 6
+                for p in [a, b] {
+                    if vertical { line.move(to: CGPoint(x: p.x - tick, y: p.y)); line.addLine(to: CGPoint(x: p.x + tick, y: p.y)) }
+                    else { line.move(to: CGPoint(x: p.x, y: p.y - tick)); line.addLine(to: CGPoint(x: p.x, y: p.y + tick)) }
+                }
+                ctx.stroke(line, with: .color(pen.opacity(0.7)), lineWidth: 1.2)
+                ctx.draw(Text(unknown).font(Theme.heading(17)).foregroundColor(pen), at: at, anchor: .center)
+            }
+            dimension(CGPoint(x: x0, y: y0 - 24), CGPoint(x: x0 + w, y: y0 - 24), label: CGPoint(x: x0 + w / 2, y: y0 - 38), vertical: false)
+            dimension(CGPoint(x: x0 - 24, y: y0), CGPoint(x: x0 - 24, y: y0 + h), label: CGPoint(x: x0 - 46, y: y0 + h / 2), vertical: true)
+        }
+        .accessibilityHidden(true)
     }
 }
 

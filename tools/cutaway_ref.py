@@ -156,7 +156,7 @@ def sample_room():
         items.append({"id": str(uuid.UUID(int=0x5A4D0000 + i)).upper(), "kind": k, "label": label or ITEM_TITLES[k],
                       "x": round(x - cx, 3), "y": round(y - cy, 3), "bottom": b, "width": w, "depth": d, "height": h,
                       "angle": round(a, 5), "evidence": e, "planned": k == "box"})
-    return {"id": "6F1C2B9E-0D8A-4C1E-9A65-2B7E1D3C4A50", "name": "Sample flat", "created": 788000000.0,
+    return {"id": "6F1C2B9E-0D8A-4C1E-9A65-2B7E1D3C4A50", "name": "Example flat", "created": 788000000.0,
             "source": "sample", "height": H, "floor": [pt(*p) for p in P], "walls": walls,
             "openings": openings, "items": items}
 

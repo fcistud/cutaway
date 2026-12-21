@@ -26,9 +26,9 @@ struct FloorPlanView: View {
         GeometryReader { geo in
             let f = PlanFrame(room: room, size: geo.size, zoom: zoom * pinch, pan: pan, bottomReserve: 24)
             Canvas { ctx, size in
-                PlanDrawing.draw(shown, in: &ctx, frame: f, size: size, style: PlanStyle(units: units, selected: selected))
+                PlanDrawing.draw(shown, in: &ctx, frame: f, size: size, style: PlanStyle(units: units, selected: selected).onScreen())
             }
-            .background(Theme.sheet)
+            .background(Theme.desk)
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -70,8 +70,12 @@ struct FloorPlanView: View {
         }
         .overlay(alignment: .topTrailing) {
             if zoom != 1 || pan != .zero {
-                Button("Fit") { withAnimation { zoom = 1; pan = .zero } }
-                    .buttonStyle(.bordered).tint(Theme.ink).padding(10)
+                Button("Whole room") { withAnimation { zoom = 1; pan = .zero } }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.pen)
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .sheetBorder()
+                    .padding(10)
             }
         }
         .overlay(alignment: .bottom) {
@@ -79,7 +83,7 @@ struct FloorPlanView: View {
                 panel(it).padding(10)
             } else if room.plannedItems.isEmpty {
                 Text("Tap Will it fit? to try a sofa, bed or wardrobe in this room.")
-                    .font(.footnote).foregroundStyle(.secondary).padding(.bottom, 34)
+                    .font(.footnote).foregroundStyle(.secondary).padding(.bottom, 12)
             }
         }
         .sheet(item: $editing) { it in
@@ -114,13 +118,20 @@ struct FloorPlanView: View {
     @ViewBuilder
     private func panel(_ it: Item) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(it.label).font(.headline)
+            HStack(alignment: .firstTextBaseline) {
+                Text(it.label).font(Theme.heading(22, relativeTo: .headline))
+                if it.planned {
+                    Text("Trying it").font(.caption.weight(.semibold))
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(Theme.tape).foregroundStyle(Theme.ink)
+                } else {
+                    EvidenceChip(evidence: it.evidence)
+                }
                 Spacer()
-                if it.planned { Text("planned").font(.caption.weight(.semibold)).padding(.horizontal, 6).padding(.vertical, 2).background(Theme.tape).foregroundStyle(Theme.ink).clipShape(Capsule()) }
-                else { EvidenceChip(evidence: it.evidence) }
-                Button { selected = nil } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
-                    .accessibilityLabel("Close")
+                Button { selected = nil } label: {
+                    Image(systemName: "xmark").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).frame(width: 32, height: 32)
+                }
+                .accessibilityLabel("Close")
             }
             Text(Fmt.dims(it.width, it.depth, it.height, units)).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
             if it.planned {
@@ -137,6 +148,7 @@ struct FloorPlanView: View {
                         .labelStyle(.iconOnly)
                 }
                 .buttonStyle(.bordered)
+                .tint(Theme.pen)
             } else {
                 Text("Drag it? Scanned furniture stays where it was measured. Add a copy to try it somewhere else.")
                     .font(.footnote).foregroundStyle(.secondary)
@@ -153,13 +165,14 @@ struct FloorPlanView: View {
                     onChange(r)
                 } label: { Label("Add a copy I can move", systemImage: "plus.square.on.square") }
                 .buttonStyle(.bordered)
+                .tint(Theme.pen)
                 Button { editing = it } label: { Label("Wrong size or name? Edit it", systemImage: "pencil") }
                     .font(.footnote)
             }
         }
         .padding(14)
-        .background(.regularMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .foregroundStyle(Theme.pen)
+        .sheetBorder()
     }
 }
 
@@ -204,13 +217,13 @@ struct FitSheet: View {
                         ForEach(owned) { other in
                             ForEach(other.items) { it in
                                 Button { add(it.label, it.kind, it.width, it.depth, it.height) } label: {
-                                    HStack {
+                                    HStack(spacing: 12) {
+                                        Footprint(width: it.width, depth: it.depth)
                                         VStack(alignment: .leading, spacing: 1) {
                                             Text(it.label).foregroundStyle(.primary)
-                                            Text("from \(other.name)").font(.caption).foregroundStyle(.secondary)
+                                            Text("\(Fmt.dims(it.width, it.depth, it.height, units)), from \(other.name)")
+                                                .font(.footnote).foregroundStyle(.secondary).monospacedDigit()
                                         }
-                                        Spacer()
-                                        Text(Fmt.dims(it.width, it.depth, it.height, units)).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
                                     }
                                 }
                             }
@@ -223,14 +236,17 @@ struct FitSheet: View {
                 Section {
                     ForEach(FitPreset.all) { p in
                         Button { add(p.name, p.kind, p.w, p.d, p.h) } label: {
-                            HStack {
-                                Text(p.name).foregroundStyle(.primary)
-                                Spacer()
-                                Text(Fmt.dims(p.w, p.d, p.h, units)).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                            HStack(spacing: 12) {
+                                Footprint(width: p.w, depth: p.d)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(p.name).foregroundStyle(.primary)
+                                    Text(Fmt.dims(p.w, p.d, p.h, units)).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                                }
                             }
                         }
+                        .accessibilityIdentifier("fit.preset")
                     }
-                } header: { Text("Common sizes") }
+                } header: { Text("Common sizes") } footer: { Text("Drawn to the same scale, so you can compare them.") }
             }
             .navigationTitle("Will it fit?")
             .navigationBarTitleDisplayMode(.inline)
@@ -241,5 +257,24 @@ struct FitSheet: View {
     private func add(_ label: String, _ kind: ItemKind, _ w: Double, _ d: Double, _ h: Double) {
         onAdd(Item(kind: kind, label: label, x: 0, y: 0, bottom: 0, width: w, depth: d, height: h, angle: 0, evidence: .estimated, planned: true))
         dismiss()
+    }
+}
+
+/// A piece of furniture seen from above, at one scale for every row (2.6 m across the box), so sizes compare at a
+/// glance.
+struct Footprint: View {
+    var width: Double
+    var depth: Double
+
+    var body: some View {
+        Canvas { ctx, size in
+            let k = min(size.width, size.height) / 2.6
+            let w = CGFloat(min(width, 2.6)) * k, d = CGFloat(min(depth, 2.6)) * k
+            let r = CGRect(x: (size.width - w) / 2, y: (size.height - d) / 2, width: max(w, 2), height: max(d, 2))
+            ctx.fill(Path(r), with: .color(Theme.tape))
+            ctx.stroke(Path(r), with: .color(Theme.ink), lineWidth: 1.2)
+        }
+        .frame(width: 44, height: 44)
+        .accessibilityHidden(true)
     }
 }

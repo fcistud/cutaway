@@ -565,6 +565,7 @@ struct TraceScanView: View {
 
     @ViewBuilder private var panel: some View {
         VStack(alignment: .leading, spacing: 12) {
+            steps
             Text(instruction).font(.headline)
             if let notice = session.notice { Text(notice).font(.subheadline).foregroundStyle(.secondary) }
             switch session.step {
@@ -617,6 +618,26 @@ struct TraceScanView: View {
         .padding(16)
         .background(.regularMaterial)
         .clipShape(RoundedRectangle(cornerRadius: 18))
+    }
+
+    /// The three stages, in order, with the current one marked like a strip of tape.
+    private var steps: some View {
+        let all: [(TraceSession.Step, String)] = [(.corners, "Corners"), (.height, "Ceiling"), (.openings, "Doors, windows")]
+        let current = all.firstIndex { $0.0 == session.step } ?? 0
+        return HStack(spacing: 0) {
+            ForEach(all.indices, id: \.self) { i in
+                Text("\(i + 1)  \(all[i].1)")
+                    .font(Theme.heading(16, relativeTo: .subheadline))
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .foregroundStyle(i == current ? Theme.ink : (i < current ? Color.primary : Color.secondary))
+                    .frame(maxWidth: .infinity, minHeight: 28)
+                    .background(i == current ? Theme.tape : Color.clear)
+                    .overlay(alignment: .leading) { if i > 0 { Rectangle().fill(Color.primary.opacity(0.35)).frame(width: 1) } }
+            }
+        }
+        .overlay(Rectangle().strokeBorder(Color.primary.opacity(0.6), lineWidth: 1))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Step \(current + 1) of 3: \(all[current].1)")
     }
 
     private var instruction: String {

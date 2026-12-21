@@ -67,7 +67,7 @@ enum RoomScene {
 
     static func build(_ room: Room, selected: UUID? = nil) -> Built {
         let scene = SCNScene()
-        scene.background.contents = Theme.uiStage
+        scene.background.contents = Theme.uiStageLight
         let root = scene.rootNode
         let H = Float(room.height > 0 ? room.height : 2.5)
         let centre = room.centre

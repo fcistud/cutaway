@@ -12,12 +12,12 @@ import cutaway_ref
 out = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "/tmp/cutaway_blender")
 os.makedirs(out, exist_ok=True)
 room = cutaway_ref.sample_room()
-room["name"] = "Sample flat (Mariam's '''quote''' test)"          # names with quotes must not break the script
+room["name"] = "Example flat (Mariam's '''quote''' test)"          # names with quotes must not break the script
 payload = {"app": "Cutaway", "version": 1, "units": "metric", "room": room}
 text = json.dumps(payload, sort_keys=True).replace("'", "\\u0027")  # what the Swift exporter does
 template = open(os.path.join(HERE, "..", "ios", "Cutaway", "Resources", "blender_room.py"), encoding="utf-8").read()
 script = template.replace("__CUTAWAY_ROOM_JSON__", text)
-path = os.path.join(out, "Sample flat.py")
+path = os.path.join(out, "Example flat.py")
 open(path, "w", encoding="utf-8").write(script)
 
 before = set(bpy.data.scenes.keys())

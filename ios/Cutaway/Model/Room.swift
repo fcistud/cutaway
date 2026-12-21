@@ -44,7 +44,7 @@ enum RoomSource: String, Codable {
         case .lidar: return "LiDAR scan"
         case .traced: return "Traced corners"
         case .shared: return "Shared with you"
-        case .sample: return "Sample"
+        case .sample: return "Example"
         }
     }
     var symbol: String {
@@ -52,7 +52,16 @@ enum RoomSource: String, Codable {
         case .lidar: return "camera.metering.matrix"
         case .traced: return "hand.tap"
         case .shared: return "link"
-        case .sample: return "sparkles"
+        case .sample: return "house"
+        }
+    }
+    /// How the sizes were found, in a word or two.
+    var method: String {
+        switch self {
+        case .lidar: return "LiDAR"
+        case .traced: return "Tapping"
+        case .shared: return "Shared"
+        case .sample: return "Example"
         }
     }
 }
@@ -189,7 +198,7 @@ struct Room: Codable, Hashable, Identifiable {
         guard let url = Bundle.main.url(forResource: "sample_room", withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let room = try? JSONDecoder().decode(Room.self, from: data) else {
-            return Room(name: "Sample flat", source: .sample, height: 2.5, floor: [], walls: [], openings: [], items: [])
+            return Room(name: "Example flat", source: .sample, height: 2.5, floor: [], walls: [], openings: [], items: [])
         }
         return room
     }

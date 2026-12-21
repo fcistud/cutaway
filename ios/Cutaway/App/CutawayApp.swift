@@ -6,6 +6,7 @@ struct CutawayApp: App {
 
     init() {
         ScreenshotMode.resetSettings()
+        Theme.styleNavigationBars()
     }
 
     var body: some Scene {
@@ -28,7 +29,15 @@ struct RootView: View {
                 .navigationDestination(for: PaintRoute.self) { PaintScreen(roomID: $0.room) }
         }
         .fullScreenCover(isPresented: Binding(get: { !onboarded }, set: { onboarded = !$0 })) {
-            OnboardingView { onboarded = true }
+            OnboardingView(onMeasure: {
+                onboarded = true
+                // after the cover has gone, so the scanner can be shown
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { Router.shared.scanRequested = true }
+            }, onExample: {
+                onboarded = true
+                let example = store.rooms.first { $0.source == .sample } ?? store.addSample()
+                path.append(example.id)
+            })
         }
         .sheet(item: $store.pendingImport) { room in
             ImportView(room: room) { saved in path.append(saved.id) }

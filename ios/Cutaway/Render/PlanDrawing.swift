@@ -25,9 +25,24 @@ struct PlanStyle {
     var units: UnitSystem
     var labels = true
     var scaleBar = true
+    /// Names of furniture, and the floor area in the roomiest spot. Both need `labels`.
+    var names = true
+    var area = true
     var selected: UUID? = nil
     var inkColor = Theme.ink
     var paperColor = Color.white
+    var gridColor = Theme.grid
+    var furnitureColor = Color(white: 0.945)
+
+    /// Colours that follow dark mode, for drawings on screen. Pictures, PDFs and files keep the light defaults.
+    func onScreen() -> PlanStyle {
+        var s = self
+        s.inkColor = Theme.pen
+        s.paperColor = Theme.paper
+        s.gridColor = Color(Theme.uiGrid)
+        s.furnitureColor = Color(Theme.uiFurniture)
+        return s
+    }
 }
 
 /// Draws a floor plan the way an architect would: walls as thick lines, door swings, window symbols,
@@ -51,7 +66,7 @@ enum PlanDrawing {
             while y < hi.y { grid.move(to: f.point(Pt(x: lo.x, y: y))); grid.addLine(to: f.point(Pt(x: hi.x, y: y))); y += step }
             ctx.drawLayer { layer in
                 layer.clip(to: floor)
-                layer.stroke(grid, with: .color(Theme.grid), lineWidth: 1)
+                layer.stroke(grid, with: .color(style.gridColor), lineWidth: 1)
             }
         }
         // furniture: scanned in grey, planned in tape yellow
@@ -65,11 +80,11 @@ enum PlanDrawing {
             var p = Path()
             p.addLines(it.corners.map(f.point))
             p.closeSubpath()
-            ctx.fill(p, with: .color(it.planned ? Theme.tape : Color(white: 0.945)))
+            ctx.fill(p, with: .color(it.planned ? Theme.tape : style.furnitureColor))
             let sel = it.id == style.selected
             ctx.stroke(p, with: .color(ink.opacity(it.planned || sel ? 1 : 0.5)), lineWidth: sel ? 2.5 : (it.planned ? 1.6 : 1))
             let fit = CGFloat(max(it.width, it.depth)) * f.scale
-            if style.labels && fit > (it.planned ? 24 : 40) { names.append((it, fit)) }
+            if style.labels && style.names && fit > (it.planned ? 24 : 40) { names.append((it, fit)) }
         }
         // walls with their openings
         for (i, w) in room.walls.enumerated() {
@@ -131,11 +146,11 @@ enum PlanDrawing {
             ctx.drawLayer { l in
                 l.translateBy(x: c.x, y: c.y)
                 l.rotate(by: .degrees(deg))
-                l.draw(Text(it.label).font(.system(size: fontSize, weight: .semibold)).foregroundColor(ink.opacity(it.planned ? 1 : 0.75)), at: .zero, anchor: .center)
+                l.draw(Text(it.label).font(.system(size: fontSize, weight: .semibold)).foregroundColor(it.planned ? Theme.ink : ink.opacity(0.75)), at: .zero, anchor: .center)
             }
         }
         // the floor area, in the spot furthest from walls and furniture
-        if style.labels, room.floor.count >= 3, let spot = roomiestSpot(room) {
+        if style.labels, style.area, room.floor.count >= 3, let spot = roomiestSpot(room) {
             ctx.draw(Text(Fmt.area(room.floorArea, style.units)).font(Theme.numbers(22)).foregroundColor(ink), at: f.point(spot), anchor: .center)
         }
         if style.scaleBar {
@@ -188,11 +203,17 @@ struct PlanImage: View {
     var labels = true
     var scaleBar = true
     var padding: CGFloat = 44
+    var names = true
+    var area = true
+    /// Follow dark mode (on screen). Off for pictures and PDFs.
+    var adaptive = false
 
     var body: some View {
         Canvas { ctx, size in
             let f = PlanFrame(room: room, size: size, padding: padding, bottomReserve: scaleBar ? 24 : 0)
-            PlanDrawing.draw(room, in: &ctx, frame: f, size: size, style: PlanStyle(units: units, labels: labels, scaleBar: scaleBar))
+            var style = PlanStyle(units: units, labels: labels, scaleBar: scaleBar, names: names, area: area)
+            if adaptive { style = style.onScreen() }
+            PlanDrawing.draw(room, in: &ctx, frame: f, size: size, style: style)
         }
         .accessibilityLabel("Floor plan of \(room.name), \(Fmt.area(room.floorArea, units))")
     }

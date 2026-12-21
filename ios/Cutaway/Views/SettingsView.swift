@@ -78,7 +78,7 @@ struct ImportView: View {
                 Text("Someone shared a room with you.").font(.subheadline).foregroundStyle(.secondary)
                 Room3DView(room: room)
                     .frame(height: 260)
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                    .overlay(Rectangle().strokeBorder(Theme.pen, lineWidth: 1.5))
                 TitleBlock(cells: [("Room", room.name), ("Floor area", Fmt.area(room.floorArea, units)), ("Ceiling", Fmt.length(room.height, units))])
                 Spacer()
                 Button("Save to my rooms") {
