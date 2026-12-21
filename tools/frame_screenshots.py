@@ -29,15 +29,25 @@ SIZES = [(1206, 2622), (1320, 2868)]
 
 
 def wrap(draw, text, font, width):
-    words, lines, line = text.split(), [], ""
+    """Fewest lines that fit, then the break that makes them most even, so no word sits alone on a line."""
+    words = text.split()
+    greedy, line = [], ""
     for w in words:
         test = (line + " " + w).strip()
         if draw.textlength(test, font=font) <= width or not line:
             line = test
         else:
-            lines.append(line); line = w
-    lines.append(line)
-    return lines
+            greedy.append(line); line = w
+    greedy.append(line)
+    if len(greedy) != 2:
+        return greedy
+    best = greedy
+    for i in range(1, len(words)):
+        a, b = " ".join(words[:i]), " ".join(words[i:])
+        wa, wb = draw.textlength(a, font=font), draw.textlength(b, font=font)
+        if wa <= width and wb <= width and max(wa, wb) < max(draw.textlength(x, font=font) for x in best):
+            best = [a, b]
+    return best
 
 
 def frame(shot, caption, size):

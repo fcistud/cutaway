@@ -83,7 +83,8 @@ struct RoomDetailView: View {
             }
             if ScreenshotMode.openFit {
                 ScreenshotMode.openFit = false
-                fitting = true
+                // after the push has finished, or the sheet may not show
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { fitting = true }
             }
         }
         .toolbar {

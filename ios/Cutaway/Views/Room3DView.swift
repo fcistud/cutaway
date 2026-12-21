@@ -62,14 +62,14 @@ struct Room3DView: UIViewRepresentable {
             pivot = nil
             let b = RoomScene.build(room)
             built = b
-            frame(b, size: view.bounds.size)
+            frame(b, size: view.bounds.size, in: view)
             if let t = keepCamera { b.camera.simdTransform = t; placed = nil }
             b.scene.background.contents = nil          // on screen, the view's own colour, which follows dark mode
             view.scene = b.scene
             view.pointOfView = b.camera
             let ctl = view.defaultCameraController
             ctl.interactionMode = .orbitTurntable
-            ctl.target = SCNVector3(b.target.x, b.target.y, b.target.z)
+            ctl.target = SCNVector3(b.lookAt.x, b.lookAt.y, b.lookAt.z)
             ctl.inertiaEnabled = true
             ctl.maximumVerticalAngle = 80
             ctl.minimumVerticalAngle = 5
@@ -80,10 +80,13 @@ struct Room3DView: UIViewRepresentable {
             RoomScene.updateFade(b, camera: b.camera.simdWorldPosition, instant: true)
         }
 
-        /// The dollhouse view of the whole room, for a view of this shape.
-        private func frame(_ b: RoomScene.Built, size: CGSize) {
-            RoomScene.place(b, aspect: size.width > 0 && size.height > 0 ? Float(size.width / size.height) : 0.8, azimuth: -135)
-            if zoom != 1 { b.camera.simdPosition = b.target + (b.camera.simdPosition - b.target) / zoom }
+        /// The dollhouse view of the whole room, for a view of this shape: centred when it stays put, framed to
+        /// hold from every side when it spins.
+        private func frame(_ b: RoomScene.Built, size: CGSize, in view: SCNView) {
+            RoomScene.place(b, aspect: size.width > 0 && size.height > 0 ? Float(size.width / size.height) : 0.8,
+                            azimuth: -135, centred: !autoSpin)
+            if zoom != 1 { b.camera.simdPosition = b.lookAt + (b.camera.simdPosition - b.lookAt) / zoom }
+            view.defaultCameraController.target = SCNVector3(b.lookAt.x, b.lookAt.y, b.lookAt.z)
             placed = b.camera.simdTransform
         }
 
@@ -95,7 +98,7 @@ struct Room3DView: UIViewRepresentable {
             } else if view.pointOfView !== b.camera || placed == nil || b.camera.simdTransform != placed! {
                 return
             }
-            frame(b, size: size)
+            frame(b, size: size, in: view)
             if autoSpin { startSpin(b) }
             RoomScene.updateFade(b, camera: b.camera.simdWorldPosition, instant: true)
         }

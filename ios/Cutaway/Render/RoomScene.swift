@@ -14,12 +14,18 @@ enum RoomScene {
     final class Built {
         let scene: SCNScene
         let camera: SCNNode
+        /// The middle of the room's box, a little above the floor: what the camera turns around.
         let target: SIMD3<Float>
         let radius: Float
+        /// The room's outline at floor and ceiling height, for framing.
+        let corners: [SIMD3<Float>]
+        /// Where the camera looks after `place`: the target, or the point that centres the room on screen.
+        var lookAt: SIMD3<Float>
         var walls: [WallFade]
         var outside: [Bool]
-        init(scene: SCNScene, camera: SCNNode, target: SIMD3<Float>, radius: Float, walls: [WallFade]) {
+        init(scene: SCNScene, camera: SCNNode, target: SIMD3<Float>, radius: Float, corners: [SIMD3<Float>], walls: [WallFade]) {
             self.scene = scene; self.camera = camera; self.target = target; self.radius = radius
+            self.corners = corners; self.lookAt = target
             self.walls = walls; self.outside = Array(repeating: false, count: walls.count)
         }
     }
@@ -169,22 +175,66 @@ enum RoomScene {
         cam.zNear = 0.05
         cam.zFar = 200
         camNode.camera = cam
-        let target = SIMD3<Float>(Float(centre.x), H * 0.3, Float(centre.y))
+        let (lo, hi) = Geometry.bounds(pts)
+        let target = pts.isEmpty ? SIMD3<Float>(Float(centre.x), H * 0.3, Float(centre.y))
+                                 : SIMD3<Float>(Float((lo.x + hi.x) / 2), H * 0.3, Float((lo.y + hi.y) / 2))
+        let corners = pts.flatMap { p in [P(p, 0), P(p, Double(H))] }
         root.addChildNode(camNode)
-        let built = Built(scene: scene, camera: camNode, target: target, radius: radius, walls: fades)
+        let built = Built(scene: scene, camera: camNode, target: target, radius: radius, corners: corners, walls: fades)
         place(built, aspect: 0.75, azimuth: -135)
         return built
     }
 
-    /// Puts the camera on the dollhouse view: 56° above the floor, from the plan's lower left, framing the room.
-    static func place(_ b: Built, aspect: Float, azimuth: Float, elevation: Float = 56) {
-        let fov = Float(b.camera.camera?.fieldOfView ?? 32) * .pi / 180
-        let half = min(fov / 2, atan(tan(fov / 2) * aspect))
-        let distance = b.radius / sin(half) * (aspect < 1 ? 0.98 : 0.92)
+    /// Puts the camera on the dollhouse view (56° above the floor, from the plan's lower left unless told otherwise)
+    /// with the room's walls filling 90% of the frame. `centred` moves the view so the room sits in the middle, for a
+    /// view that stays put; otherwise the framing holds from every side, for views that turn.
+    static func place(_ b: Built, aspect: Float, azimuth: Float, elevation: Float = 56, centred: Bool = false) {
         let el = elevation * .pi / 180, az = azimuth * .pi / 180
-        let offset = SIMD3<Float>(cos(el) * cos(az), sin(el), -cos(el) * sin(az)) * distance
-        b.camera.simdPosition = b.target + offset
-        b.camera.simdLook(at: b.target, up: SIMD3<Float>(0, 1, 0), localFront: SIMD3<Float>(0, 0, -1))
+        let tanV = tan(Float(b.camera.camera?.fieldOfView ?? 32) * .pi / 360)
+        let tanH = tanV * max(aspect, 0.1)
+        let margin: Float = 0.9
+        func axes(_ az: Float) -> (dir: SIMD3<Float>, right: SIMD3<Float>, up: SIMD3<Float>) {
+            let dir = SIMD3<Float>(cos(el) * cos(az), sin(el), -cos(el) * sin(az))      // from the room to the camera
+            let right = simd_normalize(simd_cross(-dir, SIMD3<Float>(0, 1, 0)))
+            return (dir, right, simd_cross(right, -dir))
+        }
+        /// How far back the camera must be for every corner to fit, looking at `look`.
+        func fit(_ a: (dir: SIMD3<Float>, right: SIMD3<Float>, up: SIMD3<Float>), _ look: SIMD3<Float>) -> Float {
+            var d: Float = 1
+            for p in b.corners {
+                let q = p - look
+                let along = simd_dot(q, a.dir)
+                d = max(d, along + abs(simd_dot(q, a.right)) / (tanH * margin), along + abs(simd_dot(q, a.up)) / (tanV * margin))
+            }
+            return d
+        }
+        let a = axes(az)
+        var look = b.target
+        var dist: Float
+        if centred {
+            dist = fit(a, look)
+            for _ in 0..<3 {                     // move the view to the middle of the room's extent on screen, then refit
+                var lo = SIMD2<Float>(repeating: .greatestFiniteMagnitude)
+                var hi = SIMD2<Float>(repeating: -.greatestFiniteMagnitude)
+                let cam = look + a.dir * dist
+                for p in b.corners {
+                    let v = p - cam
+                    let depth = max(0.01, simd_dot(v, -a.dir))
+                    let s = SIMD2<Float>(simd_dot(v, a.right) / depth / tanH, simd_dot(v, a.up) / depth / tanV)
+                    lo = pointwiseMin(lo, s)
+                    hi = pointwiseMax(hi, s)
+                }
+                guard lo.x <= hi.x else { break }
+                let mid = (lo + hi) / 2
+                look += a.right * (mid.x * tanH * dist) + a.up * (mid.y * tanV * dist)
+                dist = fit(a, look)
+            }
+        } else {
+            dist = stride(from: Float(0), to: 2 * .pi, by: .pi / 6).map { fit(axes($0), look) }.max() ?? fit(a, look)
+        }
+        b.lookAt = look
+        b.camera.simdPosition = look + a.dir * dist
+        b.camera.simdLook(at: look, up: SIMD3<Float>(0, 1, 0), localFront: SIMD3<Float>(0, 0, -1))
     }
 
     /// The cutaway: walls between the camera and the room fade out. Animated unless `instant`.
@@ -207,7 +257,7 @@ enum RoomScene {
     static func snapshot(_ room: Room, size: CGSize, azimuth: Float = -135) -> UIImage? {
         guard let device = MTLCreateSystemDefaultDevice() else { return nil }
         let b = build(room)
-        place(b, aspect: Float(size.width / size.height), azimuth: azimuth)
+        place(b, aspect: Float(size.width / size.height), azimuth: azimuth, centred: true)
         updateFade(b, camera: b.camera.simdPosition, instant: true)
         let renderer = SCNRenderer(device: device, options: nil)
         renderer.scene = b.scene
