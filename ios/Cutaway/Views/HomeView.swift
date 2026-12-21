@@ -73,7 +73,7 @@ struct HomeView: View {
             ShotRecordView { filming = false }.environmentObject(store)
         }
         .sheet(isPresented: $settings) {
-            NavigationStack { SettingsView() }.environmentObject(store)
+            NavigationStack { SettingsView() }.environmentObject(store).tint(Theme.accent)
         }
         .alert("Rename room", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Name", text: $newName)
@@ -362,6 +362,7 @@ struct ScanFlowView: View {
                 store.save(saved)
                 onFinish(saved)
             }
+            .tint(Theme.accent)
         }
         .alert("The scan didn't finish", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
             Button("OK") { onFinish(nil) }

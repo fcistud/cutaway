@@ -87,6 +87,7 @@ enum PlanDrawing {
             if style.labels && style.names && fit > (it.planned ? 24 : 40) { names.append((it, fit)) }
         }
         // walls with their openings
+        var wallLabels: [(text: String, at: CGPoint, degrees: Double, length: Double)] = []
         for (i, w) in room.walls.enumerated() {
             let (d, n, L) = Geometry.frame(of: w, in: room)
             func at(_ u: Double, _ t: Double = 0) -> CGPoint { f.point(w.a + d * u + n * t) }
@@ -122,13 +123,24 @@ enum PlanDrawing {
                 }
             }
             if style.labels {
-                let lp = at(L / 2, T + Double(15 / f.scale))
-                let deg = upright(atan2(d.y, d.x))
-                ctx.drawLayer { l in
-                    l.translateBy(x: lp.x, y: lp.y)
-                    l.rotate(by: .degrees(deg))
-                    l.draw(Text(Fmt.length(L, style.units)).font(Theme.heading(14)).foregroundColor(ink), at: .zero, anchor: .center)
-                }
+                wallLabels.append((Fmt.length(L, style.units), at(L / 2, T + Double(15 / f.scale)), upright(atan2(d.y, d.x)), L))
+            }
+        }
+        // wall lengths, longest first; one that would overlap another is left out (short walls in small drawings)
+        var taken: [CGRect] = []
+        for label in wallLabels.sorted(by: { $0.length > $1.length }) {
+            let text = ctx.resolve(Text(label.text).font(Theme.heading(14)).foregroundColor(ink))
+            let size = text.measure(in: CGSize(width: 1000, height: 100))
+            let r = CGFloat(label.degrees * .pi / 180)
+            let bw = abs(cos(r)) * size.width + abs(sin(r)) * size.height
+            let bh = abs(sin(r)) * size.width + abs(cos(r)) * size.height
+            let box = CGRect(x: label.at.x - bw / 2, y: label.at.y - bh / 2, width: bw, height: bh).insetBy(dx: -3, dy: -2)
+            if taken.contains(where: { $0.intersects(box) }) { continue }
+            taken.append(box)
+            ctx.drawLayer { l in
+                l.translateBy(x: label.at.x, y: label.at.y)
+                l.rotate(by: .degrees(label.degrees))
+                l.draw(text, at: .zero, anchor: .center)
             }
         }
         // corner posts

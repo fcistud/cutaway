@@ -87,8 +87,10 @@ function bind() {
   }));
   const app = appStoreLink(campaignFor("calculator"));
   document.querySelectorAll("[data-get]").forEach((a) => {
-    if (app) a.href = app;
-    else { a.textContent = "Coming soon to the App Store"; a.setAttribute("aria-disabled", "true"); a.removeAttribute("href"); }
+    if (app) { a.href = app; return; }
+    a.textContent = "Try the example flat";              // nothing to download before launch
+    a.href = "r/index.html";
+    a.parentElement.querySelector(".btn.quiet")?.remove();
   });
   applyUnits();
 }

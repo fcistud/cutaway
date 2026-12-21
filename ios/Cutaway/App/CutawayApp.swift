@@ -11,7 +11,9 @@ struct CutawayApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView().environmentObject(store)
+            RootView()
+                .environmentObject(store)
+                .tint(Theme.accent)
         }
     }
 }
@@ -41,6 +43,12 @@ struct RootView: View {
         }
         .sheet(item: $store.pendingImport) { room in
             ImportView(room: room) { saved in path.append(saved.id) }
+                .tint(Theme.accent)
+        }
+        .overlay {
+            if let kind = ScreenshotMode.sharedThing, let example = store.rooms.first(where: { $0.source == .sample }) {
+                SharedThingPreview(kind: kind, room: example)
+            }
         }
         .onAppear(perform: openScreenshotDestination)
         .onOpenURL(perform: handle)

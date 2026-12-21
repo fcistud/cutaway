@@ -19,14 +19,15 @@ shoot() {   # shoot <file name> <screen> [more launch arguments]
   local name="$1"; shift
   xcrun simctl terminate "$SIM" "$BUNDLE" >/dev/null 2>&1 || true
   xcrun simctl launch "$SIM" "$BUNDLE" -screenshots "$@" >/dev/null
-  sleep "${WAIT:-6}"
+  sleep "${WAIT:-5}"
   xcrun simctl io "$SIM" screenshot --type=png "$OUT/$name.png" >/dev/null 2>&1
   echo "took $name"
 }
 
 WAIT=12 shoot warmup home          # the first launch is slow
 rm -f "$OUT/warmup.png"
-for s in onboarding home room3d plan numbers paint fit settings import empty; do shoot "$s" "$s"; done
+for s in onboarding home room3d plan numbers paint fit settings import empty card report report2; do shoot "$s" "$s"; done
+WAIT=25 shoot video video               # the video is made first, which takes a while in the Simulator
 shoot imperial-plan plan -screenshotUnits imperial
 
 xcrun simctl ui "$SIM" appearance dark

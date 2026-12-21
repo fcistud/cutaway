@@ -1,8 +1,12 @@
 import Foundation
+import AVFoundation
+import PDFKit
+import SwiftUI
 
 /// For App Store pictures and design checks in the Simulator. Launched with `-screenshots <screen>`, the app forgets
 /// its rooms and settings, fills itself with two example rooms and opens that screen. See tools/screenshots.sh.
-/// Screens: onboarding, empty, home, room3d, plan, numbers, paint, fit, settings, import.
+/// Screens: onboarding, empty, home, room3d, plan, numbers, paint, fit, settings, import; and what people share:
+/// card (the picture), report and report2 (the PDF's two pages), video (a frame from the middle of the spinning video).
 /// Add `-screenshotUnits imperial` for feet and inches.
 enum ScreenshotMode {
     static let screen: String? = value(after: "-screenshots")
@@ -75,6 +79,12 @@ enum ScreenshotMode {
         }
     }
 
+    /// Something the app makes for sharing, shown on its own so it can be checked.
+    static var sharedThing: String? {
+        guard let screen = screen, ["card", "report", "report2", "video"].contains(screen) else { return nil }
+        return screen
+    }
+
     /// Asked for by the room screen when it opens: which tab to show, whether to select the planned furniture,
     /// and whether to open "Will it fit?".
     static var roomTab: RoomDetailView.Tab?
@@ -100,4 +110,58 @@ enum ScreenshotMode {
         ]
         return Room(name: "Bedroom", source: .traced, height: h, floor: floor, walls: walls, openings: openings, items: items)
     }()
+}
+
+/// Shows a picture, report page or video frame exactly as it would be shared, on a grey desk.
+struct SharedThingPreview: View {
+    var kind: String
+    var room: Room
+    @State var image: UIImage?
+    @State var problem: String?
+
+    var body: some View {
+        ZStack {
+            Color(white: 0.82).ignoresSafeArea()
+            if let image = image {
+                Image(uiImage: image).resizable().scaledToFit().padding(10)
+            } else {
+                Text(problem ?? "Making it").font(.headline)
+            }
+        }
+        .task { await make() }
+    }
+
+    @MainActor
+    private func make() async {
+        switch kind {
+        case "card":
+            image = ShareMedia.card(room, units: .metric, watermark: true)
+        case "report", "report2":
+            do {
+                let urls = try Exporters.export(.report, room: room, units: .metric)
+                if let url = urls.first(where: { $0.pathExtension == "pdf" }), let doc = PDFDocument(url: url),
+                   let page = doc.page(at: kind == "report" ? 0 : 1) {
+                    image = page.thumbnail(of: CGSize(width: 1240, height: 1754), for: .mediaBox)
+                } else { problem = "No PDF page" }
+            } catch { problem = error.localizedDescription }
+        case "video":
+            let r = room
+            let made = await Task.detached(priority: .userInitiated) { () -> Result<URL, Error> in
+                do { return .success(try ShareMedia.turntable(r, units: .metric, watermark: true) { _ in }) }
+                catch { return .failure(error) }
+            }.value
+            switch made {
+            case .success(let url):
+                let gen = AVAssetImageGenerator(asset: AVURLAsset(url: url))
+                gen.appliesPreferredTrackTransform = true
+                if let cg = try? gen.copyCGImage(at: CMTime(seconds: 2, preferredTimescale: 600), actualTime: nil) {
+                    image = UIImage(cgImage: cg)
+                } else { problem = "No frame" }
+            case .failure(let error):
+                problem = error.localizedDescription
+            }
+        default:
+            problem = "Unknown: \(kind)"
+        }
+    }
 }

@@ -24,7 +24,8 @@ struct FloorPlanView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let f = PlanFrame(room: room, size: geo.size, zoom: zoom * pinch, pan: pan, bottomReserve: 24)
+            // with something selected, its panel covers the bottom: centre the room in what's left
+            let f = PlanFrame(room: room, size: geo.size, zoom: zoom * pinch, pan: pan, bottomReserve: selected == nil ? 24 : 150)
             Canvas { ctx, size in
                 PlanDrawing.draw(shown, in: &ctx, frame: f, size: size, style: PlanStyle(units: units, selected: selected).onScreen())
             }

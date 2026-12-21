@@ -38,6 +38,9 @@ enum Theme {
     /// Hairlines between rows of a title block.
     static let uiRule = adaptive(rgb(35, 38, 43, 0.22), rgb(226, 230, 228, 0.2))
 
+    /// Buttons and links: graphite by day, tape yellow at night (as AccentColor in the asset catalog).
+    static let uiAccent = adaptive(uiInk, uiTape)
+    static let accent = Color(uiAccent)
     static let pen = Color(uiPen)
     static let paper = Color(uiPaper)
     static let desk = Color(uiDesk)
@@ -61,6 +64,7 @@ enum Theme {
     /// Navigation titles in the same condensed face as the numbers, so every screen reads as one drawing set.
     /// Only the fonts change: bar backgrounds stay the system's own (Liquid Glass on iOS 26).
     static func styleNavigationBars() {
+        UIWindow.appearance().tintColor = uiAccent             // share sheets, alerts and menus too
         let title = UIFont(name: "BarlowCondensed-SemiBold", size: 22) ?? .systemFont(ofSize: 17, weight: .semibold)
         let large = UIFont(name: "BarlowCondensed-Bold", size: 38) ?? .systemFont(ofSize: 34, weight: .bold)
         let bar = UINavigationBar.appearance()

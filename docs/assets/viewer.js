@@ -226,7 +226,7 @@ async function main() {
     return;
   }
   document.title = `${room.name}, shared with Cutaway`;
-  $("#intro").textContent = fromLink ? "Someone measured this room with Cutaway and sent it to you." : "This is the sample room that comes with Cutaway.";
+  $("#intro").textContent = fromLink ? "Someone measured this room with Cutaway and sent it to you." : "This is the example flat that comes with Cutaway. Try a sofa in it, or turn it around.";
   bindTryForm();
   bindPlanDragging();
   renderSheet();

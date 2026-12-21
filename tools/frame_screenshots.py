@@ -3,9 +3,11 @@
     pip install pillow
     python3 tools/frame_screenshots.py SCREENSHOTS_FOLDER OUT_FOLDER
 
-Screenshots are used in file-name order (name them 1.png, 2.png ...). Captions come from captions.txt in the
-same folder, one line per screenshot; without it, the default captions below are used.
-Writes 1206 x 2622 (the size App Store Connect requires for iPhone) and 1320 x 2868 (large iPhones).
+SCREENSHOTS_FOLDER is what tools/screenshots.sh makes (GitHub's Macs save it to the "screenshots" branch on every
+push). The set below picks screens by file name, in App Store order, each with its caption. To change them, put a
+captions.txt in the folder with lines like "plan.png: See if it fits before you buy".
+Writes 1206 x 2622 (iPhone with Dynamic Island, medium display: the size App Store Connect requires) and
+1320 x 2868 (large display).
 """
 import os, sys
 from PIL import Image, ImageDraw, ImageFont
@@ -13,15 +15,15 @@ from PIL import Image, ImageDraw, ImageFont
 TAPE, INK, PAPER = (255, 199, 44), (35, 38, 43), (250, 251, 250)
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONT = os.path.join(HERE, "..", "ios", "Cutaway", "Resources", "Fonts", "BarlowCondensed-Bold.ttf")
-DEFAULT_CAPTIONS = [
-    "Measure a room by walking around it",
-    "A floor plan with every wall length",
-    "See if the sofa fits before you buy",
-    "Know how much paint to buy",
-    "Send it in 3D. Opens on any phone",
-    "No LiDAR? Tap the corners",
-    "Moving? Check your furniture fits",
-    "A two-page report for the landlord",
+APP_STORE_SET = [
+    ("room3d.png", "Measure a room by walking around it"),
+    ("plan.png", "See if it fits before you buy"),
+    ("home.png", "Every room you measure, drawn to scale"),
+    ("paint.png", "Know how much paint to buy"),
+    ("fit.png", "Moving? Try your furniture in the new place"),
+    ("numbers.png", "Every size marked measured, estimated or guessed"),
+    ("import.png", "Send a room in 3D. It opens on any phone"),
+    ("onboarding.png", "Free. No ads, no account, nothing to unlock"),
 ]
 SIZES = [(1206, 2622), (1320, 2868)]
 
@@ -74,17 +76,23 @@ def frame(shot, caption, size):
 
 def main(src, out):
     os.makedirs(out, exist_ok=True)
-    shots = sorted(f for f in os.listdir(src) if f.lower().endswith((".png", ".jpg", ".jpeg")))
+    chosen = APP_STORE_SET
     cap_file = os.path.join(src, "captions.txt")
-    captions = [l.strip() for l in open(cap_file, encoding="utf-8")] if os.path.exists(cap_file) else DEFAULT_CAPTIONS
-    for i, name in enumerate(shots):
-        caption = captions[i] if i < len(captions) else ""
-        shot = Image.open(os.path.join(src, name))
+    if os.path.exists(cap_file):
+        chosen = [tuple(part.strip() for part in line.split(":", 1)) for line in open(cap_file, encoding="utf-8") if ":" in line]
+    n = 0
+    for name, caption in chosen:
+        path = os.path.join(src, name)
+        if not os.path.exists(path):
+            print("missing", name)
+            continue
+        n += 1
+        shot = Image.open(path)
         for size in SIZES:
             img = frame(shot, caption, size)
-            path = os.path.join(out, f"{i + 1:02d}-{size[0]}x{size[1]}.png")
-            img.save(path)                                    # RGB, no transparency, as App Store Connect requires
-            print("wrote", path)
+            dest = os.path.join(out, f"{n:02d}-{os.path.splitext(name)[0]}-{size[0]}x{size[1]}.png")
+            img.save(dest)                                    # RGB, no transparency, as App Store Connect requires
+            print("wrote", dest)
 
 
 if __name__ == "__main__":

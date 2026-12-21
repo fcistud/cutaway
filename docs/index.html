@@ -42,9 +42,9 @@
       <p class="lead">Cutaway turns a short walk with your iPhone into a floor plan, a 3D model and every measurement. It's free, with nothing to unlock.</p>
       <div class="actions" id="download">
         <a class="btn" data-get href="#download">Download on the App Store</a>
-        <a class="btn quiet" href="r/index.html">Open a shared room</a>
+        <a class="btn quiet" href="r/index.html">Try the example flat</a>
       </div>
-      <p class="muted" style="margin-top:18px;font-size:15px">For iPhone with iOS 17 or later. No account needed.</p>
+      <p class="muted small-print" id="availability">For iPhone with iOS 17 or later. No account needed.</p>
     </div>
     <figure class="sheet-frame" style="margin:0">
       <div class="canvas-wrap" id="hero3d"></div>
@@ -71,10 +71,10 @@
   <section class="band">
     <div class="wrap">
       <h2>What you can do with a room</h2>
-      <figure class="plan-figure" id="planfig"><figcaption>The sample flat's floor plan, as Cutaway exports it.</figcaption></figure>
+      <figure class="plan-figure" id="planfig"><figcaption>The example flat's floor plan, as Cutaway exports it.</figcaption></figure>
       <ul class="uses">
         <li><h3>Get a floor plan and a room report</h3><p>Every wall length, every door and window, drawn cleanly. Save the plan as an image, a PDF or an SVG, or a two-page report with the 3D view and every measurement, for a landlord, a builder or a removals firm.</p></li>
-        <li><h3>Check it fits before you buy</h3><p>Add a sofa, a bed or a wardrobe at its real size, drag it into place and see straight away whether it fits and how much space is left around it. Moving house? Try the furniture from your old rooms in the new ones. <a href="r/index.html">Try it on the sample room</a>.</p></li>
+        <li><h3>Check it fits before you buy</h3><p>Add a sofa, a bed or a wardrobe at its real size, drag it into place and see straight away whether it fits and how much space is left around it. Moving house? Try the furniture from your old rooms in the new ones. <a href="r/index.html">Try it on the example flat</a>.</p></li>
         <li><h3>Work out paint and flooring</h3><p>Cutaway knows the wall area once doors and windows are taken off, so it tells you how much paint, flooring and skirting board to buy. No iPhone to hand? Use the <a href="calculator.html">paint and flooring calculator</a>.</p></li>
         <li><h3>Send it to anyone in 3D</h3><p>Share a link that opens in any browser, on any phone. The room travels inside the link itself, so nothing is uploaded anywhere.</p></li>
         <li><h3>Open it in Blender at real size</h3><p>Export a script that rebuilds the room in Blender, in metres, with every object marked as measured, estimated or a guess.</p></li>
@@ -113,7 +113,7 @@
 </main>
 <footer class="site">
   <div class="wrap">
-    <p><a href="privacy.html">Privacy</a> &nbsp; <a href="support.html">Help and contact</a> &nbsp; <a href="r/index.html">Sample room</a> &nbsp; <a href="calculator.html">Paint and flooring calculator</a></p>
+    <p><a href="privacy.html">Privacy</a> &nbsp; <a href="support.html">Help and contact</a> &nbsp; <a href="r/index.html">Example flat</a> &nbsp; <a href="calculator.html">Paint and flooring calculator</a></p>
     <p>Cutaway is inspired by blender-anything (MIT licence). It is not affiliated with Apple or the Blender Foundation. Blender is a trademark of the Blender Foundation. Apple, iPhone and App Store are trademarks of Apple Inc.</p>
   </div>
 </footer>
@@ -123,10 +123,16 @@
   import { appStoreLink, campaignFor } from "./assets/config.js";
   const units = (() => { try { return localStorage.getItem("cutaway.units"); } catch { return null; } })() || defaultUnits();
   const app = appStoreLink(campaignFor("website"));
+  // Before launch there's nothing to download, so the example flat leads and the store is mentioned in words.
   document.querySelectorAll("[data-get]").forEach((a) => {
-    if (app) a.href = app;
-    else { a.textContent = "Coming soon to the App Store"; a.setAttribute("aria-disabled", "true"); a.removeAttribute("href"); }
+    if (app) { a.href = app; return; }
+    const quiet = a.parentElement.querySelector(".btn.quiet");
+    a.textContent = "Try the example flat";
+    a.href = "r/index.html";
+    if (quiet) quiet.remove();
   });
+  if (!app) document.getElementById("availability").textContent =
+    "Coming soon to the App Store, for iPhone with iOS 17 or later. No account needed.";
   const room = await decodeLink(SAMPLE_LINK);
   const s = roomStats(room);
   document.getElementById("herotb").innerHTML = `

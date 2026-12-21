@@ -55,7 +55,20 @@ Pick your team under Signing & Capabilities, plug in your iPhone and press Run. 
 
 **Without a Mac**: push to GitHub. The `iPhone app` workflow builds it on GitHub's Macs on every push, which is free for public repositories. To get it on your phone, join the Apple Developer Program, create the app in App Store Connect, add the four secrets listed at the top of `.github/workflows/ios.yml`, then run the workflow by hand with **Also upload to TestFlight** ticked. Install TestFlight on your iPhone to test it.
 
-The sample room (Home > Sample room) lets you try every feature without scanning, which is also what App Review will use.
+The example flat (Home > Look around the example flat) lets you try every feature without scanning, which is also what App Review will use.
+
+## Screenshots
+
+Every push also photographs each main screen in the iPhone Simulator, in light and dark mode, and saves the pictures to the `screenshots` branch (`tools/screenshots.sh`). The app opens a screen directly when launched with `-screenshots <screen>` (`home`, `plan`, `fit`, ...): it resets itself and fills in the example flat and a bedroom (see `ios/Cutaway/App/ScreenshotMode.swift`).
+
+To make the App Store set from them:
+
+```
+git fetch origin screenshots && git worktree add /tmp/shots origin/screenshots
+pip install pillow && python3 tools/frame_screenshots.py /tmp/shots appstore/
+```
+
+It writes eight captioned screenshots at 1206 x 2622 (the size App Store Connect requires) and 1320 x 2868.
 
 ## Shared links that open in the app (optional)
 

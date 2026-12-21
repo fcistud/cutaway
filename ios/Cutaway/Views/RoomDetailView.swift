@@ -107,20 +107,11 @@ struct RoomDetailView: View {
             ActivityView(items: payload.items) { goodMoment() }.ignoresSafeArea()
         }
         .sheet(isPresented: $fitting) {
-            FitSheet(units: units, others: store.rooms.filter { $0.id != roomID }) { item in
-                var r = room
-                var it = item
-                let spot = FitCheck.bestSpot(for: it, in: r)
-                it.centre = spot.centre
-                it.angle = spot.angle
-                r.items.append(it)
-                commit(r, from: room)
-                selected = it.id
-                tab = .plan
-            }
+            fitSheet(room)
         }
         .sheet(isPresented: $editingRoom) {
             RoomEditor(room: room, units: units) { commit($0, from: room) }
+                .tint(Theme.accent)
         }
         .alert("Rename room", isPresented: $renaming) {
             TextField("Name", text: $newName)
@@ -137,6 +128,22 @@ struct RoomDetailView: View {
         .alert("Couldn't make that file", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(problem ?? "") }
+    }
+
+    /// Pick something to try; it lands where it fits best, selected, on the plan.
+    private func fitSheet(_ room: Room) -> some View {
+        FitSheet(units: units, others: store.rooms.filter { $0.id != roomID }) { item in
+            var r = room
+            var it = item
+            let spot = FitCheck.bestSpot(for: it, in: r)
+            it.centre = spot.centre
+            it.angle = spot.angle
+            r.items.append(it)
+            commit(r, from: room)
+            selected = it.id
+            tab = .plan
+        }
+        .tint(Theme.accent)
     }
 
     private func actionBar(_ room: Room) -> some View {

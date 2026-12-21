@@ -41,6 +41,7 @@ h2 { font-size: clamp(30px, 4.6vw, 44px); }
 h3 { font-size: 24px; font-weight: 600; }
 p { margin: 0 0 1em; max-width: 64ch; }
 .muted { color: var(--ink-2); }
+.small-print { margin-top: 18px; font-size: 15px; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ---------------------------------------------------------------- the tape */
