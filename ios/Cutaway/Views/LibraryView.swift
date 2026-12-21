@@ -15,18 +15,33 @@ struct LibraryView: View {
         return Library.funFirst.compactMap { id in all.first { $0.id == id } } + all.filter { !Library.funFirst.contains($0.id) }
     }
 
-    private var shown: [LibraryItem] {
+    struct Shelf: Identifiable {
+        var name: String
+        var items: [LibraryItem]
+        var id: String { name }
+    }
+
+    /// What's shown: everything by category, one category, or what matches the search.
+    private var sections: [Shelf] {
         let q = search.trimmingCharacters(in: .whitespaces).lowercased()
-        if !q.isEmpty { return Library.items.filter { $0.name.lowercased().contains(q) || $0.category.contains(q) } }
-        return Library.items(in: category.isEmpty ? (categories.first?.id ?? "") : category)
+        if !q.isEmpty {
+            let found = Library.items.filter { lib in
+                lib.name.lowercased().contains(q) || lib.category.contains(q)
+                    || (Library.categories.first { $0.id == lib.category }?.name.lowercased().contains(q) ?? false)
+            }
+            return [Shelf(name: "", items: found)]
+        }
+        if category.isEmpty { return categories.map { Shelf(name: $0.name, items: Library.items(in: $0.id)) }.filter { !$0.items.isEmpty } }
+        return [Shelf(name: "", items: Library.items(in: category))]
     }
 
     var body: some View {
         VStack(spacing: 0) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
+                    chip("All", on: category.isEmpty && search.isEmpty) { category = ""; search = "" }
                     ForEach(categories) { c in
-                        let on = (category.isEmpty ? categories.first?.id : category) == c.id && search.isEmpty
+                        let on = category == c.id && search.isEmpty
                         Button { category = c.id; search = "" } label: {
                             Text(c.name).font(.subheadline.weight(.semibold))
                                 .padding(.horizontal, 12).padding(.vertical, 7)
@@ -42,15 +57,25 @@ struct LibraryView: View {
             }
             Rectangle().fill(Theme.rule).frame(height: 1)
             ScrollView {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-                    ForEach(shown) { lib in
-                        Button { onPick(lib) } label: { LibraryTile(item: lib) }
-                            .buttonStyle(SheetPressStyle())
-                            .accessibilityIdentifier("library.\(lib.id)")
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(sections) { section in
+                        if !section.name.isEmpty {
+                            Text(section.name).font(Theme.heading(20, relativeTo: .headline)).foregroundStyle(Theme.pen)
+                                .padding(.horizontal, 16).padding(.top, 14)
+                                .accessibilityAddTraits(.isHeader)
+                        }
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+                            ForEach(section.items) { lib in
+                                Button { onPick(lib) } label: { LibraryTile(item: lib) }
+                                    .buttonStyle(SheetPressStyle())
+                                    .accessibilityIdentifier("library.\(lib.id)")
+                            }
+                        }
+                        .padding(.horizontal, 16).padding(.top, 8)
                     }
                 }
-                .padding(16)
-                if shown.isEmpty {
+                .padding(.bottom, 16)
+                if sections.allSatisfy({ $0.items.isEmpty }) {
                     Text("Nothing called that. Try sofa, lamp or dog.").font(.footnote).foregroundStyle(.secondary).padding()
                 }
                 Text("Free models by Quaternius, given to the public domain (CC0).")
@@ -61,6 +86,18 @@ struct LibraryView: View {
         .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Sofa, lamp, dinosaur…")
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func chip(_ name: String, on: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(name).font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 12).padding(.vertical, 7)
+                .background(on ? Theme.tape : Theme.paper)
+                .foregroundStyle(on ? Theme.ink : Theme.pen)
+                .overlay(Rectangle().strokeBorder(Theme.pen.opacity(on ? 1 : 0.4), lineWidth: 1.2))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 

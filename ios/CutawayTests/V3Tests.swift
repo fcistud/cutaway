@@ -15,6 +15,27 @@ final class LibraryTests: XCTestCase {
         }
     }
 
+    func testEveryModelLoadsAndStandsOnTheFloor() {
+        for it in Library.items {
+            let fish = it.height == 0
+            let built = ModelCache.shared.build(it, width: max(it.width, 0.5), depth: fish ? max(it.depth, 0.5) : max(it.depth, 0.5),
+                                                height: fish ? 0 : it.height)
+            XCTAssertNotNil(built, "\(it.id) didn't load")
+            if let b = built {
+                let (lo, _) = ModelCache.bounds(of: b.holder)
+                XCTAssertEqual(lo.y, 0, accuracy: 0.02, "\(it.id) doesn't stand on the floor")
+            }
+        }
+    }
+
+    func testDinosaursComeRoomSizedWithTheirRealSizeToHand() throws {
+        let rex = try XCTUnwrap(Library.item("trex"))
+        XCTAssertLessThan(rex.height, 2.0, "a room-sized T. rex fits under a ceiling")
+        XCTAssertEqual(rex.real ?? 0, 4.0, accuracy: 0.01)
+        XCTAssertEqual(rex.lengthPerHeight, 2.14, accuracy: 0.05)
+        XCTAssertLessThan(try XCTUnwrap(Library.item("raptor")).real ?? 9, 1, "real velociraptors were turkey-sized")
+    }
+
     func testEveryKindOfFurnitureGetsAModelThatExists() {
         for kind in ItemKind.allCases {
             for (w, d, h) in [(0.5, 0.5, 0.5), (1.6, 2.1, 1.0), (2.2, 0.9, 0.85), (1.0, 0.6, 2.0), (0.9, 0.9, 1.4)] {

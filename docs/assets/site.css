@@ -179,6 +179,22 @@ input::placeholder { color: #8A9096; }
 .sheet-frame { border: 2px solid var(--ink); background: #F3F5F4; }
 .sheet-frame .canvas-wrap { position: relative; height: 380px; }
 .sheet-frame .titleblock { border: 0; border-top: 2px solid var(--ink); }
+/* the hero's clip: a 9:16 video in an inked frame, with its title block under it */
+.clip-frame { border: 2px solid var(--ink); background: var(--ink); width: min(100%, 360px); justify-self: center; }
+.clip { position: relative; aspect-ratio: 9 / 16; background: #2A2D31; }
+.clip video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.clip-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 600 18px/1 var(--sans); color: var(--ink);
+  background: var(--tape); border: 2px solid var(--ink); border-radius: 12px; padding: 14px 22px; cursor: pointer; }
+.clip-frame .titleblock { border: 0; border-top: 2px solid var(--ink); }
+.clip-frame .titleblock .v { font-size: 22px; }
+.three { display: grid; gap: 22px; margin-top: 8px; }
+.three h3 { font-size: 30px; margin: 0 0 6px; }
+.three p { margin: 0; color: var(--ink-2); }
+.fit-grid { display: grid; gap: 28px; align-items: start; }
+.lead-sm { font-size: 19px; margin-top: 0; }
+.checks { list-style: none; padding: 0; margin: 0 0 18px; border-top: 1px solid var(--rule); }
+.checks li { padding: 9px 0 9px 30px; border-bottom: 1px solid var(--rule); position: relative; }
+.checks li::before { content: ""; position: absolute; left: 4px; top: 15px; width: 13px; height: 7px; border-left: 3px solid var(--ink); border-bottom: 3px solid var(--ink); transform: rotate(-45deg); }
 .band { border-top: 2px solid var(--ink); padding: 56px 0; }
 .band.white { background: #fff; }
 .two { display: grid; gap: 28px; }
@@ -205,6 +221,8 @@ footer.site p { max-width: 70ch; }
 .prose li { margin-bottom: .4em; max-width: 64ch; }
 @media (min-width: 860px) {
   .hero { grid-template-columns: 1fr 1.15fr; padding: 64px 0 80px; }
+  .three { grid-template-columns: repeat(3, 1fr); gap: 40px; }
+  .fit-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 48px; }
   .sheet-frame .canvas-wrap { height: 460px; }
   .two { grid-template-columns: 1fr 1fr; gap: 48px; }
   .uses li { grid-template-columns: 300px 1fr; align-items: baseline; }

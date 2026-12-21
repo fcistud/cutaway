@@ -26,10 +26,7 @@ enum Lead: String, CaseIterable, Identifiable {
 /// The example clip playing in a loop with a T. rex walking through it: the first thing the video version shows.
 /// Drawn live, the way the editor draws it, so it is what you'll get.
 struct HeroVideoView: UIViewRepresentable {
-    var model: String = "trex"
-    var action: String = "walk"
-
-    func makeUIView(context: Context) -> HeroStage { HeroStage(model: model, action: action) }
+    func makeUIView(context: Context) -> HeroStage { HeroStage() }
     func updateUIView(_ uiView: HeroStage, context: Context) {}
     static func dismantleUIView(_ uiView: HeroStage, coordinator: ()) { uiView.stop() }
 
@@ -42,7 +39,7 @@ struct HeroVideoView: UIViewRepresentable {
         private let scn = SCNView(frame: .zero)
         private var link: CADisplayLink?
 
-        init(model: String, action: String) {
+        init() {
             super.init(frame: .zero)
             backgroundColor = .black
             clipsToBounds = true
@@ -50,14 +47,7 @@ struct HeroVideoView: UIViewRepresentable {
             data = d
             let s = ShotScene(data: d)
             shot = s
-            if let lib = Library.item(model) {
-                // walks across the far half of the room as the camera turns to find it
-                var t = ShotThing(model: lib.id, x: -3.2, z: 2.5, size: 1.6)
-                t.action = action
-                t.toX = -1.2; t.toZ = 2.5
-                t.then = "act"
-                s.set([t])
-            }
+            s.set([ExampleShot.rex])
             playerLayer.player = player
             playerLayer.videoGravity = .resizeAspectFill
             layer.addSublayer(playerLayer)
@@ -75,7 +65,7 @@ struct HeroVideoView: UIViewRepresentable {
             isAccessibilityElement = true
             accessibilityLabel = "A video of a room with a dinosaur walking through it, added by Cutaway"
             if ScreenshotMode.on {
-                player.seek(to: CMTime(seconds: 3.4, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+                player.seek(to: CMTime(seconds: Self.stillTime, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
             } else {
                 player.play()
             }
@@ -85,6 +75,9 @@ struct HeroVideoView: UIViewRepresentable {
         }
 
         required init?(coder: NSCoder) { fatalError() }
+
+        /// The moment App Store pictures show: mid-roar, the camera on it.
+        static let stillTime = 2.6
 
         func stop() { link?.invalidate(); link = nil; player.pause() }
 
@@ -100,7 +93,7 @@ struct HeroVideoView: UIViewRepresentable {
             guard let d = data, let s = shot, bounds.width > 0 else { return }
             var t = player.currentTime().seconds
             if !t.isFinite { t = 0 }
-            if ScreenshotMode.on { t = 3.4 }
+            if ScreenshotMode.on { t = Self.stillTime }
             // aspect fill: the part of the video that shows
             let v = d.size, b = bounds.size
             let k = max(b.width / v.width, b.height / v.height)

@@ -62,6 +62,17 @@ final class ShotScene {
         light.automaticallyAdjustsShadowProjection = true
         sun.light = light
         sun.eulerAngles = SCNVector3(-1.2, 0.4, 0)
+        // the phone measures how bright the room is, not where its light comes from: light things from over the
+        // shoulder of where the camera mostly looks, so the side you see is lit and shadows fall away from you
+        var look = SIMD2<Float>(0, 0)
+        for f in data.frames { let back = f.transform.columns.2; look += SIMD2<Float>(-back.x, -back.z) }
+        if simd_length(look) > 1e-3 {
+            let fwd = simd_normalize(look)
+            let turn = Float.pi / 6, down = Float(55) * .pi / 180
+            let side = SIMD2<Float>(fwd.x * cos(turn) - fwd.y * sin(turn), fwd.x * sin(turn) + fwd.y * cos(turn))
+            let dir = simd_normalize(SIMD3<Float>(side.x * cos(down), -sin(down), side.y * cos(down)))
+            sun.simdOrientation = simd_quatf(from: SIMD3<Float>(0, 0, -1), to: dir)
+        }
         scene.rootNode.addChildNode(sun)
         ambient.light = SCNLight()
         ambient.light!.type = .ambient
@@ -125,8 +136,8 @@ final class ShotScene {
                                     w: Float(size.width), h: Float(size.height))
         camera.camera?.projectionTransform = SCNMatrix4(p)
         let lumens = max(200, min(2500, f.light))
-        sun.light?.intensity = CGFloat(lumens * 0.85)
-        ambient.light?.intensity = CGFloat(lumens * 0.55)
+        sun.light?.intensity = CGFloat(lumens * 0.9)
+        ambient.light?.intensity = CGFloat(lumens * 0.6)
         sun.light?.temperature = CGFloat(f.kelvin)
         ambient.light?.temperature = CGFloat(f.kelvin)
         for (id, n) in nodes {

@@ -1,10 +1,10 @@
 # Cutaway
 
-**Measure a room by walking around it.** A free iPhone app: scan a room and get a floor plan, a 3D model and every measurement, then check furniture fits, work out paint and flooring, send the room as a 3D link anyone can open, or take it into Blender at real size.
+**Put anything in your room.** A free iPhone app: film a room and add a dinosaur, a horse or the sofa you're about to buy, standing on your floor, moving with your camera and, on iPhone Pro, hiding behind your furniture. Then see what fits: every standard size of bed, sofa, TV or rug, compared in the same spot, with the space left on every side. It also measures rooms, draws floor plans, works out paint and flooring, and sends rooms to Blender at real size.
 
-It's the consumer version of [blender-anything](https://github.com/TiElixir/blender-anything): the phone does the camera solve (ARKit) and the measuring (LiDAR or tapped corners), so there's no agent, no desktop and nothing to install. Every wall and object still carries blender-anything's honesty label: **measured**, **estimated** or **guess**.
+It's the consumer version of [blender-anything](https://github.com/TiElixir/blender-anything): the phone does the camera solve (ARKit) and the measuring (LiDAR or tapped corners), so there's no agent, no desktop and nothing to install. Every wall and object still carries blender-anything's honesty label: **measured**, **estimated** or **guess**, the example clip was made with its Blender toolkit, and the Blender export builds rooms with that same toolkit (`kit.py`).
 
-Free means free: no ads, no subscriptions, no account, no servers, no tracking. It costs nothing to run.
+Free means free: no ads, no subscriptions, no account, no servers, no tracking. It costs nothing to run. The 3D models are by [Quaternius](https://quaternius.com) (CC0).
 
 Every earlier version is kept on its own branch: see [VERSIONS.md](VERSIONS.md).
 
@@ -20,17 +20,30 @@ Every earlier version is kept on its own branch: see [VERSIONS.md](VERSIONS.md).
 
 ## Features
 
+- **Put things in your videos**: film a few seconds of a room and Cutaway records the camera's path, its lens and the room's light (and, on LiDAR iPhones, the room's surfaces). Add anything from the library, or a product from a shop, and make it stand, walk, run or roar; drag it on the floor, pinch to resize, twist to turn. Things cast shadows on your floor, take on the room's light and, on iPhone Pro, hide behind real furniture. Share the result as a 1080 x 1920 video with a one-second "Made with Cutaway" end card (it can be turned off). The example clip (a room filmed in Blender with blender-anything) lets anyone try it without filming.
+- **A free 3D library**: 80 models by Quaternius, all CC0: furniture, kitchen and bathroom, lights, plants and rugs, a Christmas set, dinosaurs, farm and wild animals, sea life and robots, most of the creatures animated.
+- **Will it fit?, every size**: 15 kinds of furniture and appliances with every standard size by country (beds UK, EU, US and Australia; sofas; wardrobes; drawers; shelves; desks; dining and coffee tables; TVs 32 to 98 inches; rugs in metres and feet; fridges, washers and cookers; pianos; fitness kit; Christmas trees), drawn to one scale. Tick up to five to compare them in the same spot, on the plan and in 3D.
+- **How it fits**: the space left on every side, whether the door, the wardrobe doors, the drawers and appliance doors can open, room to get into bed on both sides, to pull out a desk chair and to sit at a table, sofa legroom, and how far you'll sit from a TV. New things land in the best spot along a wall.
+- **Products from shops**: paste a link (the page is read in an in-app browser, on the phone) or a screenshot of a listing (read with on-device text recognition, its photo lifted from the background) for the name, size, price and photo. A shop's own 3D model is used when the page offers one.
 - **Scan**: iPhone Pro with LiDAR uses Apple's RoomPlan (walls, doors, windows, furniture). Every other iPhone traces the room: tap each floor corner with a live tape-measure readout, and corners that are nearly square are squared up. Then aim at the top of a wall for the ceiling height, and at two opposite corners of each door and window.
 - **Know how exact it is** (after blender-anything): every size carries a ± in centimetres, from RoomPlan's confidence on LiDAR phones and, when tracing, from how far away and how low each corner was tapped (far, shallow taps are flagged as weak, and corners are only taken while tracking is steady). Finish a trace at the first corner and Cutaway measures how far tracking drifted on the way round, then shares the drift out between the corners (the surveyor's compass rule). The ceiling can be read on several walls; the spread is its error.
 - **Check it**: measure one wall with a tape and correct the whole room to match (a tape beats any scan); compare two measurements of the same room, with walls paired up and differences bigger than both errors marked; or lay a robot vacuum's map, or any floor plan picture, under the walls and line it up by hand. Will it fit? says when a gap is within the measuring error.
 - **Fix it**: rename, retype or resize anything the scan got wrong, set the ceiling, add or edit doors and windows, and undo any change.
-- **See it**: a 3D cutaway where the walls in your way fade out, an architect-style floor plan, and every number with how sure it is.
-- **Will it fit?**: drop in a sofa, bed or wardrobe (common sizes, your own, or furniture from your other rooms when you're moving house). It lands where it fits best; drag and turn it, and see straight away whether it fits and how much space is left.
+- **See it**: a 3D room with furniture drawn as models (tap to select, drag to move, add from the library), an architect-style floor plan with clearances, and every number with how sure it is.
 - **Paint and flooring**: litres of paint, flooring with waste, skirting boards and wallpaper rolls, from the measured walls.
-- **Share**: a 3D link that opens in any browser (the room lives inside the link, nothing is uploaded), where whoever opens it can try their own furniture and send the room back; a picture card with a QR code; a spinning vertical video for Reels and TikTok; and AR models for Messages.
-- **Export**: a two-page room report (PDF), Blender script (real size, named objects, evidence table with ± errors), USDZ, OBJ, floor plan PDF, SVG, PNG, CSV, JSON. The report, Blender script, CSV and JSON carry the errors and the tape check.
+- **Share**: a 3D link that opens in any browser (the room lives inside the link, nothing is uploaded; furniture shows as the same models), where whoever opens it can try their own furniture and send the room back; a picture card with a QR code; a spinning vertical video; and AR models for Messages.
+- **Export**: a two-page room report (PDF); a Blender folder that rebuilds the room with blender-anything's `kit.py` and the library models (real size, named objects, evidence table with ± errors); USDZ, OBJ, floor plan PDF, SVG, PNG, CSV, JSON.
 - **Siri and Shortcuts**: "Scan a room with Cutaway", or the `cutaway://scan` link, opens the scanner.
-- **Track a shot**: film a few seconds and get the camera path in Blender with your video behind it and a shadow-catching floor, so CG stays put in your footage.
+- **Track a shot for Blender**: the same filmed clip also exports as a Blender scene, with your video behind it and a shadow-catching floor, so your own CG stays put in your footage.
+
+## Two versions
+
+The app has two first screens, built from one codebase, so you can try which one people download more:
+
+- **Video first** (the default): the home screen opens on a looping example clip with a T. rex walking through it, and the main button is **Film a room**. Screenshots in `appstore/video`.
+- **Room first**: the home screen opens on measuring a room and checking what fits, with the videos as a second row. Screenshots in `appstore/room`.
+
+Pick one when you build by setting `CUTAWAY_LEAD` in `ios/project.yml` (`video` or `room`); anyone can also switch in Settings > First screen. Ship one app, not two: the App Store rejects near-identical apps (guideline 4.3). To test both, use App Store Connect's Product Page Optimization with the two screenshot sets.
 
 ## Make it yours (5 minutes)
 
@@ -65,7 +78,9 @@ The example flat (Home > Look around the example flat) lets you try every featur
 
 Every push also photographs each main screen in the iPhone Simulator, in light and dark mode, and saves the pictures to the `screenshots` branch (`tools/screenshots.sh`). The app opens a screen directly when launched with `-screenshots <screen>` (`home`, `plan`, `fit`, ...): it resets itself and fills in the example flat and a bedroom (see `ios/Cutaway/App/ScreenshotMode.swift`).
 
-The same run frames eight of them for the App Store (`tools/frame_screenshots.py`, with the captions in it) into the branch's `appstore` folder, at 1206 x 2622 (the size App Store Connect requires) and 1320 x 2868. Download them from GitHub: switch to the `screenshots` branch, open `appstore`, and use Download raw file on each.
+The same run frames two sets of eight for the App Store (`tools/frame_screenshots.py`, with the captions in it), one per version, into the branch's `appstore/video` and `appstore/room` folders, at 1206 x 2622 (the size App Store Connect requires) and 1320 x 2868. Download them from GitHub: switch to the `screenshots` branch, open `appstore`, and use Download raw file on each.
+
+The tests also make the example video end to end, as the Share button does (a T. rex walks into the example room and roars), and the workflow saves it to the branch's `videos` folder. The website's opening clip is that file.
 
 ## Shared links that open in the app (optional)
 
@@ -83,15 +98,18 @@ python3 tools/make_swift_tests.py                   # regenerate ios/CutawayTest
 pip install bpy==5.3.1                              # Blender as a Python module
 python tools/test_blender_room.py /tmp/out --render # the Blender room export, in real Blender
 python tools/test_blender_shot.py /tmp/out          # camera tracking: reprojection against ARKit's maths
+python tools/test_blender_kit_export.py /tmp/out    # the Blender folder built on blender-anything's kit.py
+python3 tools/dimension_ref.py                      # reading sizes from shop pages (the Swift tests use the same cases)
+python tools/library/build_library.py               # rebuild the 3D library from the Quaternius packs (see the script)
 ```
 
-The Swift unit tests (`ios/CutawayTests`) check the app against the same references: share links made by Python decode in Swift, and the geometry, tracing maths, fit check, calculators and every export agree. They run on an iPhone simulator in the GitHub workflow, or with Cmd-U in Xcode.
+The Swift unit tests (`ios/CutawayTests`) check the app against the same references: share links made by Python decode in Swift, and the geometry, tracing maths, fit check, calculators and every export agree. They also load every library model, check every standard size, the door-swing and clearance rules, reading sizes from shop pages, the shot camera maths and the video export. They run on an iPhone simulator in the GitHub workflow, or with Cmd-U in Xcode.
 
 The tracing test runs 600 simulated rooms with 3 cm of tapping error: squaring up makes every corner exactly square and cuts the average wall error from 3.4 cm to 2.4 cm. It then walks 1,200 rooms with tracking that drifts 1 cm per metre: finishing at the first corner and sharing the drift out cuts the average wall error from 4.0 cm to 1.3 cm (at 0.5 cm per metre, from 2.5 cm to 1.3 cm). The shot test checks that a point seen by the phone lands on the same pixel in Blender, for all four ways of holding the phone (worst error 0.0004 px).
 
 ## Credits
 
-Inspired by [blender-anything](https://github.com/TiElixir/blender-anything) (MIT), whose evidence labels and measure-first approach Cutaway carries over. The website uses [three.js](https://threejs.org) (MIT) and the [Barlow](https://github.com/jpt/barlow) typeface (SIL Open Font License). See `THIRD_PARTY_NOTICES.md`.
+Built on [blender-anything](https://github.com/TiElixir/blender-anything) (MIT), whose evidence labels and measure-first approach Cutaway carries over; its `kit.py` ships inside the app for the Blender export, and its toolkit made the example clip. 3D models by [Quaternius](https://quaternius.com) (CC0). The app loads them with [GLTFKit2](https://github.com/warrenm/GLTFKit2) (MIT). The website uses [three.js](https://threejs.org) (MIT) and the [Barlow](https://github.com/jpt/barlow) typeface (SIL Open Font License). See `THIRD_PARTY_NOTICES.md`.
 
 Not affiliated with Apple or the Blender Foundation. Blender is a trademark of the Blender Foundation.
 

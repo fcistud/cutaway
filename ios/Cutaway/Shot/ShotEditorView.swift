@@ -92,13 +92,24 @@ final class ShotEditorModel: NSObject, ObservableObject {
         guard viewSize.width > 0 else { return }
         let size = Float(lib.height > 0 ? lib.height : lib.depth)
         let lift = Float(lib.floats ?? 0)
-        let spot = shot.floorPoint(CGPoint(x: viewSize.width / 2, y: viewSize.height * 0.68), in: viewSize, time: time, lift: lift)
+        var spot = shot.floorPoint(CGPoint(x: viewSize.width / 2, y: viewSize.height * 0.66), in: viewSize, time: time, lift: lift)
             ?? SIMD3<Float>(0, 0, -2)
-        var t = ShotThing(model: lib.id, x: spot.x, z: spot.z, lift: lift, size: size)
+        var yaw: Float = 0
         if let f = data.frame(at: time) {
             let cam = SIMD2<Float>(f.transform.columns.3.x, f.transform.columns.3.z)
-            t.yaw = atan2(cam.x - spot.x, cam.y - spot.z)            // face the camera
+            var away = SIMD2<Float>(spot.x, spot.z) - cam
+            let dist = simd_length(away)
+            if dist > 0.01 {
+                away /= dist
+                // a long animal facing you needs its head a metre or so from the camera: step it back if not
+                let length = size * lib.lengthPerHeight
+                let needed = length / 2 + 1.0
+                if dist < needed { spot = SIMD3<Float>(cam.x + away.x * needed, spot.y, cam.y + away.y * needed) }
+            }
+            yaw = atan2(cam.x - spot.x, cam.y - spot.z)            // face the camera
         }
+        var t = ShotThing(model: lib.id, x: spot.x, z: spot.z, lift: lift, size: size)
+        t.yaw = yaw
         things.append(t)
         selected = t.id
     }
@@ -316,12 +327,13 @@ struct ShotEditorView: View {
             Button("OK", role: .cancel) {}
         } message: { Text(problem ?? "") }
         .onAppear {
-            // only in the Simulator, for App Store pictures: a T. rex roaring in the example room
-            if ScreenshotMode.screen == "shot", model.things.isEmpty, let rex = Library.item("trex") {
+            // only in the Simulator, for App Store pictures: the example's T. rex, roaring, picked to show its controls
+            if ScreenshotMode.screen == "shot", model.things.isEmpty {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                    model.add(rex)
-                    model.change(model.selected) { $0.action = "act" }
-                    model.seek(2.2)
+                    let rex = ExampleShot.rex
+                    model.things = [rex]
+                    model.selected = rex.id
+                    model.seek(2.6)
                 }
             }
         }
@@ -382,9 +394,11 @@ struct ShotEditorView: View {
                 }
                 HStack {
                     Button { model.change(t.id) { $0.yaw += .pi / 4 } } label: { Label("Turn", systemImage: "rotate.right") }
-                    if let lib = model.selectedLibrary, lib.category == "dinosaurs" {
-                        Button { model.change(t.id) { $0.size = $0.size > Float(lib.height) * 1.2 ? Float(lib.height) : Float(lib.height) * 1.9 } } label: {
-                            Label(t.size > Float(lib.height) * 1.2 ? "Room size" : "Real size", systemImage: "arrow.up.left.and.arrow.down.right")
+                    if let lib = model.selectedLibrary, let real = lib.real {
+                        // dinosaurs come room-sized; the real animal is usually much bigger (a velociraptor, smaller)
+                        let isReal = abs(t.size - Float(real)) < 0.01
+                        Button { model.change(t.id) { $0.size = isReal ? Float(lib.height) : Float(real) } } label: {
+                            Label(isReal ? "Room size" : "Real size", systemImage: "arrow.up.left.and.arrow.down.right")
                         }
                     }
                     Spacer()
@@ -398,7 +412,10 @@ struct ShotEditorView: View {
                      : "Tap the floor or drag it to move it. Pinch to resize, twist to turn.")
                     .font(.footnote).foregroundStyle(.secondary)
             } else {
-                Text(model.things.isEmpty ? "Add a dinosaur, a sofa, a shark…: it stands on your floor, hides behind your furniture and moves with the camera."
+                Text(model.things.isEmpty
+                     ? (model.data.occluder != nil
+                        ? "Add a dinosaur, a sofa, a shark…: it stands on your floor, hides behind your furniture and moves with the camera."
+                        : "Add a dinosaur, a sofa, a shark…: it stands on your floor and moves with the camera.")
                      : "Tap something to change it.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
@@ -436,6 +453,16 @@ struct ShotEditorView: View {
 /// into your shots the first time, so you can try putting things in a video without filming one.
 enum ExampleShot {
     static let folderName = "example-night-room"
+
+    /// The T. rex the example is shown with: it steps towards the camera from in front of the desk, then roars.
+    /// In the clip's own metres (y up); the camera starts at (-1.25, 3.45), looking for it.
+    static var rex: ShotThing {
+        var t = ShotThing(model: "trex", x: -3.30, z: 1.15, size: 1.5)
+        t.action = "walk"
+        t.toX = -3.067; t.toZ = 1.411
+        t.then = "act"
+        return t
+    }
 
     static func prepare(_ store: RoomStore) -> URL? {
         let dest = store.shotsDir.appendingPathComponent(folderName, isDirectory: true)

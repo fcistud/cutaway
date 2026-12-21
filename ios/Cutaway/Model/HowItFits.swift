@@ -130,8 +130,7 @@ enum HowItFits {
         if !item.kind.liesFlat {
             for (i, o) in room.openings.enumerated() {
                 if let swing = doorSwing(o, in: room), Geometry.overlap(item.corners, swing, margin: 0.01) {
-                    let n = room.openings.prefix(i + 1).filter { $0.kind == .door }.count
-                    let which = room.openings.filter { $0.kind == .door }.count > 1 ? "door \(n)" : "the door"
+                    let which = room.openings.filter { $0.kind == .door }.count > 1 ? "a door" : "the door"
                     notes.append(Note(text: "It's in the way of \(which): it won't open all the way.", level: .bad))
                 }
                 if o.kind == .window, item.bottom + item.height > o.bottom + 0.05, o.wall < room.walls.count {

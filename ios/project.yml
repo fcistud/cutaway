@@ -56,7 +56,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIRequiredDeviceCapabilities: [arkit]
         UIAppFonts: [BarlowCondensed-SemiBold.ttf, BarlowCondensed-Bold.ttf]
-        NSCameraUsageDescription: Cutaway uses the camera to measure your room. Everything it sees stays on your iPhone.
+        NSCameraUsageDescription: Cutaway uses the camera to measure your room and to film it when you put things in a video. Everything it sees stays on your iPhone.
         NSPhotoLibraryAddUsageDescription: Cutaway saves pictures and videos of your rooms to your photo library when you ask it to.
         CutawayLead: $(CUTAWAY_LEAD)
         ITSAppUsesNonExemptEncryption: false

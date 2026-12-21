@@ -28,11 +28,18 @@ struct LibraryItem: Codable, Hashable, Identifiable {
     var anims: [String: String]?
     /// The model's own width, depth and height (any unit): its proportions, before it has loaded.
     var shape: [Double]?
+    /// For dinosaurs: the real animal's height in metres (they come room-sized).
+    var real: Double?
 
     var width: Double { size.count > 0 ? size[0] : 0 }
     var depth: Double { size.count > 1 ? size[1] : 0 }
     var height: Double { size.count > 2 ? size[2] : 0 }
     var animated: Bool { !(anims ?? [:]).isEmpty }
+    /// How long it is for each metre of height (its length for fish): a T. rex is about twice as long as it is tall.
+    var lengthPerHeight: Float {
+        guard let s = shape, s.count == 3, s[2] > 0, s[1] > 0 else { return 1 }
+        return height > 0 ? Float(s[1] / s[2]) : 1
+    }
     var itemKind: ItemKind { ItemKind(rawValue: kind) ?? .box }
     var isCreature: Bool { animated }
     var url: URL? { Library.folder?.appendingPathComponent(file) }

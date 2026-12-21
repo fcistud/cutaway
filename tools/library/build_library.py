@@ -104,7 +104,7 @@ def main():
         entry = {k: it[k] for k in ('id', 'name', 'category', 'size', 'kind', 'fit', 'pack')}
         entry['file'] = it['id'] + '.glb'
         entry['shape'] = measure(dst, it.get('yaw', 0))
-        for k in ('floats', 'hangs', 'yaw', 'act', 'speeds'):
+        for k in ('floats', 'hangs', 'yaw', 'act', 'speeds', 'real'):
             if k in it: entry[k] = it[k]
         if anims: entry['anims'] = anims
         out.append(entry)

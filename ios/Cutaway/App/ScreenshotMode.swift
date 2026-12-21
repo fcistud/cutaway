@@ -58,7 +58,7 @@ enum ScreenshotMode {
                 let spot = HowItFits.bestSpot(for: it, in: bedroom)
                 it.centre = spot.centre; it.angle = spot.angle
                 bedroom.items.append(it)
-                compareLabels = c.options(for: .uk).map(\.label)
+                compareLabels = ["Double (UK)", "King (UK)", "Super king (UK)"]
             }
             store.save(bedroom)
             featuredRoom = bedroom.id
@@ -78,11 +78,13 @@ enum ScreenshotMode {
             store.save(traced)
         }
         if screen == "decorate" {
-            for (id, dx, dy) in [("christmas-tree", 1.6, -1.2), ("shiba", -0.4, 0.6), ("plant-monstera", -2.0, -1.4), ("lamp-floor", 1.9, 1.2)] {
+            // a dog, a dinosaur, a tree and two plants, in the flat's open floor (its own coordinates, metres)
+            for (id, x, y, a) in [("christmas-tree", 0.25, -1.85, 0.0), ("shiba", -1.05, -0.95, 0.9), ("raptor", -1.55, -1.65, 2.3),
+                                  ("plant-monstera", -2.4, -2.0, 0.3), ("lamp-floor", -2.45, 1.5, 0.0), ("plant-leafy", 0.65, 2.0, 0.0)] {
                 guard let lib = Library.item(id) else { continue }
                 var it = Item.from(lib)
-                it.centre = flat.centre + Pt(x: dx, y: dy)
-                it.angle = 0.4
+                it.centre = Pt(x: x, y: y)
+                it.angle = a
                 flat.items.append(it)
             }
         }

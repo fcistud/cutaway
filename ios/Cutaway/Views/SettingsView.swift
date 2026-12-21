@@ -56,6 +56,7 @@ struct SettingsView: View {
                     Text("Furniture, animals, dinosaurs, fish and robots, given to the public domain (CC0). The example clip is blender-anything's made-up night room.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
+                NavigationLink("Open-source licences") { NoticesView() }
                 Text("Not affiliated with Apple, Quaternius or the Blender Foundation. Blender is a trademark of the Blender Foundation.")
                     .font(.footnote).foregroundStyle(.secondary)
             } header: { Text("About") }
@@ -102,5 +103,26 @@ struct ImportView: View {
             .navigationTitle(room.name)
             .navigationBarTitleDisplayMode(.inline)
         }
+    }
+}
+
+/// The licences of everything Cutaway is built with (THIRD_PARTY_NOTICES.md, copied into the app).
+struct NoticesView: View {
+    private var text: String {
+        guard let url = Bundle.main.url(forResource: "Notices", withExtension: "md"),
+              let s = try? String(contentsOf: url, encoding: .utf8) else { return "" }
+        return s.replacingOccurrences(of: "```", with: "")
+    }
+
+    var body: some View {
+        ScrollView {
+            Text(text)
+                .font(.footnote)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+        }
+        .navigationTitle("Open-source licences")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

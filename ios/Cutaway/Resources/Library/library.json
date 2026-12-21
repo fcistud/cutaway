@@ -1115,7 +1115,7 @@
    "size": [
     0,
     0,
-    2.3
+    1.5
    ],
    "kind": "box",
    "fit": "uniform",
@@ -1137,7 +1137,8 @@
     "run": "Armature|TRex_Run",
     "act": "Armature|TRex_Attack",
     "jump": "Armature|TRex_Jump"
-   }
+   },
+   "real": 4.0
   },
   {
    "id": "raptor",
@@ -1146,7 +1147,7 @@
    "size": [
     0,
     0,
-    1.1
+    1.0
    ],
    "kind": "box",
    "fit": "uniform",
@@ -1168,7 +1169,8 @@
     "run": "Armature|Velociraptor_Run",
     "act": "Armature|Velociraptor_Attack",
     "jump": "Armature|Velociraptor_Jump"
-   }
+   },
+   "real": 0.5
   },
   {
    "id": "triceratops",
@@ -1177,7 +1179,7 @@
    "size": [
     0,
     0,
-    1.6
+    1.3
    ],
    "kind": "box",
    "fit": "uniform",
@@ -1199,7 +1201,8 @@
     "run": "Armature|Triceratops_Run",
     "act": "Armature|Triceratops_Attack",
     "jump": "Armature|Triceratops_Jump"
-   }
+   },
+   "real": 3.0
   },
   {
    "id": "stegosaurus",
@@ -1208,7 +1211,7 @@
    "size": [
     0,
     0,
-    1.9
+    1.4
    ],
    "kind": "box",
    "fit": "uniform",
@@ -1230,7 +1233,8 @@
     "run": "Armature|Stegosaurus_Run",
     "act": "Armature|Stegosaurus_Attack",
     "jump": "Armature|Stegosaurus_Jump"
-   }
+   },
+   "real": 4.0
   },
   {
    "id": "brachio",
@@ -1239,7 +1243,7 @@
    "size": [
     0,
     0,
-    2.4
+    2.2
    ],
    "kind": "box",
    "fit": "uniform",
@@ -1261,7 +1265,8 @@
     "run": "Armature|Apatosaurus_Run",
     "act": "Armature|Apatosaurus_Attack",
     "jump": "Armature|Apatosaurus_Jump"
-   }
+   },
+   "real": 9.0
   },
   {
    "id": "parasaur",
@@ -1270,7 +1275,7 @@
    "size": [
     0,
     0,
-    2.2
+    1.6
    ],
    "kind": "box",
    "fit": "uniform",
@@ -1292,7 +1297,8 @@
     "run": "Armature|Parasaurolophus_Run",
     "act": "Armature|Parasaurolophus_Attack",
     "jump": "Armature|Parasaurolophus_Jump"
-   }
+   },
+   "real": 4.8
   },
   {
    "id": "horse",

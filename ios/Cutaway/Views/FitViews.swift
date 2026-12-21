@@ -26,7 +26,7 @@ struct FitSheet: View {
                 Section {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                         ForEach(Sizes.categories) { c in
-                            NavigationLink(value: c.id) { CategoryTile(category: c) }
+                            Button { path.append(c.id) } label: { CategoryTile(category: c) }
                                 .buttonStyle(SheetPressStyle())
                                 .accessibilityIdentifier("fit.category.\(c.id)")
                         }
@@ -289,23 +289,34 @@ struct ItemPanel: View {
                 }
                 .accessibilityLabel("Close")
             }
-            Text(Fmt.dims(item.width, item.depth, item.height, units) + (Sizes.option(named: item.sizeName, in: category?.id)?.nominal.map { ", \($0)" } ?? ""))
-                .font(.subheadline).foregroundStyle(.secondary).monospacedDigit().lineLimit(2)
+            let comparing = !compare.isEmpty && category != nil
+            if !comparing {
+                Text(Fmt.dims(item.width, item.depth, item.height, units) + (Sizes.option(named: item.sizeName, in: category?.id)?.nominal.map { ", \($0)" } ?? ""))
+                    .font(.subheadline).foregroundStyle(.secondary).monospacedDigit().lineLimit(2)
+            }
             if item.planned {
                 Label(report.headline, systemImage: report.verdict.symbol)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(colour(report.verdict))
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(comparing ? 2 : nil)
+                    .fixedSize(horizontal: false, vertical: !comparing)
                     .accessibilityIdentifier("fit.verdict")
-                ClearanceStrip(clearances: report.clearances, units: units)
-                ForEach(report.notes.filter { $0.text != report.headline }.prefix(2), id: \.self) { n in
-                    Text("• " + n.text).font(.footnote).foregroundStyle(n.level == .good ? .secondary : Color(Theme.uiPen))
-                        .fixedSize(horizontal: false, vertical: true)
+                if comparing, let c = category {
+                    // the sizes side by side, short enough to leave the plan in view: their outlines are drawn on it
+                    let rows = HowItFits.compare(item, sizes: c.options.filter { compare.contains($0.label) }, in: c, room: room, units: units)
+                    ScrollView {
+                        CompareTable(rows: rows, current: item.sizeName, units: units) { pick($0) }
+                    }
+                    .frame(maxHeight: CGFloat(min(rows.count, 4)) * 33 + 2)
+                    .scrollBounceBehavior(.basedOnSize)
+                } else {
+                    ClearanceStrip(clearances: report.clearances, units: units)
+                    ForEach(report.notes.filter { $0.text != report.headline }.prefix(2), id: \.self) { n in
+                        Text("• " + n.text).font(.footnote).foregroundStyle(n.level == .good ? .secondary : Color(Theme.uiPen))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                if !compare.isEmpty, let c = category {
-                    CompareTable(rows: HowItFits.compare(item, sizes: c.options.filter { compare.contains($0.label) }, in: c, room: room, units: units),
-                                 current: item.sizeName, units: units) { pick($0) }
-                } else if siblings.count > 1 {
+                if !comparing && siblings.count > 1 {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 6) {
                             ForEach(siblings) { o in
@@ -326,7 +337,7 @@ struct ItemPanel: View {
                     Button { update { $0.angle += .pi / 12 } } label: { Label("15°", systemImage: "dial.low") }
                     if category != nil && siblings.count > 1 {
                         Button {
-                            compare = compare.isEmpty ? siblings.map(\.label) : []
+                            compare = compare.isEmpty ? neighbours() : []
                         } label: { Label(compare.isEmpty ? "Compare" : "Done", systemImage: "square.stack.3d.up") }
                         .accessibilityIdentifier("fit.compareAll")
                     } else {
@@ -374,6 +385,14 @@ struct ItemPanel: View {
         guard let i = r.items.firstIndex(where: { $0.id == item.id }) else { return }
         change(&r.items[i])
         onChange(r)
+    }
+
+    /// The size you're trying and the ones either side of it: four to compare, more from the size list.
+    private func neighbours() -> [String] {
+        let labels = siblings.map(\.label)
+        guard let i = labels.firstIndex(of: item.sizeName ?? "") else { return Array(labels.prefix(4)) }
+        let lo = max(0, min(i - 1, labels.count - 4))
+        return Array(labels[lo..<min(labels.count, lo + 4)])
     }
 
     private func pick(_ o: SizeOption) {

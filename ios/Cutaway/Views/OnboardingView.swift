@@ -49,7 +49,9 @@ struct OnboardingView: View {
                 .foregroundStyle(Theme.pen)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            Text("A dinosaur, a sofa you're thinking of buying, a shark: it stands on your floor, hides behind your furniture and moves with your camera. Then check what fits, at every standard size. Free: no account, no ads.")
+            Text(hasLiDAR
+                 ? "A dinosaur, a sofa you're thinking of buying, a shark: it stands on your floor, hides behind your furniture and moves with your camera. Then check what fits, at every standard size. Free: no account, no ads."
+                 : "A dinosaur, a sofa you're thinking of buying, a shark: it stands on your floor and moves with your camera. Then check what fits, at every standard size. Free: no account, no ads.")
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

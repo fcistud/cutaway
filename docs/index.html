@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cutaway: free room scanner for iPhone</title>
-<meta name="description" content="Walk around a room with your iPhone and get a floor plan, a 3D model and every measurement. Free, with no ads, no subscriptions and no account.">
+<title>Cutaway: put anything in your room, free for iPhone</title>
+<meta name="description" content="Film your room and put anything in it: a dinosaur, a horse, the sofa you're about to buy. Then check what fits, in every standard size, with a floor plan and every measurement. Free on iPhone, with no ads and no account.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Cutaway: measure a room by walking around it">
-<meta property="og:description" content="Floor plans, 3D rooms and every measurement, free on every iPhone.">
+<meta property="og:title" content="Cutaway: put anything in your room">
+<meta property="og:description" content="Film a room, add anything to it, and see what fits. Free on iPhone.">
 <meta property="og:image" content="https://fcistud.github.io/cutaway/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#FFC72C">
@@ -17,9 +17,10 @@
  "operatingSystem": "iOS 17 or later", "applicationCategory": "DesignApplication",
  "url": "https://fcistud.github.io/cutaway/", "image": "https://fcistud.github.io/cutaway/assets/icon-512.png",
  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
- "description": "Walk around a room with your iPhone and get a floor plan, a 3D model and every measurement. Free, with no ads, no subscriptions and no account.",
- "featureList": ["LiDAR room scanning on iPhone Pro", "Corner tracing on any iPhone", "Floor plans as PDF, PNG and SVG",
-   "Will it fit? furniture check", "Paint and flooring amounts", "3D share links that open in any browser", "Blender, USDZ and OBJ export"]}
+ "description": "Film your room and put anything in it, then check what fits in every standard size, with a floor plan and every measurement. Free, with no ads, no subscriptions and no account.",
+ "featureList": ["Add 3D animals, dinosaurs and furniture to your own videos", "80 free 3D models", "Every standard bed, sofa, TV and rug size, by country",
+   "Compare sizes in the same spot", "Products from shop websites and screenshots", "LiDAR room scanning on iPhone Pro", "Corner tracing on any iPhone",
+   "Floor plans as PDF, PNG and SVG", "Paint and flooring amounts", "3D share links that open in any browser", "Blender, USDZ and OBJ export"]}
 </script>
 <!-- When the app is live, uncomment and fill in its id and provider token to show Safari's app banner,
      with downloads from it counted under this campaign in App Analytics:
@@ -38,23 +39,74 @@
 <main>
   <div class="wrap hero">
     <div>
-      <h1>Measure a room by walking around it.</h1>
-      <p class="lead">Cutaway turns a short walk with your iPhone into a floor plan, a 3D model and every measurement. It's free, with nothing to unlock.</p>
+      <h1>Put anything in your room.</h1>
+      <p class="lead">Film a room with your iPhone, then add a dinosaur, a horse or the sofa you're about to buy. It stands on your floor and moves with your camera. Then see exactly what fits.</p>
       <div class="actions" id="download">
         <a class="btn" data-get href="#download">Download on the App Store</a>
-        <a class="btn quiet" href="r/index.html">Try the example flat</a>
+        <a class="btn quiet" href="#fit">See what fits</a>
       </div>
       <p class="muted small-print" id="availability">For iPhone with iOS 17 or later. No account needed.</p>
     </div>
-    <figure class="sheet-frame" style="margin:0">
-      <div class="canvas-wrap" id="hero3d"></div>
-      <div class="titleblock" id="herotb"></div>
+    <figure class="clip-frame" style="margin:0">
+      <div class="clip">
+        <video id="clip" src="assets/example-trex.mp4" poster="assets/example-trex.jpg" muted loop playsinline preload="metadata"
+               aria-label="A video of a bedroom with a T. rex walking in and roaring, added with Cutaway"></video>
+        <button class="clip-play" id="clip-play" type="button" hidden>Play</button>
+      </div>
+      <div class="titleblock">
+        <div class="name"><div class="k">Clip</div><div class="v">Example room</div></div>
+        <div><div class="k">Added</div><div class="v">T. rex</div></div>
+        <div><div class="k">Made with</div><div class="v">Cutaway</div></div>
+      </div>
     </figure>
   </div>
 
+  <section class="band white" id="video">
+    <div class="wrap">
+      <h2>Your video, with something new in it</h2>
+      <div class="three">
+        <div>
+          <h3>Film</h3>
+          <p>Film a few seconds of any room. Cutaway records how your phone moves, so whatever you add stays put on the floor.</p>
+        </div>
+        <div>
+          <h3>Add</h3>
+          <p>Pick from 80 free 3D models: dinosaurs, horses, sharks, robots, sofas, beds, a Christmas tree. Make it walk, run or roar, and drag it where you want it. On iPhone Pro it hides behind your furniture too.</p>
+        </div>
+        <div>
+          <h3>Share</h3>
+          <p>Get the same shot back as a vertical video for TikTok, Reels or Shorts, with the light matched to your room and shadows on your floor.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="fit">
+    <div class="wrap">
+      <h2>See what fits before you buy it</h2>
+      <div class="fit-grid">
+        <div>
+          <p class="lead-sm">Pick a bed, a sofa, a wardrobe, a TV, a rug or a fridge, and Cutaway lays out every standard size at your room's scale: UK, European, US or Australian. Tick up to five and see each one in the same spot.</p>
+          <ul class="checks">
+            <li>The space left on every side, and how wide the gap to the door is</li>
+            <li>Whether the door, the wardrobe doors and the drawers can still open</li>
+            <li>Room to get into bed on both sides, to pull out a desk chair, to sit at a table</li>
+            <li>How far you'll sit from the TV, and the right size for that distance</li>
+          </ul>
+          <p>Found it in a shop? Paste the link or a screenshot of the listing, and Cutaway reads its size and photo on your phone. Nothing is uploaded.</p>
+          <p><a href="r/index.html">Try it on the example flat</a>, in your browser.</p>
+        </div>
+        <figure class="sheet-frame" style="margin:0">
+          <div class="canvas-wrap" id="hero3d"></div>
+          <div class="titleblock" id="herotb"></div>
+        </figure>
+      </div>
+    </div>
+  </section>
+
   <section class="band white" id="how">
     <div class="wrap">
-      <h2>Works on every iPhone</h2>
+      <h2>Measure a room by walking around it</h2>
       <div class="two">
         <div>
           <h3>iPhone Pro: just walk</h3>
@@ -70,16 +122,15 @@
 
   <section class="band">
     <div class="wrap">
-      <h2>What you can do with a room</h2>
+      <h2>Everything else a room needs</h2>
       <figure class="plan-figure" id="planfig"><figcaption>The example flat's floor plan, as Cutaway exports it.</figcaption></figure>
       <ul class="uses">
         <li><h3>Know how exact every number is</h3><p>Each wall, door and piece of furniture has a ± beside it, so you know which sizes to trust and which to check. Finish at the first corner and drift is measured and taken out; check one wall with a tape and the whole room can be corrected to match.</p></li>
         <li><h3>Get a floor plan and a room report</h3><p>Every wall length, every door and window, drawn cleanly. Save the plan as an image, a PDF or an SVG, or a two-page report with the 3D view and every measurement, for a landlord, a builder or a removals firm.</p></li>
-        <li><h3>Check it fits before you buy</h3><p>Add a sofa, a bed or a wardrobe at its real size, drag it into place and see straight away whether it fits and how much space is left around it. Moving house? Try the furniture from your old rooms in the new ones. <a href="r/index.html">Try it on the example flat</a>.</p></li>
+        <li><h3>Fill the 3D room</h3><p>Furniture shows as real 3D models at the size it was measured. Tap anything to move it, or add more from the library. Moving house? Try the furniture from your old rooms in the new ones.</p></li>
         <li><h3>Work out paint and flooring</h3><p>Cutaway knows the wall area once doors and windows are taken off, so it tells you how much paint, flooring and skirting board to buy. No iPhone to hand? Use the <a href="calculator.html">paint and flooring calculator</a>.</p></li>
         <li><h3>Send it to anyone in 3D</h3><p>Share a link that opens in any browser, on any phone. The room travels inside the link itself, so nothing is uploaded anywhere.</p></li>
-        <li><h3>Open it in Blender at real size</h3><p>Export a script that rebuilds the room in Blender, in metres, with every object marked as measured, estimated or a guess.</p></li>
-        <li><h3>Track a shot for your own video</h3><p>Film a few seconds and get your camera's path in Blender, so the 3D things you add stay put on your real floor.</p></li>
+        <li><h3>Open it in Blender at real size</h3><p>Export a folder that rebuilds the room in Blender with blender-anything's own toolkit, in metres, with every object marked as measured, estimated or a guess.</p></li>
       </ul>
     </div>
   </section>
@@ -89,14 +140,19 @@
       <h2>Free means free</h2>
       <p>There's nothing to buy inside Cutaway and nothing to sign up for. It has no servers, so your rooms stay on your phone unless you share them.</p>
       <ul class="free">
-        <li>No ads</li><li>No subscriptions</li><li>No pro version</li><li>No account</li><li>No tracking</li><li>Scans stay on your phone</li>
+        <li>No ads</li><li>No subscriptions</li><li>No pro version</li><li>No account</li><li>No tracking</li><li>Videos stay on your phone</li>
       </ul>
+      <p class="muted">Videos you make end with a one-second "Made with Cutaway" card, which you can turn off in Settings.</p>
     </div>
   </section>
 
   <section class="band" id="faq">
     <div class="wrap">
       <h2>Questions</h2>
+      <details><summary>Will it work on my iPhone?</summary>
+        <p>Yes, on any iPhone with iOS 17 or later. On iPhone Pro models with LiDAR, things you add also hide behind your real furniture and walls, and rooms are measured automatically. On other iPhones they stand in front of everything, and you measure by tapping the corners.</p></details>
+      <details><summary>Where do the 3D models come from?</summary>
+        <p>Most are by <a href="https://quaternius.com">Quaternius</a>, who gives them away under CC0, so anyone may use them for anything. You can also add a product from a shop's website or a screenshot, at the size the shop gives.</p></details>
       <details><summary>How accurate is it?</summary>
         <p>On iPhone Pro, Apple's room scanner usually gets a wall to within a few centimetres. Tapping corners on other iPhones is a little less exact, so Cutaway helps you check. Every size comes with a ± (how far out it could be), and every measurement is marked measured, estimated or a guess.</p>
         <p>To make it more exact: finish a trace by aiming at the first corner again, and Cutaway measures how far its tracking drifted and corrects for it. Measure one wall with a tape and Cutaway can correct the whole room to match. You can also lay your robot vacuum's map under the plan, or compare two measurements of the same room.</p></details>
@@ -105,18 +161,18 @@
       <details><summary>Where are my rooms kept?</summary>
         <p>On your iPhone only. Cutaway has no account and no servers. If you delete the app your rooms go with it, so export anything you want to keep.</p></details>
       <details><summary>What's inside a share link?</summary>
-        <p>The room's name, shape and sizes: walls, doors, windows and furniture as boxes, compressed into the link. No photos and no location. Anyone with the link can see the room, so share it as you would a photo.</p></details>
+        <p>The room's name, shape and sizes: walls, doors, windows and furniture, compressed into the link. No photos, no videos and no location. Anyone with the link can see the room, so share it as you would a photo.</p></details>
       <details><summary>Is there an Android version?</summary>
         <p>Not yet. Rooms shared from Cutaway open in any browser, including on Android phones.</p></details>
       <details><summary>Where does the idea come from?</summary>
-        <p>Cutaway is inspired by <a href="https://github.com/TiElixir/blender-anything">blender-anything</a>, an open-source tool that rebuilds real places in Blender from phone video and labels what it measured and what it guessed.</p></details>
+        <p>Cutaway is built on <a href="https://github.com/TiElixir/blender-anything">blender-anything</a>, an open-source tool that rebuilds real places in Blender from phone video and labels what it measured and what it guessed. The example clip was made with it, and Cutaway's Blender export uses its toolkit.</p></details>
     </div>
   </section>
 </main>
 <footer class="site">
   <div class="wrap">
     <p><a href="privacy.html">Privacy</a> &nbsp; <a href="support.html">Help and contact</a> &nbsp; <a href="r/index.html">Example flat</a> &nbsp; <a href="calculator.html">Paint and flooring calculator</a></p>
-    <p>Cutaway is inspired by blender-anything (MIT licence). It is not affiliated with Apple or the Blender Foundation. Blender is a trademark of the Blender Foundation. Apple, iPhone and App Store are trademarks of Apple Inc.</p>
+    <p>Cutaway is built on blender-anything (MIT licence). 3D models by Quaternius (CC0). It is not affiliated with Apple or the Blender Foundation. Blender is a trademark of the Blender Foundation. Apple, iPhone and App Store are trademarks of Apple Inc.</p>
   </div>
 </footer>
 <script type="module">
@@ -135,6 +191,12 @@
   });
   if (!app) document.getElementById("availability").textContent =
     "Coming soon to the App Store, for iPhone with iOS 17 or later. No account needed.";
+  // the example clip plays by itself, unless motion is turned down: then it waits for a tap
+  const clip = document.getElementById("clip"), play = document.getElementById("clip-play");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const start = () => clip.play().catch(() => { play.hidden = false; });
+  if (still) { play.hidden = false; } else { start(); }
+  play.addEventListener("click", () => { play.hidden = true; clip.controls = true; start(); });
   const room = await decodeLink(SAMPLE_LINK);
   const s = roomStats(room);
   document.getElementById("herotb").innerHTML = `

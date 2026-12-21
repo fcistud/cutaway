@@ -147,7 +147,9 @@ struct HomeView: View {
                 .font(Theme.numbers(32, relativeTo: .title))
                 .foregroundStyle(Theme.pen)
                 .padding(.top, 16)
-            Text("Film a room, then add a dinosaur, a sofa you're eyeing or a shark. It stands on your floor, hides behind your furniture and moves with your camera.")
+            Text(hasLiDAR
+                 ? "Film a room, then add a dinosaur, a sofa you're eyeing or a shark. It stands on your floor, hides behind your furniture and moves with your camera."
+                 : "Film a room, then add a dinosaur, a sofa you're eyeing or a shark. It stands on your floor and moves with your camera.")
                 .font(.body).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 4)
