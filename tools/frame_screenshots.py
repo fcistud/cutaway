@@ -21,7 +21,7 @@ APP_STORE_SET = [
     ("home.png", "Every room, drawn to scale"),
     ("paint.png", "Know how much paint to buy"),
     ("fit.png", "Moving? Check your furniture fits"),
-    ("numbers.png", "Every size marked measured or guessed"),
+    ("numbers.png", "Know how exact every size is"),
     ("import.png", "Send it in 3D. Opens on any phone"),
     ("onboarding.png", "Free. No ads, no account"),
 ]
