@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Paint and flooring calculator: how much to buy for a room | Cutaway</title>
+<meta name="description" content="Type a room's length, width and ceiling height to see how much paint, flooring, skirting board and wallpaper to buy. Doors and windows are taken off. Free, in metres or feet.">
+<link rel="canonical" href="https://fcistud.github.io/cutaway/calculator.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="How much paint and flooring does your room need?">
+<meta property="og:description" content="A free calculator for paint, flooring, skirting board and wallpaper, in metres or feet.">
+<meta property="og:image" content="https://fcistud.github.io/cutaway/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FFC72C">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="stylesheet" href="assets/site.css">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "WebApplication", "name": "Paint and flooring calculator",
+ "url": "https://fcistud.github.io/cutaway/calculator.html", "applicationCategory": "UtilitiesApplication",
+ "operatingSystem": "Any", "browserRequirements": "Requires JavaScript",
+ "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+ "description": "Works out paint, flooring, skirting board and wallpaper for a room from its size, with doors and windows taken off."}
+</script>
+</head>
+<body>
+<header class="tape">
+  <a class="mark" href="index.html"><img src="assets/icon-192.png" alt="">Cutaway</a>
+  <nav aria-label="Site"><a href="index.html">The app</a><a href="support.html">Help</a></nav>
+</header>
+<main class="wrap calc-page">
+  <h1>How much paint and flooring for your room?</h1>
+  <p class="lead">Type the size of the room. Doors and windows are taken off the walls, and the amounts update as you type.</p>
+
+  <div class="calc-grid">
+    <form id="calc" class="calc-form" novalidate>
+      <div class="unit-switch" role="group" aria-label="Units">
+        <button type="button" data-units-btn="metric" aria-pressed="true">Metres</button>
+        <button type="button" data-units-btn="imperial" aria-pressed="false">Feet</button>
+      </div>
+
+      <fieldset>
+        <legend>The room</legend>
+        <div class="field"><label for="length">Length</label><input id="length" inputmode="decimal" autocomplete="off"><span class="u" id="length-unit">m</span></div>
+        <div class="field"><label for="width">Width</label><input id="width" inputmode="decimal" autocomplete="off"><span class="u" id="width-unit">m</span></div>
+        <div class="field"><label for="height">Ceiling height</label><input id="height" inputmode="decimal" autocomplete="off"><span class="u" id="height-unit">m</span></div>
+        <div class="field stack"><label for="doors">Doors</label><input id="doors" inputmode="numeric" value="1" autocomplete="off"><span class="n" data-metric="Each about 80 × 200 cm" data-imperial="Each about 32 × 79 in">Each about 80 × 200 cm</span></div>
+        <div class="field stack"><label for="windows">Windows</label><input id="windows" inputmode="numeric" value="1" autocomplete="off"><span class="n" data-metric="Each about 120 × 120 cm" data-imperial="Each about 47 × 47 in">Each about 120 × 120 cm</span></div>
+      </fieldset>
+
+      <details class="calc-more">
+        <summary>Paint, flooring and wallpaper settings</summary>
+        <div class="field"><label for="coats">Coats of paint</label><input id="coats" inputmode="numeric" value="2" autocomplete="off"><span class="u"></span></div>
+        <div class="field"><label for="coverage">Paint covers</label><input id="coverage" inputmode="decimal" autocomplete="off"><span class="u" id="coverage-unit">m² per litre</span></div>
+        <div class="field check"><input id="ceiling" type="checkbox"><label for="ceiling">Paint the ceiling too</label></div>
+        <div class="field"><label for="waste">Extra flooring for cutting</label><input id="waste" inputmode="decimal" value="10" autocomplete="off"><span class="u">%</span></div>
+        <div class="field"><label for="pack">Flooring pack covers</label><input id="pack" inputmode="decimal" autocomplete="off"><span class="u" id="pack-unit">m² per pack</span></div>
+        <div class="field"><label for="board">Skirting board length</label><input id="board" inputmode="decimal" autocomplete="off"><span class="u" id="board-unit">m</span></div>
+        <div class="field"><label for="rollW">Wallpaper roll width</label><input id="rollW" inputmode="decimal" autocomplete="off"><span class="u" id="rollW-unit">cm</span></div>
+        <div class="field"><label for="rollL">Wallpaper roll length</label><input id="rollL" inputmode="decimal" autocomplete="off"><span class="u" id="rollL-unit">m</span></div>
+      </details>
+    </form>
+
+    <section class="calc-results" aria-labelledby="res-h" aria-live="polite">
+      <h2 id="res-h" class="visually-hidden">What to buy</h2>
+      <div class="titleblock results">
+        <div><div class="k">Floor</div><div class="v" id="r-floor"></div></div>
+        <div class="wide"><div class="k">Wall to paint</div><div class="v" id="r-walls"></div></div>
+        <div class="wide"><div class="k">Paint</div><div class="v" id="r-paint"></div><div class="note" id="r-paint-note"></div></div>
+        <div class="wide"><div class="k">Flooring</div><div class="v" id="r-floorbuy"></div><div class="note" id="r-floor-note"></div></div>
+        <div class="wide"><div class="k">Skirting board</div><div class="v" id="r-skirt"></div><div class="note" id="r-skirt-note"></div></div>
+        <div class="wide"><div class="k">Wallpaper</div><div class="v" id="r-paper"></div><div class="note">with 15% for matching the pattern</div></div>
+      </div>
+      <p class="fineprint">Estimates for a rectangular room. Buy paint and wallpaper from the same batch, and keep a little spare.</p>
+
+      <div class="calc-app">
+        <h2>Skip the tape measure</h2>
+        <p>Cutaway measures the whole room with your iPhone, finds the doors and windows, and works these amounts out for you. Any shape of room, not just rectangles.</p>
+        <p class="actions"><a class="btn" data-get href="index.html#download">Download on the App Store</a> <a class="btn quiet" href="r/index.html">See a sample room</a></p>
+      </div>
+    </section>
+  </div>
+
+  <section class="calc-how">
+    <h2>How it works it out</h2>
+    <ul>
+      <li><strong>Wall to paint</strong> is the distance around the room times the ceiling height, less each door and window.</li>
+      <li><strong>Paint</strong> is the wall area times the number of coats, divided by what the paint covers, rounded up to the next half litre. Most emulsion covers 10 to 13 m² per litre, or 350 to 400 square feet per gallon. The tin says how much yours covers.</li>
+      <li><strong>Flooring</strong> is the floor area plus extra for cutting: 10% for straight laying, 15% for a herringbone or a room with lots of corners.</li>
+      <li><strong>Skirting board</strong> runs around the room, less the doorways, with 10% spare for the cuts at the corners.</li>
+      <li><strong>Wallpaper</strong> is the wall area divided by the area of one roll, with 15% more for matching the pattern.</li>
+    </ul>
+  </section>
+</main>
+<footer class="site">
+  <div class="wrap">
+    <p><a href="index.html">Cutaway</a> &nbsp; <a href="privacy.html">Privacy</a> &nbsp; <a href="support.html">Help and contact</a></p>
+    <p>This calculator runs in your browser. Nothing you type is sent anywhere.</p>
+  </div>
+</footer>
+<script type="module" src="assets/calculator.js"></script>
+</body>
+</html>

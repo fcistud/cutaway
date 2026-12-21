@@ -1,0 +1,199 @@
+import SwiftUI
+
+/// Maps plan metres to points on screen (or paper) so the whole room fits, plus any zoom and pan.
+struct PlanFrame {
+    var scale: CGFloat
+    var origin: CGPoint
+
+    init(room: Room, size: CGSize, padding: CGFloat = 44, zoom: CGFloat = 1, pan: CGSize = .zero, bottomReserve: CGFloat = 0) {
+        var pts = room.floor + room.walls.flatMap { [$0.a, $0.b] }
+        if pts.isEmpty { pts = room.allPoints }
+        let (lo, hi) = Geometry.bounds(pts)
+        let t = Geometry.wallThickness
+        let w = max(0.5, hi.x - lo.x + 2 * t), h = max(0.5, hi.y - lo.y + 2 * t)
+        let fit = min((size.width - 2 * padding) / CGFloat(w), (size.height - 2 * padding - bottomReserve) / CGFloat(h))
+        scale = max(1, fit) * zoom
+        let cx = CGFloat((lo.x + hi.x) / 2), cy = CGFloat((lo.y + hi.y) / 2)
+        origin = CGPoint(x: size.width / 2 - cx * scale + pan.width, y: (size.height - bottomReserve) / 2 - cy * scale + pan.height)
+    }
+
+    func point(_ p: Pt) -> CGPoint { CGPoint(x: origin.x + CGFloat(p.x) * scale, y: origin.y + CGFloat(p.y) * scale) }
+    func plan(_ q: CGPoint) -> Pt { Pt(x: Double((q.x - origin.x) / scale), y: Double((q.y - origin.y) / scale)) }
+}
+
+struct PlanStyle {
+    var units: UnitSystem
+    var labels = true
+    var scaleBar = true
+    var selected: UUID? = nil
+    var inkColor = Theme.ink
+    var paperColor = Color.white
+}
+
+/// Draws a floor plan the way an architect would: walls as thick lines, door swings, window symbols,
+/// wall lengths outside each wall, furniture outlines, and the floor area in the roomiest spot.
+enum PlanDrawing {
+    static func draw(_ room: Room, in ctx: inout GraphicsContext, frame f: PlanFrame, size: CGSize, style: PlanStyle) {
+        let ink = style.inkColor
+        let T = Geometry.wallThickness
+        // floor and a 1 m (or 1 ft) grid inside it
+        if room.floor.count >= 3 {
+            var floor = Path()
+            floor.addLines(room.floor.map(f.point))
+            floor.closeSubpath()
+            ctx.fill(floor, with: .color(style.paperColor))
+            var grid = Path()
+            let step = style.units == .imperial ? 0.3048 : 1.0
+            let (lo, hi) = Geometry.bounds(room.floor)
+            var x = (lo.x / step).rounded(.up) * step
+            while x < hi.x { grid.move(to: f.point(Pt(x: x, y: lo.y))); grid.addLine(to: f.point(Pt(x: x, y: hi.y))); x += step }
+            var y = (lo.y / step).rounded(.up) * step
+            while y < hi.y { grid.move(to: f.point(Pt(x: lo.x, y: y))); grid.addLine(to: f.point(Pt(x: hi.x, y: y))); y += step }
+            ctx.drawLayer { layer in
+                layer.clip(to: floor)
+                layer.stroke(grid, with: .color(Theme.grid), lineWidth: 1)
+            }
+        }
+        // furniture: scanned in grey, planned in tape yellow
+        var names: [(Item, CGFloat)] = []
+        func onTop(_ it: Item) -> Bool {               // a plan shows footprints: skip a TV standing on its stand
+            it.bottom > 0.2 && room.items.contains { o in
+                o.id != it.id && o.bottom < it.bottom && abs(o.x - it.x) < o.width / 2 && abs(o.y - it.y) < max(o.width, o.depth) / 2
+            }
+        }
+        for it in room.items where !onTop(it) {
+            var p = Path()
+            p.addLines(it.corners.map(f.point))
+            p.closeSubpath()
+            ctx.fill(p, with: .color(it.planned ? Theme.tape : Color(white: 0.945)))
+            let sel = it.id == style.selected
+            ctx.stroke(p, with: .color(ink.opacity(it.planned || sel ? 1 : 0.5)), lineWidth: sel ? 2.5 : (it.planned ? 1.6 : 1))
+            let fit = CGFloat(max(it.width, it.depth)) * f.scale
+            if style.labels && fit > (it.planned ? 24 : 40) { names.append((it, fit)) }
+        }
+        // walls with their openings
+        for (i, w) in room.walls.enumerated() {
+            let (d, n, L) = Geometry.frame(of: w, in: room)
+            func at(_ u: Double, _ t: Double = 0) -> CGPoint { f.point(w.a + d * u + n * t) }
+            let mine = room.openings(onWall: i)
+            let gaps = mine.map { (max(0, $0.offset - $0.width / 2), min(L, $0.offset + $0.width / 2)) }.sorted { $0.0 < $1.0 }
+            var solid: [(Double, Double)] = []
+            var u = 0.0
+            for g in gaps { if g.0 > u { solid.append((u, g.0)) }; u = max(u, g.1) }
+            if u < L { solid.append((u, L)) }
+            var wall = Path()
+            for s in solid { wall.move(to: at(s.0, T / 2)); wall.addLine(to: at(s.1, T / 2)) }
+            ctx.stroke(wall, with: .color(ink), style: StrokeStyle(lineWidth: max(4, CGFloat(T) * f.scale), lineCap: .square))
+            for o in mine {
+                let u0 = max(0, o.offset - o.width / 2), u1 = min(L, o.offset + o.width / 2)
+                if o.kind == .window {
+                    var win = Path()
+                    for t in [0, T / 2, T] { win.move(to: at(u0, t)); win.addLine(to: at(u1, t)) }
+                    for uu in [u0, u1] { win.move(to: at(uu, 0)); win.addLine(to: at(uu, T)) }
+                    ctx.stroke(win, with: .color(ink), lineWidth: 1.2)
+                } else if o.kind == .door {
+                    let hinge = w.a + d * u0, r = u1 - u0
+                    let leaf = hinge - n * r
+                    var lp = Path(); lp.move(to: f.point(hinge)); lp.addLine(to: f.point(leaf))
+                    ctx.stroke(lp, with: .color(ink), lineWidth: 1.6)
+                    let hp = f.point(hinge), a1 = atan2(f.point(leaf).y - hp.y, f.point(leaf).x - hp.x)
+                    let a2 = atan2(at(u1).y - hp.y, at(u1).x - hp.x)
+                    var delta = a2 - a1
+                    while delta > .pi { delta -= 2 * .pi }
+                    while delta <= -.pi { delta += 2 * .pi }
+                    var arc = Path()
+                    arc.addArc(center: hp, radius: CGFloat(r) * f.scale, startAngle: .radians(Double(a1)), endAngle: .radians(Double(a1 + delta)), clockwise: delta < 0)
+                    ctx.stroke(arc, with: .color(ink.opacity(0.6)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                }
+            }
+            if style.labels {
+                let lp = at(L / 2, T + Double(15 / f.scale))
+                let deg = upright(atan2(d.y, d.x))
+                ctx.drawLayer { l in
+                    l.translateBy(x: lp.x, y: lp.y)
+                    l.rotate(by: .degrees(deg))
+                    l.draw(Text(Fmt.length(L, style.units)).font(Theme.heading(14)).foregroundColor(ink), at: .zero, anchor: .center)
+                }
+            }
+        }
+        // corner posts
+        for post in Geometry.cornerPosts(room) {
+            var p = Path()
+            p.addLines([(0.0, 0.0), (T, 0.0), (T, T), (0.0, T)].map { f.point(post.c + post.n1 * $0.0 + post.n2 * $0.1) })
+            p.closeSubpath()
+            ctx.fill(p, with: .color(ink))
+        }
+        // names of things, on top
+        for (it, fit) in names {
+            let deg = upright(it.width >= it.depth ? it.angle : it.angle + .pi / 2)
+            let fontSize = min(13, max(9, fit / 6.5))
+            let c = f.point(it.centre)
+            ctx.drawLayer { l in
+                l.translateBy(x: c.x, y: c.y)
+                l.rotate(by: .degrees(deg))
+                l.draw(Text(it.label).font(.system(size: fontSize, weight: .semibold)).foregroundColor(ink.opacity(it.planned ? 1 : 0.75)), at: .zero, anchor: .center)
+            }
+        }
+        // the floor area, in the spot furthest from walls and furniture
+        if style.labels, room.floor.count >= 3, let spot = roomiestSpot(room) {
+            ctx.draw(Text(Fmt.area(room.floorArea, style.units)).font(Theme.numbers(22)).foregroundColor(ink), at: f.point(spot), anchor: .center)
+        }
+        if style.scaleBar {
+            let len = style.units == .imperial ? 0.9144 : 1.0
+            let px = CGFloat(len) * f.scale
+            let y0 = size.height - 22, x0: CGFloat = 20
+            var bar = Path()
+            bar.move(to: CGPoint(x: x0, y: y0)); bar.addLine(to: CGPoint(x: x0 + px, y: y0))
+            bar.move(to: CGPoint(x: x0, y: y0 - 5)); bar.addLine(to: CGPoint(x: x0, y: y0 + 5))
+            bar.move(to: CGPoint(x: x0 + px, y: y0 - 5)); bar.addLine(to: CGPoint(x: x0 + px, y: y0 + 5))
+            ctx.stroke(bar, with: .color(ink), lineWidth: 1.4)
+            ctx.draw(Text(style.units == .imperial ? "3 ft" : "1 m").font(Theme.heading(13)).foregroundColor(ink), at: CGPoint(x: x0 + px + 8, y: y0), anchor: .leading)
+        }
+    }
+
+    /// Degrees for text running along `radians`, turned so it never reads upside down.
+    static func upright(_ radians: Double) -> Double {
+        var deg = (radians * 180 / .pi).truncatingRemainder(dividingBy: 360)
+        if deg < 0 { deg += 360 }
+        if deg > 180 { deg -= 360 }
+        if deg > 90 { deg -= 180 }
+        if deg <= -90 { deg += 180 }
+        return deg
+    }
+
+    static func roomiestSpot(_ room: Room) -> Pt? {
+        let (lo, hi) = Geometry.bounds(room.floor)
+        var best: Pt? = nil
+        var bestD = -1.0
+        for i in 1..<24 {
+            for j in 1..<24 {
+                let p = Pt(x: lo.x + (hi.x - lo.x) * Double(i) / 24, y: lo.y + (hi.y - lo.y) * Double(j) / 24)
+                guard Geometry.contains(room.floor, p) else { continue }
+                var dmin = Double.infinity
+                for it in room.items { dmin = min(dmin, Geometry.distance(p, toBox: it)) }
+                for k in room.floor.indices {
+                    dmin = min(dmin, Geometry.pointSegmentDistance(p, room.floor[k], room.floor[(k + 1) % room.floor.count]))
+                }
+                if dmin > bestD { bestD = dmin; best = p }
+            }
+        }
+        return best
+    }
+}
+
+/// A static floor plan, for thumbnails, share images and PDFs.
+struct PlanImage: View {
+    var room: Room
+    var units: UnitSystem
+    var labels = true
+    var scaleBar = true
+    var padding: CGFloat = 44
+
+    var body: some View {
+        Canvas { ctx, size in
+            let f = PlanFrame(room: room, size: size, padding: padding, bottomReserve: scaleBar ? 24 : 0)
+            PlanDrawing.draw(room, in: &ctx, frame: f, size: size, style: PlanStyle(units: units, labels: labels, scaleBar: scaleBar))
+        }
+        .accessibilityLabel("Floor plan of \(room.name), \(Fmt.area(room.floorArea, units))")
+    }
+}

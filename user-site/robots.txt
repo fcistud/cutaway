@@ -1,0 +1,6 @@
+# For the root of fcistud.github.io (the fcistud.github.io repository), since search engines only read
+# robots.txt at the top of a domain. It lets everything be crawled and points to Cutaway's sitemap.
+User-agent: *
+Allow: /
+
+Sitemap: https://fcistud.github.io/cutaway/sitemap.xml

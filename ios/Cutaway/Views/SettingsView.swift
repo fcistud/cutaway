@@ -1,0 +1,97 @@
+import SwiftUI
+import StoreKit
+
+struct SettingsView: View {
+    @EnvironmentObject var store: RoomStore
+    @Environment(\.dismiss) var dismiss
+    @Environment(\.requestReview) var requestReview
+    @AppStorage("units") var unitsRaw = UnitSystem.localDefault.rawValue
+    @AppStorage("watermark") var watermark = true
+    @AppStorage("squareCorners") var squareCorners = true
+    @State var confirmWipe = false
+
+    var body: some View {
+        Form {
+            Section {
+                Picker("Units", selection: $unitsRaw) {
+                    ForEach(UnitSystem.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                Toggle("Add \"Measured with Cutaway\" to pictures and videos", isOn: $watermark)
+            } footer: { Text("Turning the credit off is free, like everything else. Leaving it on helps other people find the app.") }
+
+            Section {
+                Toggle("Square up corners when tracing", isOn: $squareCorners)
+            } footer: { Text("When you trace a room by hand, corners within a few degrees of a right angle are made exactly square. Bays and slanted walls keep their angle.") }
+
+            Section {
+                ShareLink(item: AppConfig.appStoreID.isEmpty ? AppConfig.websiteLink(from: "friend") : AppConfig.appStoreURL(campaign: "friend"),
+                          message: Text("Cutaway measures a room when you walk around it. Free, no ads.")) {
+                    Label("Tell a friend about Cutaway", systemImage: "heart")
+                }
+                Button { requestReview() } label: { Label("Rate Cutaway", systemImage: "star") }
+            } header: { Text("Help Cutaway grow") }
+
+            Section {
+                Label("Your rooms and shots stay on this iPhone", systemImage: "iphone")
+                Label("No account, no ads, no tracking", systemImage: "hand.raised")
+                Link(destination: AppConfig.privacyURL) { Label("Privacy policy", systemImage: "lock") }
+                Link(destination: AppConfig.supportURL) { Label("Help and contact", systemImage: "questionmark.circle") }
+            } header: { Text("Privacy") }
+
+            Section {
+                LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
+                Link(destination: AppConfig.inspirationURL) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Inspired by blender-anything")
+                        Text("An open-source tool (MIT licence) that rebuilds real places in Blender and labels what it measured and what it guessed.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                Text("Not affiliated with Apple or the Blender Foundation. Blender is a trademark of the Blender Foundation.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            } header: { Text("About") }
+
+            Section {
+                Button("Delete all rooms and shots", role: .destructive) { confirmWipe = true }
+            }
+        }
+        .navigationTitle("Settings")
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        .confirmationDialog("Delete every room and shot?", isPresented: $confirmWipe, titleVisibility: .visible) {
+            Button("Delete everything", role: .destructive) { store.deleteEverything() }
+        } message: { Text("They're only stored on this iPhone, so they can't be brought back.") }
+    }
+}
+
+/// Opens when someone taps a shared room link with Cutaway installed.
+struct ImportView: View {
+    @EnvironmentObject var store: RoomStore
+    @Environment(\.dismiss) var dismiss
+    @AppStorage("units") var unitsRaw = UnitSystem.localDefault.rawValue
+    var room: Room
+    var onSaved: (Room) -> Void
+
+    var body: some View {
+        let units = UnitSystem(rawValue: unitsRaw) ?? .metric
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Someone shared a room with you.").font(.subheadline).foregroundStyle(.secondary)
+                Room3DView(room: room)
+                    .frame(height: 260)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                TitleBlock(cells: [("Room", room.name), ("Floor area", Fmt.area(room.floorArea, units)), ("Ceiling", Fmt.length(room.height, units))])
+                Spacer()
+                Button("Save to my rooms") {
+                    store.save(room)
+                    dismiss()
+                    onSaved(room)
+                }
+                .buttonStyle(TapeButtonStyle())
+                Button("Not now") { dismiss() }.frame(maxWidth: .infinity)
+            }
+            .padding()
+            .navigationTitle(room.name)
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}

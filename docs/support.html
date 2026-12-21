@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help: Cutaway</title>
+<meta name="description" content="Tips for scanning rooms with Cutaway, opening exports in Blender, and how to get in touch.">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="tape"><a class="mark" href="index.html"><img src="assets/icon-192.png" alt="">Cutaway</a></header>
+<main class="wrap prose">
+  <h1>Help</h1>
+
+  <h2>Get in touch</h2>
+  <p>Found a problem or have an idea? <a href="https://github.com/fcistud/cutaway/issues">Open an issue on GitHub</a>. Say which iPhone you have, which iOS version, and what happened. A screenshot helps.</p>
+  <!-- Add an email address here if you'd like one, e.g. <p>Or email <a href="mailto:you@example.com">you@example.com</a>.</p> -->
+
+  <h2>Getting a good scan</h2>
+  <ul>
+    <li>Turn the lights on. The camera needs to see the walls clearly.</li>
+    <li>Move slowly and keep the phone upright. Quick turns lose track of where you are.</li>
+    <li>Start by pointing at the floor for a moment, so Cutaway finds it.</li>
+    <li>On iPhone Pro, walk along every wall and point at doors and windows as you pass them.</li>
+    <li>When tapping corners, aim the ring exactly where the wall meets the floor. Go round the room in order and finish back at the first corner.</li>
+    <li>For the ceiling, aim the ring at the line where a wall meets the ceiling, not at the ceiling itself. For a door or window, aim at one corner, then the opposite corner.</li>
+    <li>Corners within a few degrees of square are squared up when you close the room. To keep them exactly as tapped, tap Keep corners as tapped, or turn it off in Settings.</li>
+    <li>Mirrors, glass walls and very dark or very shiny surfaces confuse every room scanner. Measure those by hand.</li>
+  </ul>
+
+  <h2>What measured, estimated and guess mean</h2>
+  <p>Every wall and object in Cutaway carries a label. <span class="ev measured">measured</span> means the scan measured it directly. <span class="ev estimated">estimated</span> means it was worked out from part of it, or set by you. <span class="ev guessed">guess</span> means it was barely seen, so check it before you rely on it.</p>
+
+  <h2>Opening a room in Blender</h2>
+  <ol>
+    <li>In Cutaway, open the room, tap Export, then Blender.</li>
+    <li>Save the .py file somewhere you can reach from your computer, such as iCloud Drive or AirDrop.</li>
+    <li>In Blender 4.2 or later, open the Scripting tab, click Open, choose the file and click Run Script.</li>
+  </ol>
+  <p>The script makes a new scene at real size, in metres, so nothing you already have is changed. The text block called "Cutaway evidence" lists how each object was measured.</p>
+
+  <h2>Using a tracked shot in Blender</h2>
+  <ol>
+    <li>In Cutaway, tap Track a shot, film for a few seconds, then share the shot. You get a .zip file.</li>
+    <li>Unzip it on your computer. Keep shot.mp4 and the .py file together.</li>
+    <li>In Blender, run the .py file as above, then press Space. The camera follows your phone over your video, and a test cube sits on your floor.</li>
+    <li>Delete the cube, add your own things, and press F12 to render. The floor catches their shadows.</li>
+  </ol>
+
+  <h2>Shared rooms</h2>
+  <p>A shared room opens in any web browser. If you have Cutaway on your iPhone, tap Open in Cutaway to save the room to your phone. If a link says there's no room in it, it was probably cut short when it was copied. Ask for it again.</p>
+</main>
+<footer class="site"><div class="wrap"><p><a href="index.html">Cutaway</a> &nbsp; <a href="privacy.html">Privacy</a></p></div></footer>
+</body>
+</html>

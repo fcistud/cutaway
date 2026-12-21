@@ -1,0 +1,343 @@
+{
+ "id": "6F1C2B9E-0D8A-4C1E-9A65-2B7E1D3C4A50",
+ "name": "Sample flat",
+ "created": 788000000.0,
+ "source": "sample",
+ "height": 2.55,
+ "floor": [
+  {
+   "x": -2.7,
+   "y": -2.3
+  },
+  {
+   "x": 2.7,
+   "y": -2.3
+  },
+  {
+   "x": 2.7,
+   "y": 0.9
+  },
+  {
+   "x": 0.9,
+   "y": 0.9
+  },
+  {
+   "x": 0.9,
+   "y": 2.3
+  },
+  {
+   "x": -2.7,
+   "y": 2.3
+  }
+ ],
+ "walls": [
+  {
+   "a": {
+    "x": -2.7,
+    "y": -2.3
+   },
+   "b": {
+    "x": 2.7,
+    "y": -2.3
+   },
+   "height": 2.55,
+   "evidence": "measured"
+  },
+  {
+   "a": {
+    "x": 2.7,
+    "y": -2.3
+   },
+   "b": {
+    "x": 2.7,
+    "y": 0.9
+   },
+   "height": 2.55,
+   "evidence": "measured"
+  },
+  {
+   "a": {
+    "x": 2.7,
+    "y": 0.9
+   },
+   "b": {
+    "x": 0.9,
+    "y": 0.9
+   },
+   "height": 2.55,
+   "evidence": "measured"
+  },
+  {
+   "a": {
+    "x": 0.9,
+    "y": 0.9
+   },
+   "b": {
+    "x": 0.9,
+    "y": 2.3
+   },
+   "height": 2.55,
+   "evidence": "estimated"
+  },
+  {
+   "a": {
+    "x": 0.9,
+    "y": 2.3
+   },
+   "b": {
+    "x": -2.7,
+    "y": 2.3
+   },
+   "height": 2.55,
+   "evidence": "measured"
+  },
+  {
+   "a": {
+    "x": -2.7,
+    "y": 2.3
+   },
+   "b": {
+    "x": -2.7,
+    "y": -2.3
+   },
+   "height": 2.55,
+   "evidence": "measured"
+  }
+ ],
+ "openings": [
+  {
+   "kind": "window",
+   "wall": 0,
+   "offset": 1.5,
+   "width": 1.4,
+   "bottom": 0.85,
+   "height": 1.35,
+   "evidence": "measured"
+  },
+  {
+   "kind": "window",
+   "wall": 0,
+   "offset": 4.2,
+   "width": 1.0,
+   "bottom": 0.95,
+   "height": 1.25,
+   "evidence": "measured"
+  },
+  {
+   "kind": "door",
+   "wall": 4,
+   "offset": 0.9,
+   "width": 0.85,
+   "bottom": 0.0,
+   "height": 2.05,
+   "evidence": "measured"
+  },
+  {
+   "kind": "door",
+   "wall": 3,
+   "offset": 0.7,
+   "width": 0.8,
+   "bottom": 0.0,
+   "height": 2.0,
+   "evidence": "estimated"
+  }
+ ],
+ "items": [
+  {
+   "id": "00000000-0000-0000-0000-00005A4D0000",
+   "kind": "sofa",
+   "label": "Sofa",
+   "x": -2.2,
+   "y": 0.1,
+   "bottom": 0,
+   "width": 2.1,
+   "depth": 0.92,
+   "height": 0.85,
+   "angle": 1.5708,
+   "evidence": "measured",
+   "planned": false
+  },
+  {
+   "id": "00000000-0000-0000-0000-00005A4D0001",
+   "kind": "table",
+   "label": "Coffee table",
+   "x": -1.25,
+   "y": 0.1,
+   "bottom": 0,
+   "width": 1.0,
+   "depth": 0.55,
+   "height": 0.42,
+   "angle": 1.5708,
+   "evidence": "estimated",
+   "planned": false
+  },
+  {
+   "id": "00000000-0000-0000-0000-00005A4D0002",
+   "kind": "storage",
+   "label": "TV stand",
+   "x": -0.15,
+   "y": 0.1,
+   "bottom": 0,
+   "width": 1.6,
+   "depth": 0.4,
+   "height": 0.5,
+   "angle": 1.5708,
+   "evidence": "measured",
+   "planned": false
+  },
+  {
+   "id": "00000000-0000-0000-0000-00005A4D0003",
+   "kind": "tv",
+   "label": "TV",
+   "x": -0.15,
+   "y": 0.1,
+   "bottom": 0.5,
+   "width": 1.23,
+   "depth": 0.08,
+   "height": 0.72,
+   "angle": -1.5708,
+   "evidence": "measured",
+   "planned": false
+  },
+  {
+   "id": "00000000-0000-0000-0000-00005A4D0004",
+   "kind": "sink",
+   "label": "Sink",
+   "x": 1.35,
+   "y": -1.99,
+   "bottom": 0,
+   "width": 0.8,
+   "depth": 0.62,
+   "height": 0.9,
+   "angle": 0,
+   "evidence": "measured",
+   "planned": false
+  },
+  {
+   "id": "00000000-0000-0000-0000-00005A4D0005",
+   "kind": "stove",
+   "label": "Stove",
+   "x": 2.15,
+   "y": -1.99,
+   "bottom": 0,
+   "width": 0.6,
+   "depth": 0.62,
+   "height": 0.9,
+   "angle": 0,
+   "evidence": "measured",
+   "planned": false
+  },
+  {
+   "id": "00000000-0000-0000-0000-00005A4D0006",
+   "kind": "fridge",
+   "label": "Fridge",
+   "x": 2.36,
+   "y": -1.25,
+   "bottom": 0,
+   "width": 0.6,
+   "depth": 0.65,
+   "height": 1.85,
+   "angle": -1.5708,
+   "evidence": "measured",
+   "planned": false
+  },
+  {
+   "id": "00000000-0000-0000-0000-00005A4D0007",
+   "kind": "table",
+   "label": "Dining table",
+   "x": 1.6,
+   "y": 0.0,
+   "bottom": 0,
+   "width": 1.2,
+   "depth": 0.8,
+   "height": 0.75,
+   "angle": 0,
+   "evidence": "measured",
+   "planned": false
+  },
+  {
+   "id": "00000000-0000-0000-0000-00005A4D0008",
+   "kind": "chair",
+   "label": "Chair",
+   "x": 1.25,
+   "y": -0.62,
+   "bottom": 0,
+   "width": 0.45,
+   "depth": 0.5,
+   "height": 0.9,
+   "angle": 0,
+   "evidence": "estimated",
+   "planned": false
+  },
+  {
+   "id": "00000000-0000-0000-0000-00005A4D0009",
+   "kind": "chair",
+   "label": "Chair",
+   "x": 1.95,
+   "y": -0.62,
+   "bottom": 0,
+   "width": 0.45,
+   "depth": 0.5,
+   "height": 0.9,
+   "angle": 0,
+   "evidence": "estimated",
+   "planned": false
+  },
+  {
+   "id": "00000000-0000-0000-0000-00005A4D000A",
+   "kind": "chair",
+   "label": "Chair",
+   "x": 1.25,
+   "y": 0.62,
+   "bottom": 0,
+   "width": 0.45,
+   "depth": 0.5,
+   "height": 0.9,
+   "angle": 3.14159,
+   "evidence": "estimated",
+   "planned": false
+  },
+  {
+   "id": "00000000-0000-0000-0000-00005A4D000B",
+   "kind": "chair",
+   "label": "Chair",
+   "x": 1.95,
+   "y": 0.62,
+   "bottom": 0,
+   "width": 0.45,
+   "depth": 0.5,
+   "height": 0.9,
+   "angle": 3.14159,
+   "evidence": "guessed",
+   "planned": false
+  },
+  {
+   "id": "00000000-0000-0000-0000-00005A4D000C",
+   "kind": "storage",
+   "label": "Bookshelf",
+   "x": -1.7,
+   "y": 2.12,
+   "bottom": 0,
+   "width": 0.8,
+   "depth": 0.3,
+   "height": 1.8,
+   "angle": 0,
+   "evidence": "guessed",
+   "planned": false
+  },
+  {
+   "id": "00000000-0000-0000-0000-00005A4D000D",
+   "kind": "box",
+   "label": "Armchair",
+   "x": -0.7,
+   "y": 1.55,
+   "bottom": 0,
+   "width": 0.85,
+   "depth": 0.85,
+   "height": 0.9,
+   "angle": 0,
+   "evidence": "estimated",
+   "planned": true
+  }
+ ]
+}

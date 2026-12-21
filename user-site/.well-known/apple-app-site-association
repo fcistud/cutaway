@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["YOURTEAMID.io.github.fcistud.cutaway"],
+        "components": [
+          { "/": "/cutaway/r/*", "comment": "Rooms shared from Cutaway open in the app" }
+        ]
+      }
+    ]
+  }
+}

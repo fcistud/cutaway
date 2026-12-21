@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cutaway: free room scanner for iPhone</title>
+<meta name="description" content="Walk around a room with your iPhone and get a floor plan, a 3D model and every measurement. Free, with no ads, no subscriptions and no account.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cutaway: measure a room by walking around it">
+<meta property="og:description" content="Floor plans, 3D rooms and every measurement, free on every iPhone.">
+<meta property="og:image" content="https://fcistud.github.io/cutaway/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FFC72C">
+<link rel="canonical" href="https://fcistud.github.io/cutaway/">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Cutaway",
+ "operatingSystem": "iOS 17 or later", "applicationCategory": "DesignApplication",
+ "url": "https://fcistud.github.io/cutaway/", "image": "https://fcistud.github.io/cutaway/assets/icon-512.png",
+ "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+ "description": "Walk around a room with your iPhone and get a floor plan, a 3D model and every measurement. Free, with no ads, no subscriptions and no account.",
+ "featureList": ["LiDAR room scanning on iPhone Pro", "Corner tracing on any iPhone", "Floor plans as PDF, PNG and SVG",
+   "Will it fit? furniture check", "Paint and flooring amounts", "3D share links that open in any browser", "Blender, USDZ and OBJ export"]}
+</script>
+<!-- When the app is live, uncomment and fill in its id and provider token to show Safari's app banner,
+     with downloads from it counted under this campaign in App Analytics:
+<meta name="apple-itunes-app" content="app-id=YOUR_APP_ID, affiliate-data=pt=YOUR_PROVIDER_TOKEN&amp;ct=website&amp;mt=8">
+-->
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="stylesheet" href="assets/site.css">
+<script type="importmap">{"imports": {"three": "./assets/vendor/three.module.min.js", "three/addons/": "./assets/vendor/addons/"}}</script>
+</head>
+<body>
+<header class="tape">
+  <a class="mark" href="index.html"><img src="assets/icon-192.png" alt="">Cutaway</a>
+  <nav aria-label="Site"><a href="calculator.html">Calculator</a><a class="wide-only" href="#faq">Questions</a><a href="support.html">Help</a></nav>
+</header>
+<main>
+  <div class="wrap hero">
+    <div>
+      <h1>Measure a room by walking around it.</h1>
+      <p class="lead">Cutaway turns a short walk with your iPhone into a floor plan, a 3D model and every measurement. It's free, with nothing to unlock.</p>
+      <div class="actions" id="download">
+        <a class="btn" data-get href="#download">Download on the App Store</a>
+        <a class="btn quiet" href="r/index.html">Open a shared room</a>
+      </div>
+      <p class="muted" style="margin-top:18px;font-size:15px">For iPhone with iOS 17 or later. No account needed.</p>
+    </div>
+    <figure class="sheet-frame" style="margin:0">
+      <div class="canvas-wrap" id="hero3d"></div>
+      <div class="titleblock" id="herotb"></div>
+    </figure>
+  </div>
+
+  <section class="band white" id="how">
+    <div class="wrap">
+      <h2>Works on every iPhone</h2>
+      <div class="two">
+        <div>
+          <h3>iPhone Pro: just walk</h3>
+          <p>Pro models since the iPhone 12 Pro have a LiDAR scanner. Walk slowly around the room and Cutaway finds the walls, doors, windows and furniture as you go. Most rooms take about a minute.</p>
+        </div>
+        <div>
+          <h3>Any other iPhone: tap the corners</h3>
+          <p>Point at each corner where the wall meets the floor and tap. Cutaway draws the walls between them, shows each length as you go and squares up the corners. Then aim at the top of a wall for the ceiling height, and at the corners of each door and window.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2>What you can do with a room</h2>
+      <figure class="plan-figure" id="planfig"><figcaption>The sample flat's floor plan, as Cutaway exports it.</figcaption></figure>
+      <ul class="uses">
+        <li><h3>Get a floor plan and a room report</h3><p>Every wall length, every door and window, drawn cleanly. Save the plan as an image, a PDF or an SVG, or a two-page report with the 3D view and every measurement, for a landlord, a builder or a removals firm.</p></li>
+        <li><h3>Check it fits before you buy</h3><p>Add a sofa, a bed or a wardrobe at its real size, drag it into place and see straight away whether it fits and how much space is left around it. Moving house? Try the furniture from your old rooms in the new ones. <a href="r/index.html">Try it on the sample room</a>.</p></li>
+        <li><h3>Work out paint and flooring</h3><p>Cutaway knows the wall area once doors and windows are taken off, so it tells you how much paint, flooring and skirting board to buy. No iPhone to hand? Use the <a href="calculator.html">paint and flooring calculator</a>.</p></li>
+        <li><h3>Send it to anyone in 3D</h3><p>Share a link that opens in any browser, on any phone. The room travels inside the link itself, so nothing is uploaded anywhere.</p></li>
+        <li><h3>Open it in Blender at real size</h3><p>Export a script that rebuilds the room in Blender, in metres, with every object marked as measured, estimated or a guess.</p></li>
+        <li><h3>Track a shot for your own video</h3><p>Film a few seconds and get your camera's path in Blender, so the 3D things you add stay put on your real floor.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="band white" id="free">
+    <div class="wrap">
+      <h2>Free means free</h2>
+      <p>There's nothing to buy inside Cutaway and nothing to sign up for. It has no servers, so your rooms stay on your phone unless you share them.</p>
+      <ul class="free">
+        <li>No ads</li><li>No subscriptions</li><li>No pro version</li><li>No account</li><li>No tracking</li><li>Scans stay on your phone</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="band" id="faq">
+    <div class="wrap">
+      <h2>Questions</h2>
+      <details><summary>How accurate is it?</summary>
+        <p>On iPhone Pro, Apple's room scanner usually gets a wall to within a few centimetres. Tapping corners on other iPhones is a little less exact, so measure anything critical twice. Cutaway marks every measurement as measured, estimated or a guess, so you know what to check.</p></details>
+      <details><summary>Do I need an iPhone Pro?</summary>
+        <p>No. Any iPhone with iOS 17 or later can scan by tapping corners. Pro models with LiDAR scan automatically and also find doors, windows and furniture.</p></details>
+      <details><summary>Where are my rooms kept?</summary>
+        <p>On your iPhone only. Cutaway has no account and no servers. If you delete the app your rooms go with it, so export anything you want to keep.</p></details>
+      <details><summary>What's inside a share link?</summary>
+        <p>The room's name, shape and sizes: walls, doors, windows and furniture as boxes, compressed into the link. No photos and no location. Anyone with the link can see the room, so share it as you would a photo.</p></details>
+      <details><summary>Is there an Android version?</summary>
+        <p>Not yet. Rooms shared from Cutaway open in any browser, including on Android phones.</p></details>
+      <details><summary>Where does the idea come from?</summary>
+        <p>Cutaway is inspired by <a href="https://github.com/TiElixir/blender-anything">blender-anything</a>, an open-source tool that rebuilds real places in Blender from phone video and labels what it measured and what it guessed.</p></details>
+    </div>
+  </section>
+</main>
+<footer class="site">
+  <div class="wrap">
+    <p><a href="privacy.html">Privacy</a> &nbsp; <a href="support.html">Help and contact</a> &nbsp; <a href="r/index.html">Sample room</a> &nbsp; <a href="calculator.html">Paint and flooring calculator</a></p>
+    <p>Cutaway is inspired by blender-anything (MIT licence). It is not affiliated with Apple or the Blender Foundation. Blender is a trademark of the Blender Foundation. Apple, iPhone and App Store are trademarks of Apple Inc.</p>
+  </div>
+</footer>
+<script type="module">
+  import { decodeLink, mount3D, planSVG, roomStats, fmtArea, fmtLength, defaultUnits } from "./assets/cutaway.js";
+  import { SAMPLE_LINK } from "./assets/sample.js";
+  import { appStoreLink, campaignFor } from "./assets/config.js";
+  const units = (() => { try { return localStorage.getItem("cutaway.units"); } catch { return null; } })() || defaultUnits();
+  const app = appStoreLink(campaignFor("website"));
+  document.querySelectorAll("[data-get]").forEach((a) => {
+    if (app) a.href = app;
+    else { a.textContent = "Coming soon to the App Store"; a.setAttribute("aria-disabled", "true"); a.removeAttribute("href"); }
+  });
+  const room = await decodeLink(SAMPLE_LINK);
+  const s = roomStats(room);
+  document.getElementById("herotb").innerHTML = `
+    <div class="name"><div class="k">Room</div><div class="v">${room.name}</div></div>
+    <div><div class="k">Floor area</div><div class="v">${fmtArea(s.area, units)}</div></div>
+    <div><div class="k">Ceiling</div><div class="v">${fmtLength(s.height, units)}</div></div>
+    <div><div class="k">Around the walls</div><div class="v">${fmtLength(s.perimeter, units)}</div></div>
+    <div><div class="k">Wall to paint</div><div class="v">${fmtArea(s.wallArea, units)}</div></div>`;
+  mount3D(document.getElementById("hero3d"), room);
+  document.getElementById("planfig").insertAdjacentHTML("afterbegin", planSVG(room, units, { width: 900, height: 600 }));
+</script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A room shared with Cutaway</title>
+<meta name="description" content="Spin this room in 3D, see its floor plan and every measurement. Made with Cutaway, the free room scanner for iPhone.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="A room, shared with Cutaway">
+<meta property="og:description" content="Spin it in 3D and see every measurement. Nothing to install.">
+<meta property="og:image" content="https://fcistud.github.io/cutaway/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FFC72C">
+<meta name="robots" content="noindex">
+<!-- When the app is live, uncomment and fill in its id and provider token to show Safari's "Open in app" banner,
+     with downloads from it counted under this campaign in App Analytics:
+<meta name="apple-itunes-app" content="app-id=YOUR_APP_ID, affiliate-data=pt=YOUR_PROVIDER_TOKEN&amp;ct=sharedroom&amp;mt=8">
+-->
+<link rel="icon" href="../assets/icon-192.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="stylesheet" href="../assets/site.css">
+<script type="importmap">{"imports": {"three": "../assets/vendor/three.module.min.js", "three/addons/": "../assets/vendor/addons/"}}</script>
+</head>
+<body>
+<header class="tape">
+  <a class="mark" href="../index.html"><img src="../assets/icon-192.png" alt="">Cutaway</a>
+</header>
+<main class="viewer-main">
+  <section class="stage" id="stage" aria-label="The room">
+    <div id="view3d" class="canvas-wrap"></div>
+    <div id="viewplan" class="plan-wrap" hidden></div>
+    <div class="seg" role="tablist" aria-label="View">
+      <button id="tab3d" role="tab" aria-selected="true">3D</button>
+      <button id="tabplan" role="tab" aria-selected="false">Plan</button>
+    </div>
+    <button id="units" class="units">Show feet</button>
+    <p class="hint" id="hint">Drag to turn it. Pinch to zoom.</p>
+    <div class="fitpanel" id="fitpanel" hidden>
+      <div class="fp-top"><strong id="fp-name"></strong><button id="fp-close" type="button" aria-label="Close">×</button></div>
+      <div class="fp-dims" id="fp-dims"></div>
+      <div class="fitmsg" id="fp-msg" role="status"></div>
+      <div class="fp-actions">
+        <button id="fp-turn" type="button">Turn</button>
+        <button id="fp-15" type="button">15°</button>
+        <button id="fp-remove" type="button">Remove</button>
+      </div>
+    </div>
+  </section>
+  <section class="sheet" id="sheet">
+    <p class="muted" id="intro"></p>
+    <div class="titleblock" id="titleblock"></div>
+    <section class="try" aria-labelledby="try-h">
+      <h2 id="try-h">Will your furniture fit?</h2>
+      <p>Try a sofa, a bed or a wardrobe at its real size, then drag it around the plan.</p>
+      <form id="tryform" class="tryform" novalidate>
+        <label class="visually-hidden" for="preset">What to try</label>
+        <select id="preset"></select>
+        <div class="own" id="own" hidden>
+          <label class="visually-hidden" for="ownname">What is it?</label>
+          <input id="ownname" placeholder="What is it?" autocomplete="off" maxlength="40">
+          <div class="sizes">
+            <label><span>Width</span><input id="ownw" inputmode="decimal" autocomplete="off"></label>
+            <label><span>Depth</span><input id="ownd" inputmode="decimal" autocomplete="off"></label>
+            <label><span>Height</span><input id="ownh" inputmode="decimal" autocomplete="off" placeholder="optional"></label>
+            <span class="unit" id="ownunit">cm</span>
+          </div>
+          <p class="formmsg" id="ownmsg" role="status"></p>
+        </div>
+        <button class="btn" type="submit">Try it in this room</button>
+      </form>
+      <div class="sendback" id="sendback" hidden>
+        <button class="btn quiet" id="sharetry" type="button">Send this room with your furniture in it</button>
+        <p class="muted" id="shared" role="status"></p>
+      </div>
+    </section>
+    <h2>In this room</h2>
+    <ul class="items" id="items"></ul>
+    <p class="legend"><span class="ev measured">measured</span> means the scan measured it. <span class="ev estimated">estimated</span> means it was worked out from part of it. <span class="ev guessed">guess</span> means it was barely seen, so check it before you rely on it.</p>
+    <details>
+      <summary>Walls, doors and windows</summary>
+      <ul class="items" id="walls"></ul>
+    </details>
+    <h2>Measure your own room</h2>
+    <p>Cutaway is free on iPhone, with nothing to unlock. Walk around a room and you get the floor plan, a 3D model and every measurement, like this one.</p>
+    <p class="fineprint">This room lives entirely inside the link you opened. Nothing was uploaded, and Cutaway has no servers. <a href="../privacy.html">Privacy</a></p>
+  </section>
+</main>
+<div class="cta-bar">
+  <a class="btn" data-get href="../index.html#download">Get Cutaway for free</a>
+  <a class="btn quiet" id="open-app" hidden>Open in Cutaway</a>
+</div>
+<script type="module" src="../assets/viewer.js"></script>
+</body>
+</html>
