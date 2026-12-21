@@ -49,10 +49,20 @@
     </div>
     <figure class="clip-frame" style="margin:0">
       <div class="clip">
-        <video id="clip" src="assets/example-trex.mp4" poster="assets/example-trex.jpg" muted loop playsinline preload="metadata"
+        <video id="clip" src="assets/example-trex.mp4" poster="assets/example-trex.jpg" autoplay muted loop playsinline preload="auto"
                aria-label="A video of a bedroom with a T. rex walking in and roaring, added with Cutaway"></video>
         <button class="clip-play" id="clip-play" type="button" hidden>Play</button>
       </div>
+      <script>
+        // The clip plays by itself (and without any other script), unless motion is turned down: then it waits for a tap.
+        (function () {
+          var clip = document.getElementById("clip"), play = document.getElementById("clip-play");
+          if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            clip.removeAttribute("autoplay"); clip.pause(); play.hidden = false;
+          }
+          play.addEventListener("click", function () { play.hidden = true; clip.controls = true; clip.play(); });
+        })();
+      </script>
       <div class="titleblock">
         <div class="name"><div class="k">Clip</div><div class="v">Example room</div></div>
         <div><div class="k">Added</div><div class="v">T. rex</div></div>
@@ -191,12 +201,6 @@
   });
   if (!app) document.getElementById("availability").textContent =
     "Coming soon to the App Store, for iPhone with iOS 17 or later. No account needed.";
-  // the example clip plays by itself, unless motion is turned down: then it waits for a tap
-  const clip = document.getElementById("clip"), play = document.getElementById("clip-play");
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const start = () => clip.play().catch(() => { play.hidden = false; });
-  if (still) { play.hidden = false; } else { start(); }
-  play.addEventListener("click", () => { play.hidden = true; clip.controls = true; start(); });
   const room = await decodeLink(SAMPLE_LINK);
   const s = roomStats(room);
   document.getElementById("herotb").innerHTML = `
