@@ -87,7 +87,7 @@ enum PlanDrawing {
             if style.labels && style.names && fit > (it.planned ? 24 : 40) { names.append((it, fit)) }
         }
         // walls with their openings
-        var wallLabels: [(text: String, at: CGPoint, degrees: Double, length: Double)] = []
+        var wallLabels: [(text: String, spots: [CGPoint], degrees: Double, length: Double)] = []
         for (i, w) in room.walls.enumerated() {
             let (d, n, L) = Geometry.frame(of: w, in: room)
             func at(_ u: Double, _ t: Double = 0) -> CGPoint { f.point(w.a + d * u + n * t) }
@@ -123,10 +123,13 @@ enum PlanDrawing {
                 }
             }
             if style.labels {
-                wallLabels.append((Fmt.length(L, style.units), at(L / 2, T + Double(15 / f.scale)), upright(atan2(d.y, d.x)), L))
+                let off = T + Double(15 / f.scale)        // just outside the wall; it can slide along it if crowded
+                wallLabels.append((Fmt.length(L, style.units), [at(L / 2, off), at(L * 0.68, off), at(L * 0.32, off)],
+                                   upright(atan2(d.y, d.x)), L))
             }
         }
-        // wall lengths, longest first; one that would overlap another is left out (short walls in small drawings)
+        // wall lengths, longest first. A label that would overlap another slides along its wall; if there is no room
+        // anywhere (short walls in small drawings) it is left out.
         var taken: [CGRect] = []
         for label in wallLabels.sorted(by: { $0.length > $1.length }) {
             let text = ctx.resolve(Text(label.text).font(Theme.heading(14)).foregroundColor(ink))
@@ -134,13 +137,16 @@ enum PlanDrawing {
             let r = CGFloat(label.degrees * .pi / 180)
             let bw = abs(cos(r)) * size.width + abs(sin(r)) * size.height
             let bh = abs(sin(r)) * size.width + abs(cos(r)) * size.height
-            let box = CGRect(x: label.at.x - bw / 2, y: label.at.y - bh / 2, width: bw, height: bh).insetBy(dx: -3, dy: -2)
-            if taken.contains(where: { $0.intersects(box) }) { continue }
-            taken.append(box)
-            ctx.drawLayer { l in
-                l.translateBy(x: label.at.x, y: label.at.y)
-                l.rotate(by: .degrees(label.degrees))
-                l.draw(text, at: .zero, anchor: .center)
+            for spot in label.spots {
+                let box = CGRect(x: spot.x - bw / 2, y: spot.y - bh / 2, width: bw, height: bh).insetBy(dx: -3, dy: -2)
+                if taken.contains(where: { $0.intersects(box) }) { continue }
+                taken.append(box)
+                ctx.drawLayer { l in
+                    l.translateBy(x: spot.x, y: spot.y)
+                    l.rotate(by: .degrees(label.degrees))
+                    l.draw(text, at: .zero, anchor: .center)
+                }
+                break
             }
         }
         // corner posts

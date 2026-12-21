@@ -4,7 +4,7 @@ name: iPhone app
 
 on:
   push:
-    paths: ["ios/**", "tools/screenshots.sh", ".github/workflows/ios.yml"]
+    paths: ["ios/**", "tools/screenshots.sh", "tools/frame_screenshots.py", ".github/workflows/ios.yml"]
   pull_request:
     paths: ["ios/**"]
   workflow_dispatch:
@@ -62,6 +62,11 @@ jobs:
         run: |
           bash tools/screenshots.sh "$SIM" ios/build/Build/Products/Debug-iphonesimulator/Cutaway.app "$RUNNER_TEMP/shots"
           echo "$SIM_NAME, $(date -u), ${GITHUB_SHA}" > "$RUNNER_TEMP/shots/README.txt"
+      - name: Frame the App Store screenshots
+        continue-on-error: true
+        run: |
+          python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
+          python3 tools/frame_screenshots.py "$RUNNER_TEMP/shots" "$RUNNER_TEMP/shots/appstore"
       - name: Save the screenshots to the screenshots branch
         if: always() && github.event_name == 'push' && hashFiles('ios/build/Build/Products/Debug-iphonesimulator/Cutaway.app/Info.plist') != ''
         env:

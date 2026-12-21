@@ -20,7 +20,8 @@ enum ShareMedia {
 
     @MainActor
     static func card(_ room: Room, units: UnitSystem, watermark: Bool) -> UIImage? {
-        let snapshot = RoomScene.snapshot(room, size: CGSize(width: 1080, height: 720))
+        // the 3D view's own shape on the card (360 × 190 points at 3x), so nothing is cropped
+        let snapshot = RoomScene.snapshot(room, size: CGSize(width: 1080, height: 570))
         let view = ShareCardView(room: room, units: units, snapshot: snapshot,
                                  qr: watermark ? qr(AppConfig.websiteLink(from: "card").absoluteString) : nil, watermark: watermark)
             .frame(width: cardSize.width, height: cardSize.height)
@@ -143,6 +144,7 @@ struct TapeTicks: View {
 }
 
 /// The 4:5 share card: tape band with the name and area, the 3D view, the plan, and a QR code to the app.
+/// Every part has a fixed height, so the four add up to the card (450 points) and nothing is squeezed out.
 struct ShareCardView: View {
     var room: Room
     var units: UnitSystem
@@ -158,38 +160,48 @@ struct ShareCardView: View {
                     Spacer(minLength: 12)
                     Text(Fmt.area(room.floorArea, units)).font(Theme.numbers(28)).monospacedDigit()
                 }
-                .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 12)
+                .padding(.horizontal, 16)
+                .frame(maxHeight: .infinity)
                 TapeTicks().frame(height: 8)
             }
+            .frame(height: 62)
             .background(Theme.tape)
-            .overlay(alignment: .bottom) { Rectangle().fill(Theme.ink).frame(height: 1.5) }
-            if let s = snapshot {
-                Image(uiImage: s).resizable().aspectRatio(contentMode: .fill).frame(height: 214).clipped()
+            rule
+            Group {
+                if let s = snapshot {
+                    Image(uiImage: s).resizable().aspectRatio(contentMode: .fill)
+                } else {
+                    Color(Theme.uiStageLight)
+                }
             }
-            PlanImage(room: room, units: units, labels: true, scaleBar: false, padding: 24)
-                .frame(height: 150)
+            .frame(width: ShareMedia.cardSize.width, height: 190)
+            .clipped()
+            rule
+            PlanImage(room: room, units: units, labels: true, scaleBar: false, padding: 26)
+                .frame(height: 124)
                 .background(Color.white)
-                .overlay(alignment: .top) { Rectangle().fill(Theme.ink).frame(height: 1.5) }
+            rule
             HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Ceiling \(Fmt.length(room.height, units))").font(.system(size: 12, weight: .semibold))
                     Text("\(room.walls.count) walls, \(room.openings.filter { $0.kind == .door }.count) doors, \(room.openings.filter { $0.kind == .window }.count) windows")
                         .font(.system(size: 11))
                     if watermark {
-                        Text("Measured with Cutaway, free on iPhone").font(.system(size: 11, weight: .semibold)).padding(.top, 3)
+                        Text("Measured with Cutaway, free on iPhone").font(.system(size: 11, weight: .semibold)).padding(.top, 2)
                     }
                 }
-                Spacer()
+                Spacer(minLength: 8)
                 if let qr = qr {
-                    Image(uiImage: qr).interpolation(.none).resizable().frame(width: 46, height: 46)
+                    Image(uiImage: qr).interpolation(.none).resizable().frame(width: 50, height: 50)
                 }
             }
             .padding(.horizontal, 16)
             .frame(maxHeight: .infinity)
-            .overlay(alignment: .top) { Rectangle().fill(Theme.ink).frame(height: 1.5) }
         }
         .foregroundStyle(Theme.ink)
         .background(Theme.sheet)
         .environment(\.colorScheme, .light)
     }
+
+    private var rule: some View { Rectangle().fill(Theme.ink).frame(height: 1.5) }
 }

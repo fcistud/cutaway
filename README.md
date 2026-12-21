@@ -61,14 +61,7 @@ The example flat (Home > Look around the example flat) lets you try every featur
 
 Every push also photographs each main screen in the iPhone Simulator, in light and dark mode, and saves the pictures to the `screenshots` branch (`tools/screenshots.sh`). The app opens a screen directly when launched with `-screenshots <screen>` (`home`, `plan`, `fit`, ...): it resets itself and fills in the example flat and a bedroom (see `ios/Cutaway/App/ScreenshotMode.swift`).
 
-To make the App Store set from them:
-
-```
-git fetch origin screenshots && git worktree add /tmp/shots origin/screenshots
-pip install pillow && python3 tools/frame_screenshots.py /tmp/shots appstore/
-```
-
-It writes eight captioned screenshots at 1206 x 2622 (the size App Store Connect requires) and 1320 x 2868.
+The same run frames eight of them for the App Store (`tools/frame_screenshots.py`, with the captions in it) into the branch's `appstore` folder, at 1206 x 2622 (the size App Store Connect requires) and 1320 x 2868. Download them from GitHub: switch to the `screenshots` branch, open `appstore`, and use Download raw file on each.
 
 ## Shared links that open in the app (optional)
 

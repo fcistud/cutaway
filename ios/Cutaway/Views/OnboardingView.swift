@@ -20,7 +20,7 @@ struct OnboardingView: View {
                 .background(Theme.tape.ignoresSafeArea(edges: .top))
                 .overlay(alignment: .bottom) { Rectangle().fill(Theme.ink).frame(height: 2) }
 
-            Room3DView(room: example, interactive: false, autoSpin: true, zoom: 1.12)
+            Room3DView(room: example, interactive: false, autoSpin: true)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .bottomLeading) {
                     // The drawing's title block: what you get for every room you measure.

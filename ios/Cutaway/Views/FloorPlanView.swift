@@ -16,6 +16,12 @@ struct FloorPlanView: View {
     @State var dragOffset: Pt = Pt(x: 0, y: 0)
     @State var editing: Item?
 
+    /// Whether the selected thing you're trying fits where it is now (nil when nothing you're trying is selected).
+    private var selectedFits: Bool? {
+        guard let id = selected, let it = shown.items.first(where: { $0.id == id }), it.planned else { return nil }
+        return FitCheck.evaluate(it, in: shown, units: units).fits
+    }
+
     private var shown: Room {
         var r = room
         if let id = dragID, let i = r.items.firstIndex(where: { $0.id == id }) { r.items[i].centre = r.items[i].centre + dragOffset }
@@ -68,6 +74,11 @@ struct FloorPlanView: View {
                     .onEnded { zoom = min(6, max(0.5, zoom * $0)) }
             )
             .accessibilityLabel("Floor plan of \(room.name), \(Fmt.area(room.floorArea, units)). Use the Numbers tab for every measurement.")
+        }
+        // a tap you can feel as furniture crosses from fitting to not fitting, and back
+        .sensoryFeedback(trigger: selectedFits) { old, new in
+            guard let old = old, let new = new, old != new else { return nil }
+            return new ? .success : .warning
         }
         .overlay(alignment: .topTrailing) {
             if zoom != 1 || pan != .zero {

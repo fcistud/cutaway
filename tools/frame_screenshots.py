@@ -18,12 +18,12 @@ FONT = os.path.join(HERE, "..", "ios", "Cutaway", "Resources", "Fonts", "BarlowC
 APP_STORE_SET = [
     ("room3d.png", "Measure a room by walking around it"),
     ("plan.png", "See if it fits before you buy"),
-    ("home.png", "Every room you measure, drawn to scale"),
+    ("home.png", "Every room, drawn to scale"),
     ("paint.png", "Know how much paint to buy"),
-    ("fit.png", "Moving? Try your furniture in the new place"),
-    ("numbers.png", "Every size marked measured, estimated or guessed"),
-    ("import.png", "Send a room in 3D. It opens on any phone"),
-    ("onboarding.png", "Free. No ads, no account, nothing to unlock"),
+    ("fit.png", "Moving? Check your furniture fits"),
+    ("numbers.png", "Every size marked measured or guessed"),
+    ("import.png", "Send it in 3D. Opens on any phone"),
+    ("onboarding.png", "Free. No ads, no account"),
 ]
 SIZES = [(1206, 2622), (1320, 2868)]
 
