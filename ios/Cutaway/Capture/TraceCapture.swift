@@ -28,6 +28,14 @@ final class TraceSession: NSObject, ObservableObject, ARSCNViewDelegate {
     @Published var floorArea: Double = 0
     @Published var squared = false
     @Published var summary = ""
+    /// ARKit's tracking is normal: taps are only taken then.
+    @Published var tracking = true
+    /// Standard error of a corner tapped where the ring is now (blender-anything's WEAK DEPTH: far and low is weak).
+    @Published var liveError: Double? = nil
+    /// What coming back to the first corner showed about drift.
+    @Published var closureText: String? = nil
+    @Published var heightReadings = 0
+    @Published var heightSpread: Double? = nil
 
     let sceneView = ARSCNView(frame: .zero)
     private lazy var arSession: ARSession = sceneView.session      // read from the render thread
@@ -37,7 +45,16 @@ final class TraceSession: NSObject, ObservableObject, ARSCNViewDelegate {
     private var floorHit: SIMD3<Float>? = nil
     private var aimWall: Geometry.WallHit? = nil
     private var corners: [Pt] = []
-    private var tappedCorners: [Pt] = []            // as tapped, before squaring up
+    private var rawCorners: [Pt] = []               // as tapped, before the drift was shared out
+    private var tappedCorners: [Pt] = []            // after sharing out the drift, before squaring up
+    private var tapErrors: [Double] = []            // each corner's standard error from where it was tapped
+    private var cornerErrors: [Double] = []         // with the drift added, once the room is closed
+    private var aimError: Double? = nil
+    private var closure: Double? = nil
+    private var heightSamples: [Double] = []
+    /// How near the first corner counts as coming back to it: generous, because drift can carry the first corner
+    /// some way from where it really is.
+    static let returnDistance = 0.4
     private var openings: [Opening] = []
     private var openingStart: Geometry.WallHit? = nil
     private var lastPublish: TimeInterval = 0
@@ -125,24 +142,54 @@ final class TraceSession: NSObject, ObservableObject, ARSCNViewDelegate {
     // MARK: actions (main thread)
 
     func addCorner() {
-        lock.lock(); let h = floorHit; lock.unlock()
+        guard tracking else {
+            notice = "Hold on: tracking is finding its place. Corners are only taken when it's steady."
+            return
+        }
+        lock.lock(); let h = floorHit; let err = aimError; lock.unlock()
         guard let p = h else { return }
         let pt = Pt(x: Double(p.x), y: Double(p.z))
-        if corners.count >= 3, pt.distance(to: corners[0]) < 0.15 { closeRoom(); return }
-        lock.lock(); corners.append(pt); lock.unlock()
+        if corners.count >= 3, pt.distance(to: corners[0]) < Self.returnDistance { closeRoom(returnedTo: pt); return }
+        lock.lock(); corners.append(pt); tapErrors.append(err ?? Accuracy.weakTap); lock.unlock()
         redrawOutline(closed: false)
         cornerCount = corners.count
         haptic.impactOccurred()
     }
 
-    func closeRoom() {
+    /// Closes the outline. When the last tap was on the first corner again, the gap between the two is how far
+    /// tracking drifted on the way round (blender-anything: finish where you started); it is shared out between
+    /// the corners by the compass rule, and each corner's error includes what drift is left.
+    func closeRoom(returnedTo back: Pt? = nil) {
         guard corners.count >= 3 else { return }
         let square = UserDefaults.standard.object(forKey: "squareCorners") as? Bool ?? true
+        let units = UnitSystem(rawValue: UserDefaults.standard.string(forKey: "units") ?? "") ?? .localDefault
         lock.lock()
+        rawCorners = corners
+        var walked = [0.0]
+        for i in 1..<corners.count { walked.append(walked[i - 1] + corners[i].distance(to: corners[i - 1])) }
+        if let q = back {
+            let closed = Accuracy.closeLoop(corners, returnedTo: q)
+            corners = closed.corners
+            closure = closed.misclosure
+        } else {
+            closure = nil
+        }
+        // drift left over: half the gap found, or 1% of the walk when the loop wasn't closed
+        let drift = walked.map { s in closure.map { $0 / 2 } ?? min(0.15, 0.01 * s) }
+        cornerErrors = zip(tapErrors, drift).map { ($0 * $0 + $1 * $1).squareRoot() }
         tappedCorners = corners
         if square { corners = Geometry.squaredUp(corners) }
         step = .height
+        let gap = closure
         lock.unlock()
+        if let c = gap {
+            closureText = c < 0.05
+                ? "Back at the first corner within \(Fmt.length(max(c, 0.01), units)), so there was hardly any drift."
+                : "Tracking drifted \(Fmt.length(c, units)) on the way round. Cutaway has shared it out between the walls" +
+                  (c > 0.15 ? "; check one wall with a tape." : ".")
+        } else {
+            closureText = "Next time, finish by aiming at the first corner again, so Cutaway can check for drift."
+        }
         squared = corners != tappedCorners
         redrawOutline(closed: true)
         floorArea = Geometry.area(corners)
@@ -160,21 +207,42 @@ final class TraceSession: NSObject, ObservableObject, ARSCNViewDelegate {
         floorArea = Geometry.area(corners)
     }
 
+    /// One reading of the ceiling. More readings, on other walls, check each other: the height is their median.
     func setHeightFromAim() {
         lock.lock(); let h = aimWall; lock.unlock()
         guard let h, h.z > 1.5, h.z < 6 else {
             notice = "Aim at the line where a wall meets the ceiling."
             return
         }
-        height = (h.z * 100).rounded() / 100
+        heightSamples.append(h.z)
+        let sorted = heightSamples.sorted()
+        let n = sorted.count
+        let median = n % 2 == 1 ? sorted[n / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2
+        height = (median * 100).rounded() / 100
         heightMeasured = true
-        goToOpenings()
+        heightReadings = n
+        heightSpread = n >= 2 ? sorted[n - 1] - sorted[0] : nil
+        notice = nil
         haptic.impactOccurred()
     }
 
+    func finishHeight() { goToOpenings() }
+
     func useTypedHeight() {
         heightMeasured = false
+        heightSamples = []
         goToOpenings()
+    }
+
+    /// Standard error of the ceiling height: from the readings' spread when there are several, a typical aim when
+    /// there is one, and wide when it was set by hand.
+    private var heightError: Double {
+        guard heightMeasured, !heightSamples.isEmpty else { return 0.05 }
+        let n = Double(heightSamples.count)
+        guard heightSamples.count >= 2 else { return 0.02 }
+        let mean = heightSamples.reduce(0, +) / n
+        let variance = heightSamples.map { ($0 - mean) * ($0 - mean) }.reduce(0, +) / (n - 1)
+        return max(0.01, (variance / n + 0.01 * 0.01).squareRoot())
     }
 
     private func goToOpenings() {
@@ -229,11 +297,19 @@ final class TraceSession: NSObject, ObservableObject, ARSCNViewDelegate {
         switch step {
         case .corners:
             guard !corners.isEmpty else { return }
-            lock.lock(); corners.removeLast(); lock.unlock()
+            lock.lock(); corners.removeLast(); if !tapErrors.isEmpty { tapErrors.removeLast() }; lock.unlock()
             redrawOutline(closed: false)
             cornerCount = corners.count
         case .height:                                         // reopen the room
-            lock.lock(); corners = tappedCorners; step = .corners; lock.unlock()
+            if !heightSamples.isEmpty {                       // first, take back the last ceiling reading
+                heightSamples.removeLast()
+                heightReadings = heightSamples.count
+                heightMeasured = !heightSamples.isEmpty
+                heightSpread = nil
+                return
+            }
+            lock.lock(); corners = rawCorners; step = .corners; closure = nil; lock.unlock()
+            closureText = nil
             squared = false
             heightBar.isHidden = true
             wallReticle.isHidden = true
@@ -257,13 +333,22 @@ final class TraceSession: NSObject, ObservableObject, ARSCNViewDelegate {
     func makeRoom(name: String) -> Room {
         let n = corners.count
         let evidence: Evidence = heightMeasured ? .measured : .estimated
-        let walls = (0..<n).map { Wall(a: corners[$0], b: corners[($0 + 1) % n], height: height, evidence: evidence) }
+        let errors = cornerErrors.count == n ? cornerErrors : Array(repeating: Accuracy.weakTap, count: n)
+        let walls = (0..<n).map { i -> Wall in
+            let j = (i + 1) % n
+            return Wall(a: corners[i], b: corners[j], height: height, evidence: evidence,
+                        error: (errors[i] * errors[i] + errors[j] * errors[j]).squareRoot())
+        }
         let fitted = openings.map { o -> Opening in
             var o = o
             o.height = max(0.1, min(o.height, height - o.bottom))
+            o.error = o.evidence == .measured ? 0.03 : 0.06        // two corners aimed at on the wall
             return o
         }
-        let room = Room(name: name, source: .traced, height: height, floor: corners, walls: walls, openings: fitted, items: [])
+        var room = Room(name: name, source: .traced, height: height, floor: corners, walls: walls, openings: fitted, items: [])
+        room.floorErrors = errors
+        room.heightError = heightError
+        room.closure = closure
         return Geometry.normalized(room)
     }
 
@@ -389,6 +474,7 @@ final class TraceSession: NSObject, ObservableObject, ARSCNViewDelegate {
         var near = false
         var length: Double? = nil
         var lift: Double? = nil
+        var tapErr: Double? = nil
 
         switch step {
         case .corners:
@@ -396,13 +482,12 @@ final class TraceSession: NSObject, ObservableObject, ARSCNViewDelegate {
                 let k = (fy - origin.y) / forward.y
                 if k > 0.1, k < 12 { floorAim = origin + forward * k }
             }
-            if var q = floorAim {
+            if let q = floorAim {
                 let pt = Pt(x: Double(q.x), y: Double(q.z))
-                if pts.count >= 3, pt.distance(to: pts[0]) < 0.15 {
-                    near = true
-                    q = SIMD3<Float>(Float(pts[0].x), fy, Float(pts[0].y))
-                    floorAim = q
-                }
+                // the ring stays where you aim, even near the first corner: any gap there is drift to measure
+                if pts.count >= 3, pt.distance(to: pts[0]) < Self.returnDistance { near = true }
+                let across = Double(simd_length(SIMD2<Float>(q.x - origin.x, q.z - origin.z)))
+                tapErr = Accuracy.tapError(cameraHeight: Double(origin.y - fy), distance: across)
                 if let last = pts.last {
                     let end = Pt(x: Double(q.x), y: Double(q.z))
                     length = last.distance(to: end)
@@ -416,7 +501,7 @@ final class TraceSession: NSObject, ObservableObject, ARSCNViewDelegate {
             }
             lift = wall.map { $0.z }
         }
-        lock.lock(); floorHit = floorAim; aimWall = wall; lock.unlock()
+        lock.lock(); floorHit = floorAim; aimWall = wall; aimError = tapErr; lock.unlock()
 
         // Floor ring and the live tape between the last corner and the ring.
         reticle.isHidden = floorAim == nil
@@ -467,10 +552,11 @@ final class TraceSession: NSObject, ObservableObject, ARSCNViewDelegate {
         if time - lastPublish > 0.08 {
             lastPublish = time
             let aimingNow = floorAim != nil || wall != nil
-            let lengthNow = length, liftNow = lift, nearNow = near      // copies: the main actor reads them later
+            let lengthNow = length, liftNow = lift, nearNow = near, errorNow = tapErr   // copies for the main actor
             Task { @MainActor in
                 if self.aiming != aimingNow { self.aiming = aimingNow }
                 self.liveLength = lengthNow
+                self.liveError = errorNow
                 self.liveHeight = liftNow
                 if self.nearStart != nearNow { self.nearStart = nearNow }
             }
@@ -478,6 +564,10 @@ final class TraceSession: NSObject, ObservableObject, ARSCNViewDelegate {
     }
 
     func session(_ session: ARSession, cameraDidChangeTrackingState camera: ARCamera) {
+        var steady = false
+        if case .normal = camera.trackingState { steady = true }
+        let isSteady = steady
+        Task { @MainActor in self.tracking = isSteady }
         let message: String?
         switch camera.trackingState {
         case .normal: message = nil
@@ -532,13 +622,19 @@ struct TraceScanView: View {
                     }
                 }
                 if let reading = readout {
-                    Text(reading.text)
-                        .font(Theme.numbers(44, relativeTo: .largeTitle)).monospacedDigit()
-                        .padding(.horizontal, 18).padding(.vertical, 4)
-                        .background(Theme.tape).foregroundStyle(Theme.ink)
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.ink, lineWidth: 2))
-                        .accessibilityLabel(reading.spoken)
+                    VStack(spacing: 0) {
+                        Text(reading.text)
+                            .font(Theme.numbers(44, relativeTo: .largeTitle)).monospacedDigit()
+                        if session.step == .corners, let e = session.liveError {
+                            Text(Fmt.error(e, units)).font(Theme.heading(17)).monospacedDigit()
+                        }
+                    }
+                    .padding(.horizontal, 18).padding(.vertical, 4)
+                    .background(Theme.tape).foregroundStyle(Theme.ink)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.ink, lineWidth: 2))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(spokenReadout(reading.spoken))
                 }
                 Spacer()
                 panel
@@ -547,6 +643,12 @@ struct TraceScanView: View {
         }
         .onAppear { session.start() }
         .onDisappear { session.pause() }
+    }
+
+    /// The readout as VoiceOver says it, with how exact the corner under the ring would be.
+    private func spokenReadout(_ base: String) -> String {
+        guard session.step == .corners, let e = session.liveError else { return base }
+        return base + ", give or take " + String(Fmt.error(e, units).dropFirst(2))
     }
 
     private var readout: (text: String, spoken: String)? {
@@ -570,17 +672,41 @@ struct TraceScanView: View {
             if let notice = session.notice { Text(notice).font(.subheadline).foregroundStyle(.secondary) }
             switch session.step {
             case .corners:
-                Button(session.nearStart ? "Close the room" : (session.cornerCount == 0 ? "Add first corner" : "Add corner")) {
+                if session.aiming, session.tracking, let e = session.liveError, e > Accuracy.weakTap {
+                    Text("Walk closer to the corner: from here it can only be measured to \(Fmt.error(e, units)).")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.color(for: .estimated))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Button(session.nearStart ? "Close the room here" : (session.cornerCount == 0 ? "Add first corner" : "Add corner")) {
                     session.addCorner()
                 }
-                .buttonStyle(TapeButtonStyle()).disabled(!session.aiming)
+                .buttonStyle(TapeButtonStyle()).disabled(!session.aiming || !session.tracking)
                 if session.cornerCount >= 3 && !session.nearStart {
-                    Button("Close the room") { session.closeRoom() }.frame(maxWidth: .infinity)
+                    Button("Close the room without coming back") { session.closeRoom() }.frame(maxWidth: .infinity)
                 }
             case .height:
+                if let closed = session.closureText {
+                    Text(closed).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
                 Text("Floor \(Fmt.area(session.floorArea, units))" + (session.squared ? ", corners squared up" : ""))
                     .font(.subheadline).foregroundStyle(.secondary)
-                if typing {
+                if session.heightReadings > 0 && !typing {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("Ceiling")
+                        Spacer()
+                        Text(Fmt.length(session.height, units)).font(Theme.numbers(28)).monospacedDigit()
+                    }
+                    Text(session.heightReadings == 1
+                         ? "From 1 reading. Aim at the top of another wall to check it."
+                         : "From \(session.heightReadings) readings, \(Fmt.length(session.heightSpread ?? 0, units)) apart.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    Button("Next: doors and windows") { session.finishHeight() }
+                        .buttonStyle(TapeButtonStyle())
+                    Button("Check it on another wall") { session.setHeightFromAim() }
+                        .buttonStyle(TapeButtonStyle(prominent: false, height: 44))
+                        .disabled(!(session.liveHeight.map { $0 > 1.5 && $0 < 6 } ?? false))
+                } else if typing {
                     HStack {
                         Text("Ceiling height")
                         Spacer()
@@ -646,11 +772,13 @@ struct TraceScanView: View {
         case .corners:
             if !session.aiming { return "Tilt your phone down towards the floor." }
             if session.cornerCount == 0 { return "Aim the ring at a corner where the wall meets the floor." }
-            if session.nearStart { return "You're back at the first corner." }
+            if session.nearStart { return "Aim at the first corner itself and close the room. Any gap shows how far tracking drifted." }
+            if session.cornerCount >= 3 { return "Walk to the next corner and aim at it. \(session.cornerCount) so far. Finish at the first corner." }
             return "Walk to the next corner and aim at it. \(session.cornerCount) so far."
         case .height:
-            return typing ? "How high is the ceiling? Most rooms are about 2.4 m (8 ft)."
-                          : "Aim at the line where a wall meets the ceiling."
+            if typing { return "How high is the ceiling? Most rooms are about 2.4 m (8 ft)." }
+            return session.heightReadings == 0 ? "Aim at the line where a wall meets the ceiling."
+                                               : "Aim at the top of another wall, or go on."
         case .openings:
             return session.openingStarted ? "Aim at the opposite corner of the same door or window."
                                           : "Doors and windows: aim at one corner, then the opposite corner."

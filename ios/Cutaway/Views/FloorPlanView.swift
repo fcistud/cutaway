@@ -148,9 +148,10 @@ struct FloorPlanView: View {
             Text(Fmt.dims(it.width, it.depth, it.height, units)).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
             if it.planned {
                 let fit = FitCheck.evaluate(it, in: shown, units: units)
-                Label(fit.message, systemImage: fit.fits ? "checkmark.circle.fill" : "xmark.octagon.fill")
+                Label(fit.message, systemImage: !fit.fits ? "xmark.octagon.fill" : (fit.tight ? "exclamationmark.triangle.fill" : "checkmark.circle.fill"))
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(fit.fits ? Theme.color(for: .measured) : .red)
+                    .foregroundStyle(!fit.fits ? Color.red : Theme.color(for: fit.tight ? .estimated : .measured))
+                    .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Button { update(it.id) { $0.angle += .pi / 2 } } label: { Label("Turn", systemImage: "rotate.right") }
                     Button { update(it.id) { $0.angle += .pi / 12 } } label: { Label("15°", systemImage: "dial.low") }

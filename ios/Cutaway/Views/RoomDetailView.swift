@@ -28,6 +28,9 @@ struct RoomDetailView: View {
     @State var progress = 0.0
     @State var problem: String?
     @State var editingRoom = false
+    @State var tapeChecking = false
+    @State var comparing = false
+    @State var overlaying = false
     /// Earlier versions of this room, newest last, for Undo.
     @State var history: [Room] = []
 
@@ -57,7 +60,7 @@ struct RoomDetailView: View {
                 case .plan:
                     FloorPlanView(room: room, units: units, selected: $selected) { commit($0, from: room) }
                 case .numbers:
-                    MeasurementsView(room: room, units: units)
+                    MeasurementsView(room: room, units: units, onTapeCheck: { tapeChecking = true }, onCompare: compareAction)
                 }
                 if let working = working {
                     ProgressView(value: progress > 0 ? progress : nil) { Text(working).font(.subheadline.weight(.semibold)) }
@@ -86,6 +89,17 @@ struct RoomDetailView: View {
                 // after the push has finished, or the sheet may not show
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { fitting = true }
             }
+            if let sheet = ScreenshotMode.openSheet {
+                ScreenshotMode.openSheet = nil
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                    switch sheet {
+                    case "tape": tapeChecking = true
+                    case "compare": comparing = true
+                    case "overlay": overlaying = true
+                    default: break
+                    }
+                }
+            }
         }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
@@ -94,6 +108,13 @@ struct RoomDetailView: View {
                         .accessibilityLabel("Undo")
                 }
                 Menu {
+                    Section("Check the measurements") {
+                        Button { tapeChecking = true } label: { Label("Check with a tape measure", systemImage: "ruler") }
+                        Button { overlaying = true } label: { Label("Check against a floor plan picture", systemImage: "square.on.square.dashed") }
+                        if !otherRooms.isEmpty {
+                            Button { comparing = true } label: { Label("Compare with another measurement", systemImage: "arrow.left.arrow.right") }
+                        }
+                    }
                     Button { newName = room.name; renaming = true } label: { Label("Rename", systemImage: "pencil") }
                     Button { editingRoom = true } label: { Label("Edit ceiling, doors and windows", systemImage: "slider.horizontal.3") }
                     Button { UIPasteboard.general.string = Exporters.summary(room, units: units) } label: {
@@ -114,6 +135,18 @@ struct RoomDetailView: View {
             RoomEditor(room: room, units: units) { commit($0, from: room) }
                 .tint(Theme.accent)
         }
+        .sheet(isPresented: $tapeChecking) {
+            TapeCheckView(room: room, units: units) { commit($0, from: room) }
+                .tint(Theme.accent)
+        }
+        .sheet(isPresented: $comparing) {
+            CompareView(room: room, others: otherRooms, units: units)
+                .tint(Theme.accent)
+        }
+        .fullScreenCover(isPresented: $overlaying) {
+            PlanOverlayView(room: room, units: units)
+                .tint(Theme.accent)
+        }
         .alert("Rename room", isPresented: $renaming) {
             TextField("Name", text: $newName)
             Button("Save") {
@@ -129,6 +162,14 @@ struct RoomDetailView: View {
         .alert("Couldn't make that file", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(problem ?? "") }
+    }
+
+    private var otherRooms: [Room] { store.rooms.filter { $0.id != roomID } }
+
+    /// "Compare" in the Numbers tab, when there's another room to compare with.
+    private var compareAction: (() -> Void)? {
+        guard !otherRooms.isEmpty else { return nil }
+        return { comparing = true }
     }
 
     /// Pick something to try; it lands where it fits best, selected, on the plan.

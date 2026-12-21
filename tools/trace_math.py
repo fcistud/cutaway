@@ -181,3 +181,66 @@ def opening_from_corners(first, second, height):
     if z0 < 0.12:
         return ("door" if width < 2.4 else "opening", (u0 + u1) / 2, width, 0.0, z1, "measured")
     return ("window", (u0 + u1) / 2, width, z0, z1 - z0, "measured")
+
+
+# ---------------------------------------------------------------- accuracy (after blender-anything)
+# Every size gets a standard error, the walk round a room is checked by coming back to where it started, and
+# a tape measure beats any scan. ios/Cutaway/Model/Accuracy.swift follows these functions.
+
+def close_loop(corners, returned_to):
+    """The surveyor's compass rule. Tapping the first corner again at the end shows how far tracking drifted on the
+    way round (the misclosure). Each corner moves back by that drift in proportion to how far along the walk it was
+    tapped, so the outline closes exactly. Returns (corners, misclosure length)."""
+    if len(corners) < 3:
+        return list(corners), 0.0
+    e = sub(returned_to, corners[0])
+    legs = [dist(corners[i], corners[i - 1]) for i in range(1, len(corners))]
+    legs.append(dist(returned_to, corners[-1]))
+    total = sum(legs)
+    if total < 1e-9:
+        return list(corners), math.hypot(*e)
+    out = [corners[0]]
+    run = 0.0
+    for i in range(1, len(corners)):
+        run += legs[i - 1]
+        out.append(sub(corners[i], mul(e, run / total)))
+    return out, math.hypot(*e)
+
+
+def tap_error(camera_height, distance):
+    """Standard error of a corner tapped on the floor: about a quarter of a degree of wobble in the aim, and a
+    floor plane 1 cm out, both growing with distance and with how low the ray meets the floor."""
+    h = max(0.3, camera_height)
+    aim = 0.004 * (h * h + distance * distance) / h
+    floor = 0.01 * distance / h
+    return math.sqrt(aim * aim + floor * floor + 0.005 * 0.005)
+
+
+def area_error(p, sigmas):
+    """Standard error of a polygon's area from each corner's standard error (first order): moving corner i moves the
+    area by half the distance between its two neighbours."""
+    n = len(p)
+    if n < 3:
+        return 0.0
+    s = 0.0
+    for i in range(n):
+        g = 0.5 * dist(p[(i + 1) % n], p[i - 1])
+        s += (g * sigmas[i]) ** 2
+    return math.sqrt(s)
+
+
+def match_walls(a, b):
+    """Pairs the walls of two measurements of one room by their lengths: the turn and direction round the room that
+    make the lengths agree best. Returns, for each wall of a, the index of its wall in b; None if the counts differ."""
+    n = len(a)
+    if n != len(b) or n == 0:
+        return None
+    best = None
+    for reverse in (False, True):
+        order = list(range(n))[::-1] if reverse else list(range(n))
+        for s in range(n):
+            idx = [order[(i + s) % n] for i in range(n)]
+            cost = sum((a[i] - b[idx[i]]) ** 2 for i in range(n))
+            if best is None or cost < best[0] - 1e-12:
+                best = (cost, idx)
+    return best[1]

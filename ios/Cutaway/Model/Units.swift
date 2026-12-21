@@ -28,6 +28,19 @@ enum Fmt {
         u == .imperial ? "\(Int((m2 * 10.7639).rounded())) sq ft" : String(format: "%.1f m²", m2)
     }
 
+    /// A standard error, rounded up so it never sounds better than it is: "± 3 cm", "± 2″".
+    static func error(_ m: Double, _ u: UnitSystem) -> String {
+        switch u {
+        case .metric: return "± \(max(1, Int((m * 100 - 1e-9).rounded(.up)))) cm"
+        case .imperial: return "± \(max(1, Int((m / 0.0254 - 1e-9).rounded(.up))))″"
+        }
+    }
+
+    static func areaError(_ m2: Double, _ u: UnitSystem) -> String {
+        u == .imperial ? "± \(max(1, Int((m2 * 10.7639 - 1e-9).rounded(.up)))) sq ft"
+                       : String(format: "± %.1f m²", max(0.1, ((m2 - 1e-9) * 10).rounded(.up) / 10))
+    }
+
     static func volume(_ m3: Double, _ u: UnitSystem) -> String {
         u == .imperial ? "\(Int((m3 * 35.3147).rounded())) cu ft" : String(format: "%.1f m³", m3)
     }

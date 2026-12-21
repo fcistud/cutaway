@@ -38,6 +38,8 @@ enum FitCheck {
         var fits: Bool
         var message: String
         var clearance: Double?
+        /// It fits, but by less than the measurements can promise: check it with a tape.
+        var tight = false
     }
 
     static func evaluate(_ item: Item, in room: Room, units: UnitSystem) -> Result {
@@ -77,6 +79,14 @@ enum FitCheck {
             for (a, b) in edges { gap = min(gap, Geometry.segmentDistance(box[k], box[(k + 1) % 4], a, b)) }
         }
         let spare = gap.isFinite ? gap : nil
+        // A gap smaller than twice the walls' corner error might not really be there (blender-anything: a size with
+        // its error is a different fact from a size alone).
+        let cornerError = Accuracy.typicalWallError(room) / 2.0.squareRoot()
+        if let s = spare, s < 2 * cornerError {
+            return Result(fits: true,
+                          message: "It fits, with \(Fmt.length(s, units)) to spare, but the room is only measured to \(Fmt.error(cornerError, units)) here. Measure that gap with a tape before you buy.",
+                          clearance: s, tight: true)
+        }
         let msg = spare.map { "It fits, with \(Fmt.length($0, units)) to spare at the tightest point." } ?? "It fits."
         return Result(fits: true, message: msg, clearance: spare)
     }

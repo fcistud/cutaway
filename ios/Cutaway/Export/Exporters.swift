@@ -107,7 +107,7 @@ enum Exporters {
     static func blenderRoomScript(_ room: Room, units: UnitSystem) throws -> URL {
         let enc = JSONEncoder()
         enc.outputFormatting = [.sortedKeys]
-        let json = try enc.encode(BlenderPayload(units: units.rawValue, room: room))
+        let json = try enc.encode(BlenderPayload(units: units.rawValue, room: Accuracy.filledIn(room)))
         let script = try template("blender_room").replacingOccurrences(of: "__CUTAWAY_ROOM_JSON__", with: pythonSafe(json))
         let url = file(room.name, "py")
         try script.write(to: url, atomically: true, encoding: .utf8)
@@ -316,15 +316,24 @@ enum Exporters {
         let unit = units == .imperial ? "in" : "cm"
         func q(_ s: String) -> String { "\"" + s.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
         func n(_ v: Double) -> String { String(format: "%.0f", v * k) }
-        var rows = ["What,Name,Width (\(unit)),Depth (\(unit)),Height (\(unit)),From floor (\(unit)),How we know"]
-        rows.append("Room,\(q(room.name)),,,\(n(room.height)),,\(room.source.title)")
-        for (i, w) in room.walls.enumerated() { rows.append("Wall,Wall \(i + 1),\(n(w.length)),,\(n(w.height)),0,\(w.evidence.word)") }
-        for o in room.openings { rows.append("\(o.kind.title),On wall \(o.wall + 1),\(n(o.width)),,\(n(o.height)),\(n(o.bottom)),\(o.evidence.word)") }
-        for it in room.items {
-            rows.append("\(it.planned ? "Planned" : "Furniture"),\(q(it.label)),\(n(it.width)),\(n(it.depth)),\(n(it.height)),\(n(it.bottom)),\(it.planned ? "your size" : it.evidence.word)")
+        func e(_ v: Double) -> String { String(format: "%.1f", v * k) }
+        var rows = ["What,Name,Width (\(unit)),Depth (\(unit)),Height (\(unit)),From floor (\(unit)),Give or take (\(unit)),How we know"]
+        rows.append("Room,\(q(room.name)),,,\(n(room.height)),,\(e(Accuracy.heightError(room))),\(room.source.title)")
+        for (i, w) in room.walls.enumerated() {
+            rows.append("Wall,Wall \(i + 1),\(n(w.length)),,\(n(w.height)),0,\(e(Accuracy.wallError(w))),\(w.evidence.word)")
         }
-        let area = units == .imperial ? room.floorArea * 10.7639 : room.floorArea
-        rows.append("Floor area (\(units == .imperial ? "sq ft" : "m²")),,\(String(format: "%.2f", area)),,,,")
+        for o in room.openings {
+            rows.append("\(o.kind.title),On wall \(o.wall + 1),\(n(o.width)),,\(n(o.height)),\(n(o.bottom)),\(e(Accuracy.openingError(o))),\(o.evidence.word)")
+        }
+        for it in room.items {
+            rows.append("\(it.planned ? "Planned" : "Furniture"),\(q(it.label)),\(n(it.width)),\(n(it.depth)),\(n(it.height)),\(n(it.bottom)),\(it.planned ? "" : e(Accuracy.itemError(it))),\(it.planned ? "your size" : it.evidence.word)")
+        }
+        let sq = units == .imperial ? 10.7639 : 1
+        rows.append("Floor area (\(units == .imperial ? "sq ft" : "m²")),,\(String(format: "%.2f", room.floorArea * sq)),,,,\(String(format: "%.2f", Accuracy.areaError(room) * sq)),")
+        if let c = room.closure { rows.append("Drift found on the way round,,\(e(c)),,,,,shared out between the walls") }
+        if let t = room.tapeCheck {
+            rows.append("Tape check,\(q(t.what)),\(n(t.tape)),,,,,\(t.applied ? "room corrected to match" : "noted") (Cutaway had \(n(t.app)))")
+        }
         let url = file(room.name, "csv")
         try rows.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
         return url
@@ -334,7 +343,7 @@ enum Exporters {
         let enc = JSONEncoder()
         enc.outputFormatting = [.prettyPrinted, .sortedKeys]
         let url = file(room.name, "json")
-        try enc.encode(room).write(to: url)
+        try enc.encode(Accuracy.filledIn(room)).write(to: url)
         return url
     }
 
@@ -355,10 +364,13 @@ enum Exporters {
 
     static func summary(_ room: Room, units: UnitSystem) -> String {
         var lines = ["\(room.name)",
-                     "Floor area: \(Fmt.area(room.floorArea, units))",
-                     "Ceiling: \(Fmt.length(room.height, units))",
+                     "Floor area: \(Fmt.area(room.floorArea, units)) \(Fmt.areaError(Accuracy.areaError(room), units))",
+                     "Ceiling: \(Fmt.length(room.height, units)) \(Fmt.error(Accuracy.heightError(room), units))",
                      "Around the walls: \(Fmt.length(room.perimeter, units))"]
-        for (i, w) in room.walls.enumerated() { lines.append("Wall \(i + 1): \(Fmt.length(w.length, units)) (\(w.evidence.word))") }
+        for (i, w) in room.walls.enumerated() {
+            lines.append("Wall \(i + 1): \(Fmt.length(w.length, units)) \(Fmt.error(Accuracy.wallError(w), units)) (\(w.evidence.word))")
+        }
+        if let t = room.tapeCheck { lines.append("Checked with a tape: \(t.what), \(Fmt.length(t.tape, units))") }
         for it in room.items { lines.append("\(it.label): \(Fmt.dims(it.width, it.depth, it.height, units))\(it.planned ? " (planned)" : "")") }
         lines.append("Measured with Cutaway")
         return lines.joined(separator: "\n")

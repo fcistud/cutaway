@@ -3,6 +3,7 @@ import math, random, sys, os
 
 sys.path.insert(0, os.path.dirname(__file__))
 from trace_math import squared_up, wall_hit, opening_from_corners, area, dist, self_intersects  # noqa: E402
+from trace_math import close_loop, tap_error, area_error, match_walls  # noqa: E402
 
 
 def angles(p):
@@ -115,4 +116,54 @@ check(opening_from_corners((0, 1, 1.0), (0, 2, 1.1), 2.4) == "too short", "short
 wide = opening_from_corners((3, 0.2, 0), (3, 3.0, 2.1), 2.4)
 check(wide[0] == "opening", f"a 2.8 m gap is an opening {wide}")
 print("openings: doors, windows, floor-only doors and mistakes all handled")
+
+# 8. Coming back to the first corner (blender-anything: "finish where you started"). Tracking drifts as you walk: a
+#    steady lean plus a random walk, here 1 cm per metre and 0.4 cm per root metre, with 1.5 cm of wobble in each
+#    tap. Sharing the drift out by the compass rule should cut the wall errors well down.
+def walk_round(truth, rng, lean, walk=0.004, tap=0.015):
+    bx, by = rng.gauss(0, lean), rng.gauss(0, lean)
+    dx = dy = 0.0
+    out = []
+    pts = truth + [truth[0]]
+    for i, p in enumerate(pts):
+        if i > 0:
+            step = dist(pts[i], pts[i - 1])
+            dx += bx * step + rng.gauss(0, walk * math.sqrt(step))
+            dy += by * step + rng.gauss(0, walk * math.sqrt(step))
+        out.append((p[0] + dx + rng.gauss(0, tap), p[1] + dy + rng.gauss(0, tap)))
+    return out[:-1], out[-1]
+
+
+for lean in (0.01, 0.005):
+    raw = adj = 0.0
+    count = 0
+    for shape in (rect, ell):
+        for trial in range(300):
+            truth = rotate(shape, rng.uniform(-math.pi, math.pi))
+            tapped, back = walk_round(truth, rng, lean)
+            closed, mis = close_loop(tapped, back)
+            check(dist(closed[0], tapped[0]) < 1e-12, "the first corner must not move")
+            a, b = squared_up(tapped), squared_up(closed)
+            for i in range(len(shape)):
+                lt = dist(truth[i], truth[(i + 1) % len(shape)])
+                raw += abs(dist(a[i], a[(i + 1) % len(shape)]) - lt)
+                adj += abs(dist(b[i], b[(i + 1) % len(shape)]) - lt)
+                count += 1
+    check(adj < raw * 0.75, f"closing the loop should help: {adj / count:.4f} vs {raw / count:.4f}")
+    print(f"loop closure, drift {lean * 100:.1f} cm per metre: mean wall error {raw / count * 100:.2f} cm left alone, "
+          f"{adj / count * 100:.2f} cm with the drift shared out")
+
+# A closing tap that lands exactly on the first corner changes nothing.
+same, m = close_loop(rect, rect[0])
+check(m == 0 and same == rect, "no drift, no change")
+
+# 9. Errors: corners tapped further away are less exact; a 4 x 3 room with 2 cm corners is +-0.1 m2.
+check(tap_error(1.4, 1) < tap_error(1.4, 3) < tap_error(1.4, 5), "far taps should be less exact")
+check(abs(area_error(rect, [0.02] * 4) - 0.1) < 1e-12, "area error of a 4 x 3 room")
+
+# 10. Pairing the walls of two measurements of one room, whatever corner and direction each started from.
+check(match_walls([4, 3, 4, 3.0], [3.01, 4.02, 2.99, 3.98]) == [1, 2, 3, 0], "rectangle pairing")
+check(match_walls([5.4, 2.6, 3.0, 2.0, 2.4, 4.6], [2.38, 2.02, 3.0, 2.6, 5.41, 4.6]) == [4, 3, 2, 1, 0, 5], "L pairing, reversed")
+check(match_walls([4, 3, 4], [4, 3]) is None, "different wall counts can't be paired")
+print("accuracy: errors, loop closure and wall pairing check out")
 print("all trace maths checks passed")

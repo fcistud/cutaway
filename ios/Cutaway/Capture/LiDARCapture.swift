@@ -95,8 +95,9 @@ enum RoomPlanConverter {
         for w in cr.walls {
             let c = position(w.transform), x = xAxis(w.transform), half = w.dimensions.x / 2
             let a = c - x * half, b = c + x * half
+            let ev = evidence(w.confidence)
             walls.append(Wall(a: Pt(x: Double(a.x), y: Double(a.z)), b: Pt(x: Double(b.x), y: Double(b.z)),
-                              height: Double(w.dimensions.y), evidence: evidence(w.confidence)))
+                              height: Double(w.dimensions.y), evidence: ev, error: Accuracy.lidarError(ev)))
         }
 
         // floor outline: RoomPlan's floor polygon if it lines up with the walls, else the walls joined up
@@ -131,8 +132,10 @@ enum RoomPlanConverter {
                 guard let i = index, i < walls.count else { continue }
                 let w = walls[i]
                 let bottom = max(0, Double(c.y - s.dimensions.y / 2 - floorY))
+                let ev = evidence(s.confidence)
                 openings.append(Opening(kind: kind, wall: i, offset: (p - w.a).dot(w.direction), width: Double(s.dimensions.x),
-                                        bottom: kind == .door ? 0 : bottom, height: Double(s.dimensions.y), evidence: evidence(s.confidence)))
+                                        bottom: kind == .door ? 0 : bottom, height: Double(s.dimensions.y), evidence: ev,
+                                        error: Accuracy.lidarError(ev)))
             }
         }
         add(cr.doors, .door)
@@ -143,15 +146,17 @@ enum RoomPlanConverter {
         for o in cr.objects {
             let c = position(o.transform), x = xAxis(o.transform)
             let kind = kinds[caseName(o.category)] ?? .box
+            let ev = evidence(o.confidence)
             items.append(Item(kind: kind, label: kind.title, x: Double(c.x), y: Double(c.z),
                               bottom: max(0, Double(c.y - o.dimensions.y / 2 - floorY)),
                               width: Double(o.dimensions.x), depth: Double(o.dimensions.z), height: Double(o.dimensions.y),
-                              angle: Double(atan2(x.z, x.x)), evidence: evidence(o.confidence), planned: false))
+                              angle: Double(atan2(x.z, x.x)), evidence: ev, planned: false, error: Accuracy.lidarError(ev)))
         }
 
         let heights = walls.map(\.height).sorted()
         let height = heights.isEmpty ? 2.5 : heights[heights.count / 2]
-        let room = Room(name: name, source: .lidar, height: height, floor: floor, walls: walls, openings: openings, items: items)
+        var room = Room(name: name, source: .lidar, height: height, floor: floor, walls: walls, openings: openings, items: items)
+        room.heightError = Accuracy.typicalWallError(room)
         return Geometry.normalized(room)
     }
 

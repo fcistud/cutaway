@@ -72,6 +72,10 @@ struct RootView: View {
             ScreenshotMode.roomTab = .plan
             ScreenshotMode.openFit = true
             path.append(id)
+        case .sheet(let id, let sheet):
+            ScreenshotMode.roomTab = .numbers
+            ScreenshotMode.openSheet = sheet
+            path.append(id)
         case .settings:
             Router.shared.settingsRequested = true
         case .importing(let room):

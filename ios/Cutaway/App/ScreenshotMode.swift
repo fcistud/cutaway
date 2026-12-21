@@ -5,7 +5,8 @@ import SwiftUI
 
 /// For App Store pictures and design checks in the Simulator. Launched with `-screenshots <screen>`, the app forgets
 /// its rooms and settings, fills itself with two example rooms and opens that screen. See tools/screenshots.sh.
-/// Screens: onboarding, empty, home, room3d, plan, numbers, paint, fit, settings, import; and what people share:
+/// Screens: onboarding, empty, home, room3d, plan, numbers, paint, fit, tape, compare, overlay, settings, import;
+/// and what people share:
 /// card (the picture), report and report2 (the PDF's two pages), video (a frame from the middle of the spinning video).
 /// Add `-screenshotUnits imperial` for feet and inches.
 enum ScreenshotMode {
@@ -49,12 +50,17 @@ enum ScreenshotMode {
         var flat = Room.sample
         flat.id = UUID()
         flat.created = Date().addingTimeInterval(-3600)
+        if ["compare", "tape"].contains(screen) {
+            var traced = tracedCopy(of: flat)
+            traced.created = Date().addingTimeInterval(-7200)
+            store.save(traced)
+        }
         store.save(flat)
         featuredRoom = flat.id
     }
 
     enum Destination {
-        case none, room(UUID, RoomDetailView.Tab), paint(UUID), fit(UUID), settings, importing(Room)
+        case none, room(UUID, RoomDetailView.Tab), paint(UUID), fit(UUID), sheet(UUID, String), settings, importing(Room)
     }
 
     /// What to open on launch, once.
@@ -68,6 +74,7 @@ enum ScreenshotMode {
         case "numbers": return .room(id, .numbers)
         case "paint": return .paint(id)
         case "fit": return .fit(id)
+        case "tape", "compare", "overlay": return .sheet(id, screen)
         case "settings": return .settings
         case "import":
             var shared = bedroomExample
@@ -89,6 +96,23 @@ enum ScreenshotMode {
     /// and whether to open "Will it fit?".
     static var roomTab: RoomDetailView.Tab?
     static var openFit = false
+    /// "tape", "compare" or "overlay": a sheet to open over the room.
+    static var openSheet: String?
+
+    /// The example flat measured a second time by tapping its corners: a few centimetres different, and one corner
+    /// 9 cm out, so "Compare measurements" has something to find.
+    static func tracedCopy(of room: Room) -> Room {
+        let nudges = [Pt(x: 0.01, y: -0.02), Pt(x: 0.02, y: 0.01), Pt(x: -0.01, y: 0.02),
+                      Pt(x: 0.0, y: -0.01), Pt(x: 0.09, y: 0.0), Pt(x: -0.02, y: 0.01)]
+        let floor = room.floor.enumerated().map { $0.element + nudges[$0.offset % nudges.count] }
+        let n = floor.count
+        let walls = (0..<n).map { Wall(a: floor[$0], b: floor[($0 + 1) % n], height: 2.53, evidence: .measured, error: 0.025) }
+        var copy = Room(name: room.name + ", traced", source: .traced, height: 2.53, floor: floor, walls: walls, openings: [], items: [])
+        copy.floorErrors = Array(repeating: 0.018, count: n)
+        copy.heightError = 0.02
+        copy.closure = 0.06
+        return copy
+    }
 
     static let bedroomExample: Room = {
         let w = 3.4, d = 3.1, h = 2.4

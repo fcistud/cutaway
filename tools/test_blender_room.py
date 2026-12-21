@@ -13,6 +13,13 @@ out = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "/tmp/cutaway_blende
 os.makedirs(out, exist_ok=True)
 room = cutaway_ref.sample_room()
 room["name"] = "Example flat (Mariam's '''quote''' test)"          # names with quotes must not break the script
+for w in room["walls"]:                                             # errors as Accuracy.filledIn writes them
+    w["error"] = 0.025
+for it in room["items"]:
+    if not it["planned"]:
+        it["error"] = 0.03
+room["tapeCheck"] = {"what": "Wall 1", "app": 5.42, "tape": 5.40, "applied": True, "date": 0}
+room["closure"] = 0.04
 payload = {"app": "Cutaway", "version": 1, "units": "metric", "room": room}
 text = json.dumps(payload, sort_keys=True).replace("'", "\\u0027")  # what the Swift exporter does
 template = open(os.path.join(HERE, "..", "ios", "Cutaway", "Resources", "blender_room.py"), encoding="utf-8").read()
@@ -43,7 +50,11 @@ assert max(ys) > 2.3 + 0.09 and min(ys) > 2.3 - 1e-6, "wall 1 must sit outside t
 assert objs["Armchair"]["evidence"] == "estimated" and "planned" in objs["Armchair"]["basis"]
 assert any(o.name.startswith("Window") for o in objs.values()) and any(o.name.startswith("Door") for o in objs.values())
 ev = bpy.data.texts["Cutaway evidence"].as_string()
-assert "| Sofa | measured | LiDAR scan, high confidence | 210 x 92 x 85 |" in ev, ev[:600]
+assert "| Sofa | measured | LiDAR scan, high confidence | 210 x 92 x 85 | 3.0 |" in ev, ev[:900]
+assert "| Armchair | estimated | your planned size (not measured) | 85 x 85 x 90 |  |" in ev, ev[:900]
+assert "Scale checked with a tape: Wall 1 540.0 cm, Cutaway had 542.0 cm (room corrected to match)" in ev, ev[:600]
+assert "Drift found on returning to the first corner: 4.0 cm" in ev, ev[:600]
+assert abs(objs["Wall 1"]["error_cm"] - 2.5) < 1e-9
 print(ev.splitlines()[2])
 for o in scene.objects:
     if o.type == "MESH":

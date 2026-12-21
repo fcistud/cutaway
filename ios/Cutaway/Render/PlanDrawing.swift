@@ -225,12 +225,20 @@ struct PlanImage: View {
     var area = true
     /// Follow dark mode (on screen). Off for pictures and PDFs.
     var adaptive = false
+    /// Lines only, in this colour, with nothing filled in: for laying over a picture of a plan.
+    var overlayInk: Color? = nil
 
     var body: some View {
         Canvas { ctx, size in
             let f = PlanFrame(room: room, size: size, padding: padding, bottomReserve: scaleBar ? 24 : 0)
             var style = PlanStyle(units: units, labels: labels, scaleBar: scaleBar, names: names, area: area)
             if adaptive { style = style.onScreen() }
+            if let ink = overlayInk {
+                style.inkColor = ink
+                style.paperColor = .clear
+                style.gridColor = .clear
+                style.furnitureColor = .clear
+            }
             PlanDrawing.draw(room, in: &ctx, frame: f, size: size, style: style)
         }
         .accessibilityLabel("Floor plan of \(room.name), \(Fmt.area(room.floorArea, units))")

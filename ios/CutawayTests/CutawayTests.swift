@@ -228,3 +228,111 @@ final class ExportTests: XCTestCase {
         XCTAssertEqual(Exporters.safeName("Salle à manger"), "Salle à manger")
     }
 }
+
+/// The accuracy features from blender-anything: errors, finishing where you started, the tape measure and comparing.
+final class AccuracyTests: XCTestCase {
+    func testSharingOutDriftMatchesPython() {
+        for (n, c) in Vectors.closeLoop.enumerated() {
+            let out = Accuracy.closeLoop(c.0, returnedTo: c.1)
+            XCTAssertEqual(out.misclosure, c.3, accuracy: 1e-9, "case \(n)")
+            XCTAssertEqual(out.corners.count, c.2.count, "case \(n)")
+            for (p, e) in zip(out.corners, c.2) {
+                XCTAssertEqual(p.x, e.x, accuracy: 1e-9, "case \(n)")
+                XCTAssertEqual(p.y, e.y, accuracy: 1e-9, "case \(n)")
+            }
+            XCTAssertEqual(out.corners[0], c.0[0], "the first corner stays put")
+        }
+    }
+
+    func testAreaErrorMatchesPython() {
+        XCTAssertEqual(Accuracy.areaError(Vectors.ell, Vectors.ellSigmas), Vectors.ellAreaError, accuracy: 1e-12)
+        let rect = [Pt(x: 0, y: 0), Pt(x: 4, y: 0), Pt(x: 4, y: 3), Pt(x: 0, y: 3)]
+        XCTAssertEqual(Accuracy.areaError(rect, [0.02, 0.02, 0.02, 0.02]), 0.1, accuracy: 1e-12)
+    }
+
+    func testFarTapsAreWeak() {
+        XCTAssertLessThan(Accuracy.tapError(cameraHeight: 1.4, distance: 1), Accuracy.weakTap)
+        XCTAssertGreaterThan(Accuracy.tapError(cameraHeight: 1.4, distance: 4), Accuracy.weakTap)
+    }
+
+    func testErrorsAreRoundedUp() {
+        XCTAssertEqual(Fmt.error(0.021, .metric), "± 3 cm")
+        XCTAssertEqual(Fmt.error(0.02, .metric), "± 2 cm")
+        XCTAssertEqual(Fmt.error(0.001, .metric), "± 1 cm")
+        XCTAssertEqual(Fmt.error(0.03, .imperial), "± 2″")
+        XCTAssertEqual(Fmt.areaError(0.1, .metric), "± 0.1 m²")
+    }
+
+    private var box: Room {
+        let p = [Pt(x: -2, y: -1.5), Pt(x: 2, y: -1.5), Pt(x: 2, y: 1.5), Pt(x: -2, y: 1.5)]
+        let walls = p.indices.map { Wall(a: p[$0], b: p[($0 + 1) % 4], height: 2.5, evidence: .measured, error: 0.02) }
+        let items = [Item(kind: .storage, label: "Wardrobe", x: -1.5, y: -1.2, bottom: 0, width: 1, depth: 0.6, height: 2,
+                          angle: 0, evidence: .measured, planned: false),
+                     Item(kind: .sofa, label: "Sofa", x: 0.5, y: 0.8, bottom: 0, width: 2.1, depth: 0.9, height: 0.85,
+                          angle: 0, evidence: .estimated, planned: true)]
+        return Room(name: "Box", source: .traced, height: 2.5, floor: p, walls: walls,
+                    openings: [Opening(kind: .door, wall: 0, offset: 1, width: 0.8, bottom: 0, height: 2, evidence: .measured)],
+                    items: items)
+    }
+
+    func testATapeCheckScalesEverythingMeasured() {
+        let room = box
+        let checked = Accuracy.checked(room, wall: 0, tape: 4.4, correct: true)     // the tape says 10% longer
+        XCTAssertEqual(checked.walls[0].length, 4.4, accuracy: 1e-9)
+        XCTAssertEqual(checked.walls[1].length, 3.3, accuracy: 1e-9)
+        XCTAssertEqual(checked.floorArea, room.floorArea * 1.21, accuracy: 1e-9)
+        XCTAssertEqual(checked.height, 2.75, accuracy: 1e-9)
+        XCTAssertEqual(checked.openings[0].width, 0.88, accuracy: 1e-9)
+        XCTAssertEqual(checked.items[0].width, 1.1, accuracy: 1e-9)                   // the wardrobe was measured
+        XCTAssertEqual(checked.items[1].width, 2.1, accuracy: 1e-9)                   // the sofa you're trying wasn't
+        XCTAssertEqual(checked.items[1].x, 0.55, accuracy: 1e-9)                      // but it stays in the same place
+        XCTAssertEqual(checked.walls[0].error ?? 1, Accuracy.tapeError, accuracy: 1e-12)
+        XCTAssertEqual(checked.tapeCheck?.what, "Wall 1")
+        XCTAssertEqual(checked.tapeCheck?.applied, true)
+
+        let noted = Accuracy.checked(room, wall: 1, tape: 2.97, correct: false)
+        XCTAssertEqual(noted.walls[1].length, 3, accuracy: 1e-9)
+        XCTAssertEqual(noted.tapeCheck?.difference ?? 0, 0.03, accuracy: 1e-9)
+
+        let ceiling = Accuracy.checked(room, wall: nil, tape: 2.42, correct: true)
+        XCTAssertEqual(ceiling.height, 2.42, accuracy: 1e-9)
+        XCTAssertEqual(ceiling.walls[0].length, 4, accuracy: 1e-9)
+        XCTAssertEqual(ceiling.tapeCheck?.what, "Ceiling")
+    }
+
+    func testATightFitSaysToCheckWithATape() {
+        var room = box
+        room.items[1].y = 1.5 - 0.45 - 0.015                      // 1.5 cm from the wall, walls ± 2 cm
+        let fit = FitCheck.evaluate(room.items[1], in: room, units: .metric)
+        XCTAssertTrue(fit.fits)
+        XCTAssertTrue(fit.tight)
+        XCTAssertTrue(fit.message.contains("tape"), fit.message)
+        room.items[1].y = 0.8                                      // 25 cm: plenty
+        XCTAssertFalse(FitCheck.evaluate(room.items[1], in: room, units: .metric).tight)
+    }
+
+    func testComparingTwoMeasurementsPairsTheWalls() {
+        XCTAssertEqual(Accuracy.matchWalls([4, 3, 4, 3], [3.01, 4.02, 2.99, 3.98]), [1, 2, 3, 0])
+        XCTAssertEqual(Accuracy.matchWalls([5.4, 2.6, 3.0, 2.0, 2.4, 4.6], [2.38, 2.02, 3.0, 2.6, 5.41, 4.6]), [4, 3, 2, 1, 0, 5])
+        XCTAssertNil(Accuracy.matchWalls([4, 3, 4], [4, 3]))
+
+        let a = Room.sample
+        var b = a
+        b.walls[2].b.x += 0.2                                       // one wall 20 cm out: worth checking
+        b.walls[3].a.x += 0.2
+        let c = Accuracy.compare(a, with: b)
+        XCTAssertEqual(c.walls.count, a.walls.count)
+        XCTAssertGreaterThanOrEqual(c.toCheck, 1)
+        XCTAssertEqual(Accuracy.compare(a, with: a).toCheck, 0)
+    }
+
+    func testOldRoomsStillOpenAndGetDefaultErrors() throws {
+        let json = #"{"name":"Old","created":0,"source":"lidar","height":2.4,"id":"6F1C2B9E-0D8A-4C1E-9A65-2B7E1D3C4A51","floor":[{"x":0,"y":0},{"x":3,"y":0},{"x":3,"y":3}],"walls":[{"a":{"x":0,"y":0},"b":{"x":3,"y":0},"height":2.4,"evidence":"measured"}],"openings":[],"items":[]}"#
+        let room = try JSONDecoder().decode(Room.self, from: Data(json.utf8))
+        XCTAssertNil(room.walls[0].error)
+        XCTAssertEqual(Accuracy.wallError(room.walls[0]), Accuracy.defaultError(.measured), accuracy: 1e-12)
+        let filled = Accuracy.filledIn(room)
+        XCTAssertNotNil(filled.walls[0].error)
+        XCTAssertEqual(filled.floorErrors?.count, 3)
+    }
+}

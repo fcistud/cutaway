@@ -97,6 +97,28 @@ def main():
     lines.append("    /// (first corner, opposite corner, room height, expected)")
     lines.append("    static let openings: [(Geometry.WallHit, Geometry.WallHit, Double, Result<Opening, Geometry.OpeningProblem>)] = [\n"
                  + ",\n".join(rows) + ",\n    ]")
+    # accuracy: sharing out the drift found on coming back to the first corner, and the area's error
+    loops = []
+    for shape in (rect, ell):
+        turn = rng.uniform(-math.pi, math.pi)
+        c, s_ = math.cos(turn), math.sin(turn)
+        drift = (rng.gauss(0, 0.01), rng.gauss(0, 0.01))
+        walked = 0.0
+        tapped = []
+        pts_ = [(x * c - y * s_, x * s_ + y * c) for x, y in shape]
+        for i, p in enumerate(pts_ + [pts_[0]]):
+            if i > 0:
+                walked += math.dist(p, (pts_ + [pts_[0]])[i - 1])
+            tapped.append((p[0] + drift[0] * walked + rng.gauss(0, 0.01), p[1] + drift[1] * walked + rng.gauss(0, 0.01)))
+        corners, back = tapped[:-1], tapped[-1]
+        out, mis = tm.close_loop(corners, back)
+        loops.append(f"        ({pts(corners)}, Pt(x: {d(back[0])}, y: {d(back[1])}),\n         {pts(out)}, {d(mis)})")
+    lines.append("    /// (tapped corners, the closing tap on the first corner, corners with the drift shared out, drift)")
+    lines.append("    static let closeLoop: [([Pt], Pt, [Pt], Double)] = [\n" + ",\n".join(loops) + ",\n    ]")
+    sig = [0.012, 0.02, 0.031, 0.015, 0.024, 0.018]
+    lines.append(f"    static let ellSigmas: [Double] = [{', '.join(d(v) for v in sig)}]")
+    lines.append(f"    static let ellAreaError = {d(tm.area_error(ell, sig))}")
+    lines.append(f"    static let ell = {pts(ell)}")
     lines.append("}")
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w") as f:

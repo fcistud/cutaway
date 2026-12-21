@@ -26,7 +26,7 @@ shoot() {   # shoot <file name> <screen> [more launch arguments]
 
 WAIT=12 shoot warmup home          # the first launch is slow
 rm -f "$OUT/warmup.png"
-for s in onboarding home room3d plan numbers paint fit settings import empty card report report2; do shoot "$s" "$s"; done
+for s in onboarding home room3d plan numbers paint fit tape compare overlay settings import empty card report report2; do shoot "$s" "$s"; done
 WAIT=25 shoot video video               # the video is made first, which takes a while in the Simulator
 shoot imperial-plan plan -screenshotUnits imperial
 

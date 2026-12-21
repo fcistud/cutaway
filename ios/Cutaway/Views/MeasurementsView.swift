@@ -1,10 +1,15 @@
 import SwiftUI
 import UIKit
 
-/// Every number in the room, each with how it was measured, ruled like the schedules on an architect's drawing.
+/// Every number in the room, each with how it was measured and how exact it is, ruled like the schedules on an
+/// architect's drawing.
 struct MeasurementsView: View {
     var room: Room
     var units: UnitSystem
+    /// Opens "Check with a tape".
+    var onTapeCheck: () -> Void = {}
+    /// Opens "Compare measurements", when there's another room to compare with.
+    var onCompare: (() -> Void)? = nil
     @State var copied = false
 
     var body: some View {
@@ -35,9 +40,25 @@ struct MeasurementsView: View {
                 .padding(.top, 12)
                 .accessibilityIdentifier("numbers.paint")
 
+                heading("How exact")
+                ScheduleTable(rows: exactness)
+                note("± is the typical error: most sizes are closer than that, and nearly all are within twice it.")
+                HStack(spacing: 10) {
+                    Button(action: onTapeCheck) { Text("Check with a tape") }
+                        .buttonStyle(TapeButtonStyle(prominent: false, height: 46))
+                        .accessibilityIdentifier("numbers.tape")
+                    if let compare = onCompare {
+                        Button(action: compare) { Text("Compare") }
+                            .buttonStyle(TapeButtonStyle(prominent: false, height: 46))
+                            .accessibilityIdentifier("numbers.compare")
+                    }
+                }
+                .padding(.top, 10)
+
                 heading("Walls")
                 ScheduleTable(rows: room.walls.indices.map { i in
-                    ScheduleRow(name: "Wall \(i + 1)", value: Fmt.length(room.walls[i].length, units), evidence: room.walls[i].evidence)
+                    ScheduleRow(name: "Wall \(i + 1)", value: Fmt.length(room.walls[i].length, units),
+                                error: Fmt.error(Accuracy.wallError(room.walls[i]), units), evidence: room.walls[i].evidence)
                 })
                 note(room.source == .traced ? "Wall lengths come from the corners you tapped. The ceiling height is the one you set."
                                             : "Lengths are measured along the inside of each wall.")
@@ -48,14 +69,15 @@ struct MeasurementsView: View {
                         ScheduleRow(name: "\(o.kind.title) on wall \(o.wall + 1)",
                                     value: "\(Fmt.length(o.width, units)) wide, \(Fmt.length(o.height, units)) high"
                                         + (o.kind == .window ? ", \(Fmt.length(o.bottom, units)) up" : ""),
-                                    evidence: o.evidence)
+                                    error: Fmt.error(Accuracy.openingError(o), units), evidence: o.evidence)
                     })
                 }
 
                 if !room.scannedItems.isEmpty {
                     heading("Furniture")
                     ScheduleTable(rows: room.scannedItems.map { it in
-                        ScheduleRow(name: it.label, value: Fmt.dims(it.width, it.depth, it.height, units), evidence: it.evidence)
+                        ScheduleRow(name: it.label, value: Fmt.dims(it.width, it.depth, it.height, units),
+                                    error: Fmt.error(Accuracy.itemError(it), units), evidence: it.evidence)
                     })
                     note("Width × depth × height.")
                 }
@@ -64,8 +86,10 @@ struct MeasurementsView: View {
                     heading("Will it fit?")
                     ScheduleTable(rows: room.plannedItems.map { it in
                         let fit = FitCheck.evaluate(it, in: room, units: units)
+                        let status: (text: String, color: Color) = !fit.fits ? ("Doesn't fit", Color.red)
+                            : (fit.tight ? ("Only just", Theme.color(for: .estimated)) : ("Fits", Theme.color(for: .measured)))
                         return ScheduleRow(name: it.label, value: Fmt.dims(it.width, it.depth, it.height, units),
-                                           detail: fit.message, fits: fit.fits)
+                                           detail: fit.message, status: status)
                     })
                 }
 
@@ -92,6 +116,37 @@ struct MeasurementsView: View {
         .background(Theme.desk)
     }
 
+    /// The room's errors in one table: area, walls, ceiling, drift on the way round, and the tape check.
+    private var exactness: [ScheduleRow] {
+        var rows = [ScheduleRow(name: "Floor area", value: Fmt.area(room.floorArea, units),
+                                error: Fmt.areaError(Accuracy.areaError(room), units))]
+        if let range = Accuracy.wallErrorRange(room) {
+            let a = Fmt.error(range.0, units), b = Fmt.error(range.1, units)
+            rows.append(ScheduleRow(name: "Walls", value: a == b ? a : "\(a) to \(b.dropFirst(2))"))
+        }
+        rows.append(ScheduleRow(name: "Ceiling", value: Fmt.length(room.height, units),
+                                error: Fmt.error(Accuracy.heightError(room), units)))
+        if room.source == .traced {
+            if let c = room.closure {
+                rows.append(ScheduleRow(name: "Drift on the way round", value: Fmt.length(max(c, 0.01), units),
+                                        detail: "Found by coming back to the first corner, and shared out between the walls."))
+            } else {
+                rows.append(ScheduleRow(name: "Drift on the way round", value: "not checked",
+                                        detail: "The tracing didn't finish at the first corner, so drift couldn't be measured."))
+            }
+        }
+        if let t = room.tapeCheck {
+            let off = abs(t.difference) < 0.005 ? "matched" : "\(Fmt.length(abs(t.difference), units)) \(t.difference > 0 ? "long" : "short")"
+            rows.append(ScheduleRow(name: "Tape check", value: "\(t.what): \(Fmt.length(t.tape, units))",
+                                    detail: "Cutaway had \(Fmt.length(t.app, units)), \(off)." + (t.applied ? " The room was corrected to match." : ""),
+                                    status: ("Checked", Theme.color(for: .measured))))
+        } else {
+            rows.append(ScheduleRow(name: "Tape check", value: "not yet",
+                                    detail: "Measure one wall with a tape to check the scale. It beats any scan."))
+        }
+        return rows
+    }
+
     private func heading(_ text: String) -> some View {
         Text(text)
             .font(Theme.heading(19, relativeTo: .headline))
@@ -110,13 +165,15 @@ struct MeasurementsView: View {
 struct ScheduleRow {
     var name: String
     var value: String
+    /// "± 3 cm", shown beside the value.
+    var error: String? = nil
     var evidence: Evidence? = nil
     var detail: String? = nil
-    /// For things you're trying in the room: does it fit?
-    var fits: Bool? = nil
+    /// A word in colour on the right, such as "Fits".
+    var status: (text: String, color: Color)? = nil
 }
 
-/// Rows of a drawing's schedule: what, how big, and how sure.
+/// Rows of a drawing's schedule: what, how big, how exact and how sure.
 struct ScheduleTable: View {
     var rows: [ScheduleRow]
 
@@ -127,17 +184,20 @@ struct ScheduleTable: View {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(r.name).font(.body)
-                        Text(r.value).font(Theme.numbers(19, relativeTo: .body)).monospacedDigit()
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(r.value).font(Theme.numbers(19, relativeTo: .body)).monospacedDigit()
+                            if let e = r.error {
+                                Text(e).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                            }
+                        }
                         if let detail = r.detail {
                             Text(detail).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     Spacer(minLength: 8)
                     if let e = r.evidence { EvidenceChip(evidence: e) }
-                    if let fits = r.fits {
-                        Text(fits ? "Fits" : "Doesn't fit")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(fits ? Theme.color(for: .measured) : Color.red)
+                    if let s = r.status {
+                        Text(s.text).font(.footnote.weight(.semibold)).foregroundStyle(s.color)
                     }
                 }
                 .padding(.horizontal, 14).padding(.vertical, 10)

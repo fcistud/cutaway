@@ -71,6 +71,8 @@ struct Wall: Codable, Hashable {
     var b: Pt
     var height: Double
     var evidence: Evidence
+    /// Standard error of the length in metres, where the scan or the tracing worked one out (see Accuracy).
+    var error: Double? = nil
 
     var length: Double { a.distance(to: b) }
     var direction: Pt { (b - a).normalized }
@@ -90,6 +92,8 @@ struct Opening: Codable, Hashable {
     var bottom: Double
     var height: Double
     var evidence: Evidence
+    /// Standard error of the width and height in metres, where known.
+    var error: Double? = nil
 }
 
 /// Kinds of furniture. The order of `linkOrder` is part of the share-link format: only ever append.
@@ -136,6 +140,8 @@ struct Item: Codable, Hashable, Identifiable {
     var evidence: Evidence
     /// True for things you added to see if they fit. Planned items can be moved; scanned ones stay where they were measured.
     var planned: Bool
+    /// Standard error of the sizes in metres, where the scan worked one out. Planned items have the size you gave.
+    var error: Double? = nil
 
     var centre: Pt {
         get { Pt(x: x, y: y) }
@@ -145,6 +151,21 @@ struct Item: Codable, Hashable, Identifiable {
         let hw = width / 2, hd = depth / 2
         return [Pt(x: -hw, y: -hd), Pt(x: hw, y: -hd), Pt(x: hw, y: hd), Pt(x: -hw, y: hd)].map { $0.rotated(by: angle) + centre }
     }
+}
+
+/// One size checked with a tape measure. As blender-anything puts it, a tape measure beats a scan: it sets the scale.
+struct TapeCheck: Codable, Hashable {
+    /// "Wall 2" or "Ceiling".
+    var what: String
+    /// What Cutaway had, and what the tape said, in metres.
+    var app: Double
+    var tape: Double
+    /// Whether the room was corrected to match.
+    var applied: Bool
+    var date: Date = Date()
+
+    var difference: Double { app - tape }
+    var percent: Double { tape > 0 ? (app - tape) / tape * 100 : 0 }
 }
 
 struct Room: Codable, Hashable, Identifiable {
@@ -157,6 +178,14 @@ struct Room: Codable, Hashable, Identifiable {
     var walls: [Wall]
     var openings: [Opening]
     var items: [Item]
+    /// Standard error of each floor corner in metres, in the same order as `floor`, where tracing worked it out.
+    var floorErrors: [Double]? = nil
+    /// Standard error of the ceiling height in metres, where known.
+    var heightError: Double? = nil
+    /// How far tracking had drifted when the walk came back to the first corner, before it was shared out.
+    var closure: Double? = nil
+    /// The last size checked with a tape measure.
+    var tapeCheck: TapeCheck? = nil
 
     var floorArea: Double { Geometry.area(floor) }
     var perimeter: Double { floor.count >= 3 ? Geometry.perimeter(floor) : walls.reduce(0) { $0 + $1.length } }

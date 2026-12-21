@@ -181,11 +181,14 @@ def basis(evidence, planned=False, what="item"):
             "guessed": "LiDAR scan, low confidence; check it"}[evidence]
 
 
-def tag(ob, evidence, basis_text, size=None):
+def tag(ob, evidence, basis_text, size=None, error=None):
+    """As blender-anything's evidence(): how we know, and the standard error in metres where there is one."""
     ob["evidence"] = evidence
     ob["basis"] = basis_text
     if size:
         ob["size_cm"] = " x ".join(f"{v * 100:.0f}" for v in size)
+    if error is not None:
+        ob["error_cm"] = round(error * 100, 1)
     return ob
 
 
@@ -258,7 +261,7 @@ def build():
         if boxes:
             ob = mesh_object(f"Wall {i + 1}", boxes, material("wall", 0.8), colls["Walls"])
             L = math.dist(pt(w["a"]), pt(w["b"]))
-            rows.append(tag(ob, w["evidence"], basis(w["evidence"]), (L, w["height"])))
+            rows.append(tag(ob, w["evidence"], basis(w["evidence"]), (L, w["height"]), w.get("error")))
         for o in mine:
             u0, u1 = o["offset"] - o["width"] / 2, o["offset"] + o["width"] / 2
             z0, z1 = o["bottom"], o["bottom"] + o["height"]
@@ -275,7 +278,7 @@ def build():
             else:
                 continue
             ob["wall"] = i + 1
-            rows.append(tag(ob, o["evidence"], basis(o["evidence"]), (o["width"], o["height"])))
+            rows.append(tag(ob, o["evidence"], basis(o["evidence"]), (o["width"], o["height"]), o.get("error")))
 
     # furniture and planned items
     for it in ROOM.get("items", []):
@@ -293,7 +296,7 @@ def build():
         bev.segments = 2
         ob["kind"] = it.get("kind", "box")
         ev = "estimated" if planned else it.get("evidence", "estimated")
-        rows.append(tag(ob, ev, basis(ev, planned), (w, dpt, h)))
+        rows.append(tag(ob, ev, basis(ev, planned), (w, dpt, h), None if planned else it.get("error")))
 
     # light and a dollhouse camera that frames the whole room
     sun_data = bpy.data.lights.new("Sun", "SUN")
@@ -325,9 +328,16 @@ def build():
     text = bpy.data.texts.new("Cutaway evidence")
     text.write(f"# {title}\n\n")
     text.write(", ".join(f"{counts[k]} {k}" for k in order) + "\n\n")
-    text.write("| object | status | how we know | size (cm) |\n|---|---|---|---|\n")
+    check = ROOM.get("tapeCheck")
+    if check:
+        text.write(f"Scale checked with a tape: {check['what']} {check['tape'] * 100:.1f} cm, Cutaway had {check['app'] * 100:.1f} cm"
+                   + (" (room corrected to match)" if check.get("applied") else "") + "\n")
+    if ROOM.get("closure") is not None:
+        text.write(f"Drift found on returning to the first corner: {ROOM['closure'] * 100:.1f} cm, shared out between the walls\n")
+    text.write("\n| object | status | how we know | size (cm) | ± (cm) |\n|---|---|---|---|---|\n")
     for o in sorted(rows, key=lambda o: (order.index(o.get("evidence", "guessed")), o.name)):
-        text.write(f"| {o.name} | {o.get('evidence')} | {o.get('basis', '')} | {o.get('size_cm', '')} |\n")
+        err = o.get("error_cm")
+        text.write(f"| {o.name} | {o.get('evidence')} | {o.get('basis', '')} | {o.get('size_cm', '')} | {'' if err is None else err} |\n")
     print(f"Cutaway: built '{title}' with {len(rows)} objects ({counts}). Press F12 to render the dollhouse view.")
     return scene
 

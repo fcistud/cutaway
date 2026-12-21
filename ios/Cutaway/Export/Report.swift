@@ -36,6 +36,21 @@ enum Report {
         return url
     }
 
+    /// How exact the room is, for the report: area, ceiling, drift found on the way round and the tape check.
+    static func exactness(_ room: Room, units: UnitSystem) -> [(String, String)] {
+        var rows = [("Floor area", "\(Fmt.area(room.floorArea, units)) \(Fmt.areaError(Accuracy.areaError(room), units))"),
+                    ("Ceiling", "\(Fmt.length(room.height, units)) \(Fmt.error(Accuracy.heightError(room), units))")]
+        if room.source == .traced {
+            rows.append(("Drift on the way round", room.closure.map { "\(Fmt.length(max($0, 0.01), units)), shared out" } ?? "not checked"))
+        }
+        if let t = room.tapeCheck {
+            rows.append(("Tape check", "\(t.what) \(Fmt.length(t.tape, units)), Cutaway had \(Fmt.length(t.app, units))" + (t.applied ? ", corrected" : "")))
+        } else {
+            rows.append(("Tape check", "not yet"))
+        }
+        return rows
+    }
+
     /// The paint, flooring, skirting and wallpaper amounts, using whatever the person last set in the calculators.
     static func estimates(_ room: Room, units: UnitSystem) -> [(String, String)] {
         let d = UserDefaults.standard
@@ -145,7 +160,8 @@ private struct ReportPageTwo: View {
             HStack(alignment: .top, spacing: 18) {
                 VStack(alignment: .leading, spacing: 12) {
                     ReportTable(title: "Walls", rows: room.walls.enumerated().map { i, w in
-                        ReportRow(name: "Wall \(i + 1)", value: Fmt.length(w.length, units), evidence: w.evidence)
+                        ReportRow(name: "Wall \(i + 1)", value: "\(Fmt.length(w.length, units)) \(Fmt.error(Accuracy.wallError(w), units))",
+                                  evidence: w.evidence)
                     })
                     if !room.openings.isEmpty {
                         ReportTable(title: "Doors and windows", rows: room.openings.map { o in
@@ -172,6 +188,9 @@ private struct ReportPageTwo: View {
                     ReportTable(title: "Paint and flooring", rows: Report.estimates(room, units: units).map {
                         ReportRow(name: $0.0, value: $0.1, evidence: nil)
                     })
+                    ReportTable(title: "How exact", rows: Report.exactness(room, units: units).map {
+                        ReportRow(name: $0.0, value: $0.1, evidence: nil)
+                    })
                     VStack(alignment: .leading, spacing: 4) {
                         Text("How sure is each number?").font(.system(size: 10, weight: .bold))
                         ForEach(Evidence.allCases, id: \.self) { e in
@@ -195,7 +214,7 @@ private struct ReportPageTwo: View {
             }
             .padding(.horizontal, 28).padding(.top, 18)
             Spacer(minLength: 0)
-            Text("Amounts are estimates from the scan, using the settings in Cutaway's calculators. Check anything marked guess before you buy or build.")
+            Text("Amounts are estimates from the scan, using the settings in Cutaway's calculators. ± is the typical error: most sizes are closer, nearly all within twice it. Check anything marked guess before you buy or build.")
                 .font(.system(size: 8.5)).foregroundStyle(Theme.ink.opacity(0.75))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 28).padding(.bottom, 6)
