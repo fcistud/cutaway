@@ -163,12 +163,6 @@ enum Exporters {
         return try zip(folder: folder, name: "\(room.name) for Blender")
     }
 
-    static func safeName(_ s: String) -> String {
-        let cleaned = s.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) || $0 == " " || $0 == "-" || $0 == "_" ? Character($0) : " " }
-        let t = String(cleaned).trimmingCharacters(in: .whitespaces)
-        return t.isEmpty ? "Room" : t
-    }
-
     static func blenderShotScript(json: Data) throws -> String {
         try template("blender_shot").replacingOccurrences(of: "__CUTAWAY_SHOT_JSON__", with: pythonSafe(json))
     }
