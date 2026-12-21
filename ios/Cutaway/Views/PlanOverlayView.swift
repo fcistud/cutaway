@@ -41,10 +41,13 @@ struct PlanOverlayView: View {
                         .offset(offset)
                         .accessibilityLabel("Your floor plan picture")
                 }
-                PlanImage(room: bare, units: units, labels: true, scaleBar: true, padding: 44, names: false, area: false,
-                          overlayInk: line)
-                    .allowsHitTesting(false)
-                if picture == nil { intro }
+                // Before there's a picture, the explanation sits above the plan rather than over its top wall.
+                VStack(spacing: 0) {
+                    if picture == nil { intro }
+                    PlanImage(room: bare, units: units, labels: true, scaleBar: true, padding: 44, names: false, area: false,
+                              overlayInk: line)
+                        .allowsHitTesting(false)
+                }
             }
             .contentShape(Rectangle())
             .gesture(
@@ -86,9 +89,9 @@ struct PlanOverlayView: View {
         }
         .foregroundStyle(Theme.pen)
         .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .sheetBorder()
-        .padding(16)
-        .frame(maxHeight: .infinity, alignment: .top)
+        .padding([.horizontal, .top], 16)
     }
 
     private var controls: some View {
