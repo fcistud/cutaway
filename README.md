@@ -26,7 +26,7 @@ Free means free: no ads, no subscriptions, no account, no servers, no tracking. 
 - **Will it fit?**: drop in a sofa, bed or wardrobe (common sizes, your own, or furniture from your other rooms when you're moving house). It lands where it fits best; drag and turn it, and see straight away whether it fits and how much space is left.
 - **Paint and flooring**: litres of paint, flooring with waste, skirting boards and wallpaper rolls, from the measured walls.
 - **Share**: a 3D link that opens in any browser (the room lives inside the link, nothing is uploaded), where whoever opens it can try their own furniture and send the room back; a picture card with a QR code; a spinning vertical video for Reels and TikTok; and AR models for Messages.
-- **Export**: a two-page room report (PDF), Blender script (real size, named objects, evidence table with ± errors), USDZ, OBJ, floor plan PDF, SVG, PNG, CSV, JSON. Every format carries the errors and the tape check.
+- **Export**: a two-page room report (PDF), Blender script (real size, named objects, evidence table with ± errors), USDZ, OBJ, floor plan PDF, SVG, PNG, CSV, JSON. The report, Blender script, CSV and JSON carry the errors and the tape check.
 - **Siri and Shortcuts**: "Scan a room with Cutaway", or the `cutaway://scan` link, opens the scanner.
 - **Track a shot**: film a few seconds and get the camera path in Blender with your video behind it and a shadow-catching floor, so CG stays put in your footage.
 
