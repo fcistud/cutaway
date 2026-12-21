@@ -20,8 +20,8 @@ enum ShareMedia {
 
     @MainActor
     static func card(_ room: Room, units: UnitSystem, watermark: Bool) -> UIImage? {
-        // the 3D view's own shape on the card (360 × 190 points at 3x), so nothing is cropped
-        let snapshot = RoomScene.snapshot(room, size: CGSize(width: 1080, height: 570))
+        // the 3D view's own shape on the card (360 × 235 points at 3x), so nothing is cropped
+        let snapshot = RoomScene.snapshot(room, size: CGSize(width: 1080, height: 705))
         let view = ShareCardView(room: room, units: units, snapshot: snapshot,
                                  qr: watermark ? qr(AppConfig.websiteLink(from: "card").absoluteString) : nil, watermark: watermark)
             .frame(width: cardSize.width, height: cardSize.height)
@@ -143,8 +143,9 @@ struct TapeTicks: View {
     }
 }
 
-/// The 4:5 share card: tape band with the name and area, the 3D view, the plan, and a QR code to the app.
-/// Every part has a fixed height, so the four add up to the card (450 points) and nothing is squeezed out.
+/// The 4:5 share card: a tape band with the name and floor area, the room in 3D, then its plan beside the ceiling
+/// height, the count of walls, doors and windows, and a QR code to the app. Fixed heights add up to the card's 450
+/// points, so nothing is squeezed out; without the credit line, the 3D view takes its space.
 struct ShareCardView: View {
     var room: Room
     var units: UnitSystem
@@ -174,29 +175,37 @@ struct ShareCardView: View {
                     Color(Theme.uiStageLight)
                 }
             }
-            .frame(width: ShareMedia.cardSize.width, height: 190)
+            .frame(width: ShareMedia.cardSize.width)
+            .frame(maxHeight: .infinity)
             .clipped()
             rule
-            PlanImage(room: room, units: units, labels: true, scaleBar: false, padding: 26)
-                .frame(height: 124)
-                .background(Color.white)
-            rule
-            HStack(alignment: .center, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Ceiling \(Fmt.length(room.height, units))").font(.system(size: 12, weight: .semibold))
+            HStack(spacing: 0) {
+                PlanImage(room: room, units: units, labels: true, scaleBar: false, padding: 22, names: false, area: false)
+                    .frame(width: 216)
+                    .background(Color.white)
+                Rectangle().fill(Theme.ink).frame(width: 1.5)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Ceiling").font(.system(size: 10)).opacity(0.7)
+                    Text(Fmt.length(room.height, units)).font(Theme.numbers(21)).monospacedDigit()
                     Text("\(room.walls.count) walls, \(room.openings.filter { $0.kind == .door }.count) doors, \(room.openings.filter { $0.kind == .window }.count) windows")
-                        .font(.system(size: 11))
-                    if watermark {
-                        Text("Measured with Cutaway, free on iPhone").font(.system(size: 11, weight: .semibold)).padding(.top, 2)
+                        .font(.system(size: 10.5))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    if let qr = qr {
+                        Image(uiImage: qr).interpolation(.none).resizable().frame(width: 44, height: 44)
                     }
                 }
-                Spacer(minLength: 8)
-                if let qr = qr {
-                    Image(uiImage: qr).interpolation(.none).resizable().frame(width: 50, height: 50)
-                }
+                .padding(10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            .padding(.horizontal, 16)
-            .frame(maxHeight: .infinity)
+            .frame(height: 132)
+            if watermark {
+                rule
+                Text("Measured with Cutaway, free on iPhone")
+                    .font(.system(size: 11, weight: .semibold))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 16.5)
+            }
         }
         .foregroundStyle(Theme.ink)
         .background(Theme.sheet)
