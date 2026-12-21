@@ -161,8 +161,21 @@ struct ShotThing: Codable, Hashable, Identifiable {
     /// Where it walks or runs to over the clip, if it moves.
     var toX: Float? = nil
     var toZ: Float? = nil
+    /// What it does once it gets there (stand, act, jump, wave); standing if not set.
+    var then: String? = nil
 
     var moves: Bool { (action == "walk" || action == "run") && toX != nil && toZ != nil }
+
+    /// Whether, moving at `speed`, it has reached its goal by time t.
+    func arrived(at t: Double, speed: Float) -> Bool {
+        guard moves, let tx = toX, let tz = toZ else { return false }
+        return speed * Float(max(0, t)) >= simd_distance(SIMD2<Float>(x, z), SIMD2<Float>(tx, tz))
+    }
+
+    /// The animation playing at time t.
+    func animation(at t: Double, speed: Float) -> String {
+        arrived(at: t, speed: speed) ? (then ?? "stand") : action
+    }
 
     /// Where it is, and which way it faces, at time t of a clip lasting `duration`.
     func pose(at t: Double, duration: Double, speed: Float) -> (SIMD3<Float>, Float) {

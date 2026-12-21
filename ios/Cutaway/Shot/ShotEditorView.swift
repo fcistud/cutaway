@@ -369,6 +369,16 @@ struct ShotEditorView: View {
                         ForEach(acts, id: \.0) { Text($0.1).tag($0.0) }
                     }
                     .pickerStyle(.segmented)
+                    let after = acts.filter { $0.0 != "walk" && $0.0 != "run" }
+                    if t.moves, after.count > 1 {
+                        HStack(spacing: 10) {
+                            Text("Then").font(.subheadline.weight(.semibold))
+                            Picker("Then", selection: Binding(get: { t.then ?? "stand" }, set: { v in model.change(t.id) { $0.then = v == "stand" ? nil : v } })) {
+                                ForEach(after, id: \.0) { Text($0.1).tag($0.0) }
+                            }
+                            .pickerStyle(.segmented)
+                        }
+                    }
                 }
                 HStack {
                     Button { model.change(t.id) { $0.yaw += .pi / 4 } } label: { Label("Turn", systemImage: "rotate.right") }

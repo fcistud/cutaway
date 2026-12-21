@@ -108,10 +108,18 @@ final class ModelCache {
     }
 
     /// Plays one of a creature's actions (stand, walk, run, act, jump, wave), fading from what it was doing.
-    static func play(_ content: SCNNode, _ action: String) {
+    /// Plays one of a model's animations and stops the rest. Shots switch at once (`blend` 0), as their clock is the video's.
+    static func play(_ content: SCNNode, _ action: String, blend: CGFloat = 0.25) {
         for key in content.animationKeys {
             guard let p = content.animationPlayer(forKey: key) else { continue }
-            if key == action { if p.paused || p.speed == 0 { p.speed = 1 }; p.play() } else { p.stop(withBlendOutDuration: 0.25) }
+            if key == action {
+                if p.paused || p.speed == 0 { p.speed = 1 }
+                p.play()
+            } else if blend > 0 {
+                p.stop(withBlendOutDuration: blend)
+            } else {
+                p.stop()
+            }
         }
     }
 

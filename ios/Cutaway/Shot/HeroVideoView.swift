@@ -55,6 +55,7 @@ struct HeroVideoView: UIViewRepresentable {
                 var t = ShotThing(model: lib.id, x: -3.2, z: 2.5, size: 1.6)
                 t.action = action
                 t.toX = -1.2; t.toZ = 2.5
+                t.then = "act"
                 s.set([t])
             }
             playerLayer.player = player

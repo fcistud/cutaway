@@ -1,3 +1,4 @@
+import AVFoundation
 import SceneKit
 import XCTest
 @testable import Cutaway
@@ -132,12 +133,16 @@ final class SizesTests: XCTestCase {
 
     func testRugsGoUnderFurniture() throws {
         var room = ScreenshotMode.bedroomExample
-        var rug = Item(kind: .rug, label: "Rug", x: room.centre.x, y: room.centre.y, bottom: 0, width: 1.6, depth: 2.3, height: 0.01,
-                       angle: 0, evidence: .estimated, planned: true)
-        rug.centre = room.items.first { $0.kind == .bed }!.centre
+        let bed = try XCTUnwrap(room.items.first { $0.kind == .bed })
+        // a rug a little smaller than the bed, right under it: inside the room, and under furniture is where rugs go
+        var rug = Item(kind: .rug, label: "Rug", x: 0, y: 0, bottom: 0, width: bed.width - 0.2, depth: bed.depth - 0.2, height: 0.01,
+                       angle: bed.angle, evidence: .estimated, planned: true)
+        rug.centre = bed.centre
         room.items.append(rug)
-        XCTAssertTrue(FitCheck.evaluate(rug, in: room, units: .metric).fits)
+        let check = FitCheck.evaluate(rug, in: room, units: .metric)
+        XCTAssertTrue(check.fits, check.message)
     }
+
 }
 
 final class ProductTests: XCTestCase {
@@ -245,6 +250,40 @@ final class ShotTests: XCTestCase {
         let (end, _) = t.pose(at: 9, duration: 10, speed: 1)
         XCTAssertEqual(end.x, 3, accuracy: 1e-4)
         XCTAssertEqual(end.z, 4, accuracy: 1e-4)
+    }
+
+    func testWalkersStopWhenTheyGetThere() {
+        var t = ShotThing(model: "trex", x: 0, z: 0, size: 2.3)
+        t.action = "walk"; t.toX = 0; t.toZ = 2; t.then = "act"
+        XCTAssertEqual(t.animation(at: 1, speed: 1), "walk")
+        XCTAssertEqual(t.animation(at: 2.5, speed: 1), "act")
+        t.then = nil
+        XCTAssertEqual(t.animation(at: 2.5, speed: 1), "stand")
+        t.action = "act"
+        XCTAssertEqual(t.animation(at: 9, speed: 1), "act")
+    }
+
+    /// Makes the example video end to end, as the Share button does: a T. rex walks into the room and roars.
+    /// CI saves it beside the screenshots (CUTAWAY_VIDEO_OUT), for the website and for checking by eye.
+    func testMakingAVideoOfTheExample() async throws {
+        let folder = try XCTUnwrap(Bundle.main.url(forResource: "Example", withExtension: nil))
+        let d = try XCTUnwrap(ShotData.load(folder))
+        var rex = ShotThing(model: "trex", x: -3.2, z: 2.5, size: 1.6)
+        rex.action = "walk"; rex.toX = -1.2; rex.toZ = 2.5; rex.then = "act"
+        let url = try await ShotExporter.export(d, things: [rex], endCard: true) { _ in }
+        let asset = AVURLAsset(url: url)
+        let seconds = try await asset.load(.duration).seconds
+        XCTAssertEqual(seconds, Double(d.frames.count) / d.fps + 1, accuracy: 0.15, "the clip and a one-second end card")
+        let tracks = try await asset.loadTracks(withMediaType: .video)
+        let track = try XCTUnwrap(tracks.first)
+        let size = try await track.load(.naturalSize)
+        XCTAssertEqual(size, CGSize(width: 1080, height: 1920))
+        if let out = ProcessInfo.processInfo.environment["CUTAWAY_VIDEO_OUT"], !out.isEmpty {
+            try FileManager.default.createDirectory(atPath: out, withIntermediateDirectories: true)
+            let dest = URL(fileURLWithPath: out).appendingPathComponent("example-trex.mp4")
+            try? FileManager.default.removeItem(at: dest)
+            try FileManager.default.copyItem(at: url, to: dest)
+        }
     }
 
     func testTheEndCardIsDrawn() throws {

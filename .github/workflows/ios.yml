@@ -50,6 +50,8 @@ jobs:
           ' >> "$GITHUB_ENV"
           cat "$GITHUB_ENV"
       - name: Run the tests on an iPhone simulator
+        env:
+          TEST_RUNNER_CUTAWAY_VIDEO_OUT: ${{ runner.temp }}/videos   # the example video the tests make
         run: |
           set -o pipefail
           cd ios
@@ -61,6 +63,7 @@ jobs:
       - name: Take screenshots of every screen
         run: |
           bash tools/screenshots.sh "$SIM" ios/build/Build/Products/Debug-iphonesimulator/Cutaway.app "$RUNNER_TEMP/shots"
+          mkdir -p "$RUNNER_TEMP/shots/videos" && cp "$RUNNER_TEMP"/videos/*.mp4 "$RUNNER_TEMP/shots/videos/" || true
           echo "$SIM_NAME, $(date -u), ${GITHUB_SHA}" > "$RUNNER_TEMP/shots/README.txt"
       - name: Frame the App Store screenshots
         continue-on-error: true

@@ -14,6 +14,8 @@ final class ShotScene {
     private let marker = SCNNode()
     private let target = SCNNode()
     private(set) var nodes: [UUID: (holder: SCNNode, content: SCNNode, thing: ShotThing, lib: LibraryItem?)] = [:]
+    /// The animation each thing is playing now.
+    private var playing: [UUID: String] = [:]
     var selected: UUID?
 
     init(data: ShotData) {
@@ -84,10 +86,9 @@ final class ShotScene {
     /// Makes the scene's things match the list, building only what's new or changed model or size.
     func set(_ things: [ShotThing]) {
         let ids = Set(things.map(\.id))
-        for (id, n) in nodes where !ids.contains(id) { n.holder.removeFromParentNode(); nodes[id] = nil }
+        for (id, n) in nodes where !ids.contains(id) { n.holder.removeFromParentNode(); nodes[id] = nil; playing[id] = nil }
         for t in things {
             if let n = nodes[t.id], n.thing.model == t.model, n.thing.size == t.size {
-                if n.thing.action != t.action { ModelCache.play(n.content, t.action) }
                 nodes[t.id] = (n.holder, n.content, t, n.lib)
                 continue
             }
@@ -98,7 +99,7 @@ final class ShotScene {
                 let fish = lib.height == 0
                 if let b = ModelCache.shared.build(lib, width: 0, depth: fish ? Double(t.size) : 0, height: fish ? 0 : Double(t.size), sceneTime: true) {
                     holder = b.holder; content = b.content
-                    ModelCache.play(b.content, t.action)
+                    playing[t.id] = nil
                 }
             } else if let p = Products.shared.all.first(where: { $0.itemModelID == t.model }) {
                 let k = Double(t.size) / max(0.01, p.height)
@@ -128,11 +129,17 @@ final class ShotScene {
         ambient.light?.intensity = CGFloat(lumens * 0.55)
         sun.light?.temperature = CGFloat(f.kelvin)
         ambient.light?.temperature = CGFloat(f.kelvin)
-        for (_, n) in nodes {
+        for (id, n) in nodes {
             let speed = n.lib?.speed(for: n.thing.action, size: n.thing.size) ?? 1
             let (pos, yaw) = n.thing.pose(at: t, duration: data.duration, speed: speed)
             n.holder.simdPosition = SIMD3<Float>(pos.x, data.floorY + pos.y, pos.z)
             n.holder.eulerAngles.y = yaw
+            // walkers stop when they get there, and do what they were told to next
+            let now = n.thing.animation(at: t, speed: speed)
+            if playing[id] != now, n.lib?.animated == true {
+                ModelCache.play(n.content, now, blend: 0)
+                playing[id] = now
+            }
         }
         if showHelpers, let id = selected, let n = nodes[id] {
             marker.isHidden = false

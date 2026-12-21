@@ -58,7 +58,6 @@ targets:
         UIAppFonts: [BarlowCondensed-SemiBold.ttf, BarlowCondensed-Bold.ttf]
         NSCameraUsageDescription: Cutaway uses the camera to measure your room. Everything it sees stays on your iPhone.
         NSPhotoLibraryAddUsageDescription: Cutaway saves pictures and videos of your rooms to your photo library when you ask it to.
-        NSMicrophoneUsageDescription: Cutaway records sound with your video, so the finished clip has it.
         CutawayLead: $(CUTAWAY_LEAD)
         ITSAppUsesNonExemptEncryption: false
         CFBundleURLTypes:
