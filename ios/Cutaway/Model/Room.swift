@@ -98,10 +98,10 @@ struct Opening: Codable, Hashable {
 
 /// Kinds of furniture. The order of `linkOrder` is part of the share-link format: only ever append.
 enum ItemKind: String, Codable, CaseIterable {
-    case storage, fridge, stove, bed, sink, washer, toilet, bathtub, oven, dishwasher, table, sofa, chair, fireplace, tv, stairs, box
+    case storage, fridge, stove, bed, sink, washer, toilet, bathtub, oven, dishwasher, table, sofa, chair, fireplace, tv, stairs, box, rug
 
     static let linkOrder: [ItemKind] = [.storage, .fridge, .stove, .bed, .sink, .washer, .toilet, .bathtub, .oven,
-                                        .dishwasher, .table, .sofa, .chair, .fireplace, .tv, .stairs, .box]
+                                        .dishwasher, .table, .sofa, .chair, .fireplace, .tv, .stairs, .box, .rug]
     var title: String {
         switch self {
         case .storage: return "Storage"
@@ -121,8 +121,11 @@ enum ItemKind: String, Codable, CaseIterable {
         case .tv: return "TV"
         case .stairs: return "Stairs"
         case .box: return "Box"
+        case .rug: return "Rug"
         }
     }
+    /// Rugs lie under furniture, so they never get in anything's way.
+    var liesFlat: Bool { self == .rug }
 }
 
 /// A piece of furniture as a box. (x, y) is its centre on the plan; angle turns its width axis from +x towards +y.
@@ -142,11 +145,18 @@ struct Item: Codable, Hashable, Identifiable {
     var planned: Bool
     /// Standard error of the sizes in metres, where the scan worked one out. Planned items have the size you gave.
     var error: Double? = nil
+    /// What it looks like: a library model's id ("sofa-three"), or "product:<id>" for something from a shop.
+    /// Without one, a model that suits its kind and size is drawn.
+    var model: String? = nil
+    /// The standard size it was picked as ("King, UK"), so sizes can be swapped and compared.
+    var sizeName: String? = nil
 
     var centre: Pt {
         get { Pt(x: x, y: y) }
         set { x = newValue.x; y = newValue.y }
     }
+    /// The way its front faces on the plan: its depth axis, pointing away from its back.
+    var front: Pt { Pt(x: -sin(angle), y: cos(angle)) }
     var corners: [Pt] {
         let hw = width / 2, hd = depth / 2
         return [Pt(x: -hw, y: -hd), Pt(x: hw, y: -hd), Pt(x: hw, y: hd), Pt(x: -hw, y: hd)].map { $0.rotated(by: angle) + centre }

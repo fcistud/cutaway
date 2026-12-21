@@ -58,7 +58,7 @@ enum FitCheck {
         if item.height > room.height + 0.005 {
             return Result(fits: false, message: "It's taller than the ceiling.", clearance: nil)
         }
-        for other in room.items where other.id != item.id {
+        for other in room.items where other.id != item.id && !other.kind.liesFlat && !item.kind.liesFlat {
             let verticalOverlap = item.bottom < other.bottom + other.height && other.bottom < item.bottom + item.height
             if verticalOverlap && Geometry.overlap(box, other.corners) {
                 return Result(fits: false, message: "It overlaps the \(other.label.lowercased()).", clearance: nil)
@@ -71,7 +71,7 @@ enum FitCheck {
         } else {
             edges += room.walls.map { ($0.a, $0.b) }
         }
-        for other in room.items where other.id != item.id {
+        for other in room.items where other.id != item.id && !other.kind.liesFlat && !item.kind.liesFlat {
             let c = other.corners
             edges += c.indices.map { (c[$0], c[($0 + 1) % 4]) }
         }

@@ -8,6 +8,7 @@ struct SettingsView: View {
     @AppStorage("units") var unitsRaw = UnitSystem.localDefault.rawValue
     @AppStorage("watermark") var watermark = true
     @AppStorage("squareCorners") var squareCorners = true
+    @AppStorage("lead") var leadRaw = ""
     @State var confirmWipe = false
 
     var body: some View {
@@ -16,8 +17,11 @@ struct SettingsView: View {
                 Picker("Units", selection: $unitsRaw) {
                     ForEach(UnitSystem.allCases) { Text($0.title).tag($0.rawValue) }
                 }
-                Toggle("Add \"Measured with Cutaway\" to pictures and videos", isOn: $watermark)
-            } footer: { Text("Turning the credit off is free, like everything else. Leaving it on helps other people find the app.") }
+                Toggle("Add \"Made with Cutaway\" to pictures and videos", isOn: $watermark)
+                Picker("First screen", selection: Binding(get: { Lead.current(leadRaw).rawValue }, set: { leadRaw = $0 })) {
+                    ForEach(Lead.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+            } footer: { Text("Turning the credit off is free, like everything else. Leaving it on, a one-second card at the end of videos, helps other people find the app.") }
 
             Section {
                 Toggle("Square up corners when tracing", isOn: $squareCorners)
@@ -25,7 +29,7 @@ struct SettingsView: View {
 
             Section {
                 ShareLink(item: AppConfig.appStoreID.isEmpty ? AppConfig.websiteLink(from: "friend") : AppConfig.appStoreURL(campaign: "friend"),
-                          message: Text("Cutaway measures a room when you walk around it. Free, no ads.")) {
+                          message: Text("Cutaway puts anything in a video of your room, and checks what fits. Free, no ads.")) {
                     Label("Tell a friend about Cutaway", systemImage: "heart")
                 }
                 Button { requestReview() } label: { Label("Rate Cutaway", systemImage: "star") }
@@ -47,7 +51,12 @@ struct SettingsView: View {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
-                Text("Not affiliated with Apple or the Blender Foundation. Blender is a trademark of the Blender Foundation.")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("3D models by Quaternius")
+                    Text("Furniture, animals, dinosaurs, fish and robots, given to the public domain (CC0). The example clip is blender-anything's made-up night room.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                Text("Not affiliated with Apple, Quaternius or the Blender Foundation. Blender is a trademark of the Blender Foundation.")
                     .font(.footnote).foregroundStyle(.secondary)
             } header: { Text("About") }
 
@@ -58,7 +67,7 @@ struct SettingsView: View {
         .navigationTitle("Settings")
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         .confirmationDialog("Delete every room and shot?", isPresented: $confirmWipe, titleVisibility: .visible) {
-            Button("Delete everything", role: .destructive) { store.deleteEverything() }
+            Button("Delete everything", role: .destructive) { store.deleteEverything(); Products.shared.deleteEverything() }
         } message: { Text("They're only stored on this iPhone, so they can't be brought back.") }
     }
 }

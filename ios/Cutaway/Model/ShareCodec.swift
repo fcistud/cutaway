@@ -25,7 +25,9 @@ enum ShareCodec {
             if deg < 0 { deg += 360 }
             var row: [Any] = [ItemKind.linkOrder.firstIndex(of: it.kind) ?? 16, cm(it.x), cm(it.y), cm(it.bottom),
                               cm(it.width), cm(it.depth), cm(it.height), deg, evIndex(it.evidence), it.planned ? 1 : 0]
-            if it.planned || it.label != it.kind.title { row.append(it.label) }
+            let model = it.model.flatMap { Library.item($0) != nil ? $0 : nil }
+            if it.planned || it.label != it.kind.title || model != nil { row.append(it.label) }
+            if let m = model { row.append(m) }                 // appended in version 3: older readers ignore it
             return row
         }
         guard let json = try? JSONSerialization.data(withJSONObject: c, options: []),
@@ -73,9 +75,11 @@ enum ShareCodec {
         let items: [Item] = rows("i").filter { $0.count >= 10 }.map { r in
             let k = Int(num(r[0]))
             let kind = k >= 0 && k < ItemKind.linkOrder.count ? ItemKind.linkOrder[k] : .box
-            return Item(kind: kind, label: (r.count > 10 ? r[10] as? String : nil) ?? kind.title, x: m(r[1]), y: m(r[2]),
-                        bottom: m(r[3]), width: m(r[4]), depth: m(r[5]), height: m(r[6]), angle: num(r[7]) * .pi / 180,
-                        evidence: ev(r[8]), planned: num(r[9]) != 0)
+            var it = Item(kind: kind, label: (r.count > 10 ? r[10] as? String : nil) ?? kind.title, x: m(r[1]), y: m(r[2]),
+                          bottom: m(r[3]), width: m(r[4]), depth: m(r[5]), height: m(r[6]), angle: num(r[7]) * .pi / 180,
+                          evidence: ev(r[8]), planned: num(r[9]) != 0)
+            if r.count > 11, let model = r[11] as? String, Library.item(model) != nil { it.model = model }
+            return it
         }
         guard !walls.isEmpty || floor.count >= 3 else { return nil }
         return Room(name: (c["n"] as? String) ?? "Shared room", source: .shared, height: c["h"] == nil ? 2.5 : m(c["h"]),

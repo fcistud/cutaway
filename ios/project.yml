@@ -7,6 +7,12 @@ options:
     iOS: "17.0"
   createIntermediateGroups: true
 
+# glTF models (the 3D library) load into SceneKit through GLTFKit2 (MIT, github.com/warrenm/GLTFKit2).
+packages:
+  GLTFKit2:
+    url: https://github.com/warrenm/GLTFKit2
+    exactVersion: 0.5.17
+
 settings:
   base:
     MARKETING_VERSION: "1.0"
@@ -27,6 +33,16 @@ targets:
         excludes: ["Resources/**"]
       - path: Cutaway/Resources
         buildPhase: resources
+        excludes: ["Library/**", "Example/**"]
+      # folder references, so the models and the example clip keep their folders in the app
+      - path: Cutaway/Resources/Library
+        type: folder
+        buildPhase: resources
+      - path: Cutaway/Resources/Example
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: GLTFKit2
     info:
       path: Support/Info.plist
       properties:
@@ -42,6 +58,8 @@ targets:
         UIAppFonts: [BarlowCondensed-SemiBold.ttf, BarlowCondensed-Bold.ttf]
         NSCameraUsageDescription: Cutaway uses the camera to measure your room. Everything it sees stays on your iPhone.
         NSPhotoLibraryAddUsageDescription: Cutaway saves pictures and videos of your rooms to your photo library when you ask it to.
+        NSMicrophoneUsageDescription: Cutaway records sound with your video, so the finished clip has it.
+        CutawayLead: $(CUTAWAY_LEAD)
         ITSAppUsesNonExemptEncryption: false
         CFBundleURLTypes:
           - CFBundleURLName: io.github.fcistud.cutaway
@@ -55,6 +73,9 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.fcistud.cutaway
+        # Which version of the first screen this build has: video (put things in your videos) or room (will it fit).
+        # Build the other with: xcodebuild ... CUTAWAY_LEAD=room
+        CUTAWAY_LEAD: video
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         GENERATE_INFOPLIST_FILE: NO

@@ -29,6 +29,10 @@ struct PlanStyle {
     var names = true
     var area = true
     var selected: UUID? = nil
+    /// The space around the selected thing, drawn as dimension lines.
+    var clearances: [HowItFits.Clearance] = []
+    /// Other sizes tried in the same spot, drawn dashed with their names.
+    var ghosts: [(item: Item, label: String, verdict: HowItFits.Verdict)] = []
     var inkColor = Theme.ink
     var paperColor = Color.white
     var gridColor = Theme.grid
@@ -155,6 +159,42 @@ enum PlanDrawing {
             p.addLines([(0.0, 0.0), (T, 0.0), (T, T), (0.0, T)].map { f.point(post.c + post.n1 * $0.0 + post.n2 * $0.1) })
             p.closeSubpath()
             ctx.fill(p, with: .color(ink))
+        }
+        // other sizes being compared, dashed, each named at its front edge
+        for g in style.ghosts {
+            var p = Path()
+            p.addLines(g.item.corners.map(f.point))
+            p.closeSubpath()
+            let colour: Color = g.verdict == .doesNotFit || g.verdict == .blocks ? .red : (g.verdict == .tight ? Theme.tapeDeep : ink)
+            ctx.stroke(p, with: .color(colour.opacity(0.85)), style: StrokeStyle(lineWidth: 1.4, dash: [5, 4]))
+            let edge = g.item.centre + g.item.front * (g.item.depth / 2 + Double(9 / f.scale))
+            let at = f.point(edge)
+            let deg = upright(g.item.angle)
+            ctx.drawLayer { l in
+                l.translateBy(x: at.x, y: at.y)
+                l.rotate(by: .degrees(deg))
+                l.draw(Text(g.label).font(.system(size: 10, weight: .semibold)).foregroundColor(colour), at: .zero, anchor: .center)
+            }
+        }
+        // the space on each side of the selected thing, as dimension lines
+        for c in style.clearances {
+            guard let dist = c.distance, dist > 0.04 else { continue }
+            let a = f.point(c.from), b = f.point(c.to)
+            let len = hypot(b.x - a.x, b.y - a.y)
+            guard len > 14 else { continue }
+            let tight = dist < 0.45
+            let colour = tight ? Theme.tapeDeep : ink.opacity(0.75)
+            var line = Path()
+            line.move(to: a); line.addLine(to: b)
+            let ux = (b.x - a.x) / len, uy = (b.y - a.y) / len
+            for p in [a, b] { line.move(to: CGPoint(x: p.x - uy * 5, y: p.y + ux * 5)); line.addLine(to: CGPoint(x: p.x + uy * 5, y: p.y - ux * 5)) }
+            ctx.stroke(line, with: .color(colour), lineWidth: tight ? 1.6 : 1)
+            let mid = CGPoint(x: (a.x + b.x) / 2 - uy * 9, y: (a.y + b.y) / 2 + ux * 9)
+            let text = ctx.resolve(Text(Fmt.length(dist, style.units)).font(.system(size: 11, weight: .bold)).foregroundColor(tight ? Theme.ink : ink))
+            let sz = text.measure(in: CGSize(width: 200, height: 40))
+            let box = CGRect(x: mid.x - sz.width / 2 - 3, y: mid.y - sz.height / 2 - 1, width: sz.width + 6, height: sz.height + 2)
+            ctx.fill(Path(roundedRect: box, cornerRadius: 3), with: .color(tight ? Theme.tape : style.paperColor))
+            ctx.draw(text, at: mid, anchor: .center)
         }
         // names of things, on top
         for (it, fit) in names {

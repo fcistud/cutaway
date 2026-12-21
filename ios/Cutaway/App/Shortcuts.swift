@@ -7,6 +7,8 @@ final class Router: ObservableObject {
     static let shared = Router()
     @Published var scanRequested = false
     @Published var settingsRequested = false
+    @Published var filmRequested = false
+    @Published var exampleShotRequested = false
 }
 
 struct ScanRoomIntent: AppIntent {

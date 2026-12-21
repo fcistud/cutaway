@@ -3,12 +3,14 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 
 export const KINDS = ["storage", "fridge", "stove", "bed", "sink", "washer", "toilet", "bathtub", "oven",
-  "dishwasher", "table", "sofa", "chair", "fireplace", "tv", "stairs", "box"];
+  "dishwasher", "table", "sofa", "chair", "fireplace", "tv", "stairs", "box", "rug"];
 export const TITLES = { storage: "Storage", fridge: "Fridge", stove: "Stove", bed: "Bed", sink: "Sink",
   washer: "Washer", toilet: "Toilet", bathtub: "Bath", oven: "Oven", dishwasher: "Dishwasher", table: "Table",
-  sofa: "Sofa", chair: "Chair", fireplace: "Fireplace", tv: "TV", stairs: "Stairs", box: "Box" };
+  sofa: "Sofa", chair: "Chair", fireplace: "Fireplace", tv: "TV", stairs: "Stairs", box: "Box", rug: "Rug" };
 const EVIDENCE = ["measured", "estimated", "guessed"];
 const OPENINGS = ["door", "window", "opening"];
 export const WALL_T = 0.10;
@@ -16,7 +18,7 @@ export const WALL_T = 0.10;
 const COLOURS = { wall: 0xEEEAE2, floor: 0xD9C4A2, door: 0xA07654, glass: 0xBEDCEB, storage: 0xC4AC8C,
   fridge: 0xE2E6E8, stove: 0x5A5C60, bed: 0x96AAC8, sink: 0xD6DCE0, washer: 0xE2E6E8, toilet: 0xF0F0EE,
   bathtub: 0xF0F0EE, oven: 0x5A5C60, dishwasher: 0xC8CCD0, table: 0xB0845C, sofa: 0x788CA0, chair: 0xAA785A,
-  fireplace: 0x966E64, tv: 0x2C2C30, stairs: 0xB4A082, box: 0xB4B4BA, planned: 0xFFC72C };
+  fireplace: 0x966E64, tv: 0x2C2C30, stairs: 0xB4A082, box: 0xB4B4BA, rug: 0xB07860, planned: 0xFFC72C };
 
 // ---------------------------------------------------------------- links
 export async function decodeLink(hash) {
@@ -50,7 +52,8 @@ export function fromCompact(c) {
     items: (c.i || []).map((r) => {
       const kind = KINDS[r[0]] || "box";
       return { kind, x: m(r[1]), y: m(r[2]), bottom: m(r[3]), width: m(r[4]), depth: m(r[5]), height: m(r[6]),
-        angle: (r[7] * Math.PI) / 180, evidence: EVIDENCE[r[8]] || "estimated", planned: !!r[9], label: r[10] || TITLES[kind] };
+        angle: (r[7] * Math.PI) / 180, evidence: EVIDENCE[r[8]] || "estimated", planned: !!r[9], label: r[10] || TITLES[kind],
+        model: typeof r[11] === "string" ? r[11] : null };
     }),
   };
 }
@@ -71,7 +74,8 @@ export function toCompact(room) {
     const kind = Math.max(0, KINDS.indexOf(it.kind));
     const row = [kind, cm(it.x), cm(it.y), cm(it.bottom), cm(it.width), cm(it.depth), cm(it.height),
       ((Math.round((it.angle * 180) / Math.PI) % 360) + 360) % 360, ev(it.evidence), it.planned ? 1 : 0];
-    if (it.planned || it.label !== TITLES[it.kind]) row.push(it.label);
+    if (it.planned || it.label !== TITLES[it.kind] || it.model) row.push(it.label);
+    if (it.model) row.push(it.model);
     c.i.push(row);
   }
   return c;
@@ -452,6 +456,90 @@ function hexahedron(corners) {
   return g;
 }
 
+// ---- the app's free 3D library (docs/models, the same files the app bundles) ----
+let library = null;
+const glbs = new Map();
+const loader = new GLTFLoader();
+async function loadLibrary() {
+  if (!library) library = fetch(new URL("../models/library.json", import.meta.url)).then((r) => r.json()).then((j) => new Map(j.items.map((i) => [i.id, i]))).catch(() => new Map());
+  return library;
+}
+function loadGLB(id) {
+  if (!glbs.has(id)) glbs.set(id, loader.loadAsync(new URL(`../models/${id}.glb`, import.meta.url).href));
+  return glbs.get(id);
+}
+/** A model that suits furniture of this kind and size. Mirrors Library.model(for:) in the app. */
+export function modelFor(kind, w, d, h) {
+  const lo = Math.min(w, d), hi = Math.max(w, d);
+  switch (kind) {
+    case "bed": return h > 1.3 ? "bed-bunk" : lo < 1.15 ? "bed-single" : "bed-double";
+    case "sofa": return hi > 2.4 && lo > 1.3 ? "sofa-corner" : hi < 1.8 ? "sofa-two" : "sofa-three";
+    case "chair": return hi > 0.7 ? "armchair" : h > 1.0 ? "chair-office" : "chair-dining";
+    case "table": return h < 0.5 ? "table-side" : Math.abs(w - d) < 0.12 ? "table-round" : (h < 0.8 && lo < 0.75 ? "desk" : "table-dining");
+    case "storage": return h > 1.6 ? (lo < 0.4 ? "bookcase" : "wardrobe") : h < 0.62 ? (hi > 1.0 ? "tv-unit" : "bedside") : (hi > 1.2 ? "sideboard" : "drawers");
+    case "fridge": return "fridge";
+    case "stove": case "oven": return hi > 0.8 ? "range" : "cooker";
+    case "sink": return h > 0.7 && hi < 0.65 && lo < 0.5 ? "basin" : "sink-unit";
+    case "washer": return "washer";
+    case "toilet": return "toilet";
+    case "bathtub": return "bath";
+    case "dishwasher": return "kitchen-unit";
+    case "fireplace": return "fireplace";
+    case "rug": return Math.abs(w - d) < 0.05 ? "rug-square" : "rug";
+    default: return null;
+  }
+}
+/** Distance along a ray from p to the room's outline. */
+function rayToOutline(p, dir, poly) {
+  let best = null;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length], e = { x: b.x - a.x, y: b.y - a.y };
+    const den = dir.x * e.y - dir.y * e.x;
+    if (Math.abs(den) < 1e-12) continue;
+    const ap = { x: a.x - p.x, y: a.y - p.y };
+    const t = (ap.x * e.y - ap.y * e.x) / den, u = (ap.x * dir.y - ap.y * dir.x) / den;
+    if (t > 1e-9 && u >= -1e-9 && u <= 1 + 1e-9) best = best === null ? t : Math.min(best, t);
+  }
+  return best;
+}
+/** Puts the library's model in place of an item's box, sized and turned as the app does (RoomScene.itemNode). */
+async function dressItem(it, room, holder, box, mixers) {
+  const lib = await loadLibrary();
+  const id = it.model || modelFor(it.kind, it.width, it.depth, it.height);
+  const entry = id && lib.get(id);
+  if (!entry) return;
+  let gltf;
+  try { gltf = await loadGLB(id); } catch { return; }
+  const animated = (gltf.animations || []).length > 0;
+  const model = animated ? cloneSkinned(gltf.scene) : gltf.scene.clone(true);
+  model.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
+  const content = new THREE.Group(); content.add(model);
+  model.rotation.y = ((entry.yaw || 0) * Math.PI) / 180;
+  let w = it.width, d = it.depth, turn = 0;
+  const [lw, ld] = entry.size;
+  if (entry.fit === "stretch" && lw > 0 && ld > 0 && (lw > ld) !== (w > d) && Math.abs(w - d) > 0.05) { [w, d] = [d, w]; turn += Math.PI / 2; }
+  if (!it.planned && room.floor.length >= 3) {
+    const f = turn ? { x: Math.cos(it.angle), y: Math.sin(it.angle) } : { x: -Math.sin(it.angle), y: Math.cos(it.angle) };
+    const ahead = rayToOutline({ x: it.x, y: it.y }, f, room.floor), behind = rayToOutline({ x: it.x, y: it.y }, { x: -f.x, y: -f.y }, room.floor);
+    if (ahead !== null && behind !== null && ahead + 0.05 < behind) turn += Math.PI;
+  }
+  const bounds = new THREE.Box3().setFromObject(content), size = bounds.getSize(new THREE.Vector3());
+  if (size.x < 1e-6 || size.y < 1e-6 || size.z < 1e-6) return;
+  let s;
+  if (entry.fit === "stretch") s = new THREE.Vector3(w / size.x, it.height / size.y, d / size.z);
+  else { const k = it.height > 0 ? it.height / size.y : d / size.z; s = new THREE.Vector3(k, k, k); }
+  const pivot = new THREE.Group(); pivot.add(content);
+  pivot.scale.copy(s);
+  pivot.position.set(-(bounds.min.x + bounds.max.x) / 2 * s.x, -bounds.min.y * s.y, -(bounds.min.z + bounds.max.z) / 2 * s.z);
+  const turned = new THREE.Group(); turned.add(pivot); turned.rotation.y = turn;
+  holder.remove(box);
+  holder.add(turned);
+  if (animated && entry.anims && entry.anims.stand) {
+    const clip = gltf.animations.find((a) => a.name === entry.anims.stand);
+    if (clip) { const mixer = new THREE.AnimationMixer(model); mixer.clipAction(clip).play(); mixers.push(mixer); }
+  }
+}
+
 export function mount3D(container, room, { autoRotate = true } = {}) {
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
@@ -513,16 +601,22 @@ export function mount3D(container, room, { autoRotate = true } = {}) {
       centre: new THREE.Vector3(mid.x, H / 2, mid.y), normal: new THREE.Vector3(n.x, 0, n.y), level: 1 });
   });
 
-  // furniture and planned items
+  // furniture and planned items: a box at once, then the library's model in its place when it has loaded
+  const mixers = [];
   room.items.forEach((it) => {
     const r = Math.max(0.004, Math.min(0.03, Math.min(it.width, it.depth, it.height) / 5));
     const g = new RoundedBoxGeometry(it.width, it.height, it.depth, 2, r);
     const m = new THREE.Mesh(g, mat(it.planned ? "planned" : it.kind, it.planned ? { roughness: 0.6 } : {}));
-    m.position.set(it.x, it.bottom + it.height / 2, it.y);
-    m.rotation.y = -it.angle;
+    m.position.y = it.height / 2;
     m.castShadow = m.receiveShadow = true;
-    scene.add(m);
+    const holder = new THREE.Group();
+    holder.position.set(it.x, it.bottom, it.y);
+    holder.rotation.y = -it.angle;
+    holder.add(m);
+    scene.add(holder);
+    if (!(it.kind === "tv" && !it.model)) dressItem(it, room, holder, m, mixers);
   });
+  const clock = new THREE.Clock();
 
   // light
   scene.add(new THREE.HemisphereLight(0xFFFFFF, 0xD8D2C8, 1.9), new THREE.AmbientLight(0xFFFFFF, 0.35));
@@ -576,6 +670,8 @@ export function mount3D(container, room, { autoRotate = true } = {}) {
   const tmp = new THREE.Vector3();
   function animate() {
     controls.update();
+    const dt = clock.getDelta();
+    mixers.forEach((m) => m.update(dt));
     fading.forEach((f) => {                 // the cutaway: walls between you and the room fade away
       const outside = f.normal.dot(tmp.subVectors(camera.position, f.centre)) > 0.05;
       f.level += ((outside ? 0.08 : 1) - f.level) * 0.18;

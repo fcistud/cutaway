@@ -7,6 +7,7 @@ struct ShotRecordView: View {
     @StateObject var recorder = ShotRecorder()
     @AppStorage("units") var unitsRaw = UnitSystem.localDefault.rawValue
     @State var share: SharePayload?
+    @State var editing: ShotEditorModel?
     var onClose: () -> Void
 
     /// Explicit, so the recorder is made once by @StateObject rather than on every redraw.
@@ -32,13 +33,20 @@ struct ShotRecordView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     if let shot = recorder.finished {
                         Text("Shot saved: \(Int(shot.duration.rounded())) seconds.").font(.headline)
-                        Text("Share it to your computer, unzip it, and run the .py file in Blender. The video goes behind the camera, and a test cube sits on your floor.")
+                        Text("Now put something in it: a dinosaur, a sofa you're thinking of buying, a shark.")
                             .font(.subheadline).foregroundStyle(.secondary)
-                        Button("Share for Blender") { shareZip(shot) }.buttonStyle(TapeButtonStyle())
-                        Button("Film another") { recorder.finished = nil }.frame(maxWidth: .infinity)
+                        Button("Put things in it") { recorder.pause(); editing = ShotEditorModel(folder: shot.folder) }
+                            .buttonStyle(TapeButtonStyle())
+                            .accessibilityIdentifier("shot.edit")
+                        HStack {
+                            Button("Film another") { recorder.finished = nil }
+                            Spacer()
+                            Button("Share for Blender") { shareZip(shot) }
+                        }
+                        .font(.subheadline.weight(.semibold))
                     } else {
-                        Text(recorder.recording ? "Move slowly and keep the floor in view." :
-                                (recorder.floorFound ? "Floor found. Frame your shot, then record." : "Point at the floor first, so added things can cast shadows on it."))
+                        Text(recorder.recording ? "Move slowly and keep the floor in view. Walk, don't just turn." :
+                                (recorder.floorFound ? "Floor found. Frame your shot, then record." : "Point at the floor first, so added things can stand on it."))
                             .font(.headline)
                         if let f = recorder.failed { Text(f).font(.subheadline).foregroundStyle(.red) }
                         Button { recorder.recording ? recorder.stop() : recorder.record() } label: {
@@ -62,6 +70,9 @@ struct ShotRecordView: View {
         .onDisappear { recorder.pause(); store.reloadShots() }
         .onChange(of: recorder.finished) { _, shot in if shot != nil { store.reloadShots() } }
         .sheet(item: $share) { ActivityView(items: $0.items).ignoresSafeArea() }
+        .fullScreenCover(item: $editing) { m in
+            ShotEditorView(model: m, title: recorder.finished?.name ?? "Shot") { editing = nil; onClose() }
+        }
     }
 
     private func clock(_ s: Double) -> String { String(format: "%d:%02d", Int(s) / 60, Int(s) % 60) }
@@ -78,6 +89,7 @@ struct ShotDetailView: View {
     var shot: Shot
     @State var share: SharePayload?
     @State var player: AVPlayer?
+    @State var editing: ShotEditorModel?
 
     var body: some View {
         List {
@@ -86,6 +98,12 @@ struct ShotDetailView: View {
                     .frame(height: 320)
                     .listRowInsets(EdgeInsets())
             }
+            Section {
+                Button { player?.pause(); editing = ShotEditorModel(folder: shot.folder) } label: {
+                    Label("Put things in it", systemImage: "cube.transparent")
+                }
+                .font(.headline)
+            } footer: { Text("Add a dinosaur, a sofa or a shark: it stands on your floor and moves with the camera.") }
             Section {
                 LabeledContent("Length", value: "\(Int(shot.duration.rounded())) seconds")
                 LabeledContent("Frames", value: "\(shot.frames) at \(Int(shot.fps)) fps")
@@ -106,5 +124,6 @@ struct ShotDetailView: View {
         .navigationTitle(shot.name)
         .onAppear { player = AVPlayer(url: shot.video) }
         .sheet(item: $share) { ActivityView(items: $0.items).ignoresSafeArea() }
+        .fullScreenCover(item: $editing) { m in ShotEditorView(model: m, title: shot.name) { editing = nil } }
     }
 }

@@ -111,6 +111,23 @@ enum Geometry {
         return Pt(x: max(0, abs(local.x) - it.width / 2), y: max(0, abs(local.y) - it.depth / 2)).length
     }
 
+    /// How far a ray from p along dir travels before it meets the outline, or nil if it never does.
+    static func rayDistance(from p: Pt, along dir: Pt, to poly: [Pt]) -> Double? {
+        var best: Double? = nil
+        let n = poly.count
+        guard n >= 2 else { return nil }
+        for i in 0..<n {
+            let a = poly[i], b = poly[(i + 1) % n]
+            let e = b - a
+            let den = dir.cross(e)
+            guard abs(den) > 1e-12 else { continue }
+            let t = (a - p).cross(e) / den
+            let u = (a - p).cross(dir) / den
+            if t > 1e-9 && u >= -1e-9 && u <= 1 + 1e-9 { best = min(best ?? t, t) }
+        }
+        return best
+    }
+
     static func segmentDistance(_ a1: Pt, _ a2: Pt, _ b1: Pt, _ b2: Pt) -> Double {
         if segmentsIntersect(a1, a2, b1, b2) { return 0 }
         return min(pointSegmentDistance(a1, b1, b2), pointSegmentDistance(a2, b1, b2),

@@ -1,0 +1,1951 @@
+{
+ "version": 1,
+ "packs": [
+  {
+   "id": "interior",
+   "name": "Ultimate House Interior Pack",
+   "by": "Quaternius",
+   "url": "https://quaternius.com/packs/ultimatehomeinterior.html"
+  },
+  {
+   "id": "furniture2019",
+   "name": "Furniture Pack (March 2019)",
+   "by": "Quaternius",
+   "url": "https://quaternius.com"
+  },
+  {
+   "id": "holiday",
+   "name": "Holiday Pack (November 2016)",
+   "by": "Quaternius",
+   "url": "https://quaternius.com"
+  },
+  {
+   "id": "dinosaurs",
+   "name": "Animated Dinosaur Pack",
+   "by": "Quaternius",
+   "url": "https://quaternius.com/packs/animateddinosaurs.html"
+  },
+  {
+   "id": "animals",
+   "name": "Ultimate Animated Animal Pack",
+   "by": "Quaternius",
+   "url": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+  },
+  {
+   "id": "fish",
+   "name": "Animated Cute Fish Pack",
+   "by": "Quaternius",
+   "url": "https://quaternius.com/packs/cutefish.html"
+  },
+  {
+   "id": "mechs",
+   "name": "Animated Mech Pack",
+   "by": "Quaternius",
+   "url": "https://quaternius.com/packs/animatedmech.html"
+  }
+ ],
+ "categories": [
+  {
+   "id": "beds",
+   "name": "Beds"
+  },
+  {
+   "id": "sofas",
+   "name": "Sofas and chairs"
+  },
+  {
+   "id": "tables",
+   "name": "Tables and desks"
+  },
+  {
+   "id": "storage",
+   "name": "Storage"
+  },
+  {
+   "id": "kitchen",
+   "name": "Kitchen and laundry"
+  },
+  {
+   "id": "bathroom",
+   "name": "Bathroom"
+  },
+  {
+   "id": "lights",
+   "name": "Lights"
+  },
+  {
+   "id": "decor",
+   "name": "Plants and rugs"
+  },
+  {
+   "id": "holiday",
+   "name": "Christmas"
+  },
+  {
+   "id": "dinosaurs",
+   "name": "Dinosaurs"
+  },
+  {
+   "id": "animals",
+   "name": "Animals"
+  },
+  {
+   "id": "sea",
+   "name": "Sea life"
+  },
+  {
+   "id": "robots",
+   "name": "Robots"
+  }
+ ],
+ "items": [
+  {
+   "id": "bed-double",
+   "name": "Double bed",
+   "category": "beds",
+   "size": [
+    1.45,
+    2.05,
+    1.0
+   ],
+   "kind": "bed",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "bed-double.glb",
+   "shape": [
+    3.0641,
+    3.9528,
+    1.2146
+   ]
+  },
+  {
+   "id": "bed-single",
+   "name": "Single bed",
+   "category": "beds",
+   "size": [
+    0.95,
+    2.05,
+    0.9
+   ],
+   "kind": "bed",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "bed-single.glb",
+   "shape": [
+    1.9791,
+    3.94,
+    1.3546
+   ]
+  },
+  {
+   "id": "bed-bunk",
+   "name": "Bunk bed",
+   "category": "beds",
+   "size": [
+    0.98,
+    2.0,
+    1.6
+   ],
+   "kind": "bed",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "bed-bunk.glb",
+   "shape": [
+    2.1688,
+    3.9974,
+    3.0307
+   ]
+  },
+  {
+   "id": "sofa-three",
+   "name": "Three-seat sofa",
+   "category": "sofas",
+   "size": [
+    2.1,
+    0.92,
+    0.85
+   ],
+   "kind": "sofa",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "sofa-three.glb",
+   "shape": [
+    5.4755,
+    1.9923,
+    2.1064
+   ]
+  },
+  {
+   "id": "sofa-three-grey",
+   "name": "Grey three-seat sofa",
+   "category": "sofas",
+   "size": [
+    2.1,
+    0.92,
+    0.85
+   ],
+   "kind": "sofa",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "sofa-three-grey.glb",
+   "shape": [
+    5.1909,
+    1.9923,
+    2.108
+   ]
+  },
+  {
+   "id": "sofa-three-green",
+   "name": "Green three-seat sofa",
+   "category": "sofas",
+   "size": [
+    2.1,
+    0.92,
+    0.85
+   ],
+   "kind": "sofa",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "sofa-three-green.glb",
+   "shape": [
+    7.0852,
+    3.0215,
+    1.0883
+   ]
+  },
+  {
+   "id": "sofa-two",
+   "name": "Two-seat sofa",
+   "category": "sofas",
+   "size": [
+    1.6,
+    0.9,
+    0.85
+   ],
+   "kind": "sofa",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "sofa-two.glb",
+   "shape": [
+    4.6881,
+    2.2035,
+    1.91
+   ]
+  },
+  {
+   "id": "sofa-two-tan",
+   "name": "Tan two-seat sofa",
+   "category": "sofas",
+   "size": [
+    1.6,
+    0.9,
+    0.85
+   ],
+   "kind": "sofa",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "sofa-two-tan.glb",
+   "shape": [
+    4.5187,
+    1.9995,
+    1.9593
+   ]
+  },
+  {
+   "id": "sofa-corner",
+   "name": "Corner sofa",
+   "category": "sofas",
+   "size": [
+    2.6,
+    1.7,
+    0.85
+   ],
+   "kind": "sofa",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "sofa-corner.glb",
+   "shape": [
+    5.6144,
+    4.327,
+    2.2613
+   ]
+  },
+  {
+   "id": "armchair",
+   "name": "Armchair",
+   "category": "sofas",
+   "size": [
+    0.85,
+    0.85,
+    0.85
+   ],
+   "kind": "chair",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "armchair.glb",
+   "shape": [
+    2.8855,
+    2.2035,
+    1.91
+   ]
+  },
+  {
+   "id": "armchair-wide",
+   "name": "Wide armchair",
+   "category": "sofas",
+   "size": [
+    1.0,
+    0.95,
+    0.8
+   ],
+   "kind": "chair",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "armchair-wide.glb",
+   "shape": [
+    2.1136,
+    1.9923,
+    1.2691
+   ]
+  },
+  {
+   "id": "chair-dining",
+   "name": "Dining chair",
+   "category": "sofas",
+   "size": [
+    0.45,
+    0.5,
+    0.95
+   ],
+   "kind": "chair",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "chair-dining.glb",
+   "shape": [
+    0.7617,
+    0.8254,
+    1.6894
+   ]
+  },
+  {
+   "id": "chair-wood",
+   "name": "Wooden chair",
+   "category": "sofas",
+   "size": [
+    0.45,
+    0.5,
+    0.95
+   ],
+   "kind": "chair",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "chair-wood.glb",
+   "shape": [
+    0.7617,
+    0.8254,
+    1.7678
+   ]
+  },
+  {
+   "id": "chair-office",
+   "name": "Office chair",
+   "category": "sofas",
+   "size": [
+    0.62,
+    0.62,
+    1.05
+   ],
+   "kind": "chair",
+   "fit": "stretch",
+   "pack": "furniture2019",
+   "file": "chair-office.glb",
+   "shape": [
+    0.7217,
+    0.8072,
+    1.1276
+   ]
+  },
+  {
+   "id": "stool",
+   "name": "Stool",
+   "category": "sofas",
+   "size": [
+    0.4,
+    0.4,
+    0.75
+   ],
+   "kind": "chair",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "stool.glb",
+   "shape": [
+    0.6753,
+    0.7101,
+    1.3723
+   ]
+  },
+  {
+   "id": "table-dining",
+   "name": "Dining table",
+   "category": "tables",
+   "size": [
+    1.6,
+    0.9,
+    0.75
+   ],
+   "kind": "table",
+   "fit": "stretch",
+   "pack": "furniture2019",
+   "file": "table-dining.glb",
+   "shape": [
+    1.4183,
+    2.7802,
+    0.8244
+   ]
+  },
+  {
+   "id": "table-oval",
+   "name": "Oval table",
+   "category": "tables",
+   "size": [
+    1.8,
+    0.95,
+    0.75
+   ],
+   "kind": "table",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "table-oval.glb",
+   "shape": [
+    3.7134,
+    1.941,
+    1.1212
+   ]
+  },
+  {
+   "id": "table-round",
+   "name": "Round table",
+   "category": "tables",
+   "size": [
+    1.0,
+    1.0,
+    0.75
+   ],
+   "kind": "table",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "table-round.glb",
+   "shape": [
+    1.941,
+    1.941,
+    1.1473
+   ]
+  },
+  {
+   "id": "table-side",
+   "name": "Side table",
+   "category": "tables",
+   "size": [
+    0.5,
+    0.5,
+    0.55
+   ],
+   "kind": "table",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "table-side.glb",
+   "shape": [
+    1.941,
+    1.941,
+    1.2078
+   ]
+  },
+  {
+   "id": "desk",
+   "name": "Desk",
+   "category": "tables",
+   "size": [
+    1.2,
+    0.6,
+    0.75
+   ],
+   "kind": "table",
+   "fit": "stretch",
+   "pack": "furniture2019",
+   "file": "desk.glb",
+   "shape": [
+    1.8223,
+    0.8466,
+    0.9225
+   ]
+  },
+  {
+   "id": "bedside",
+   "name": "Bedside table",
+   "category": "tables",
+   "size": [
+    0.45,
+    0.4,
+    0.55
+   ],
+   "kind": "storage",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "bedside.glb",
+   "shape": [
+    0.9522,
+    0.9522,
+    0.8249
+   ]
+  },
+  {
+   "id": "bedside-drawer",
+   "name": "Bedside drawers",
+   "category": "tables",
+   "size": [
+    0.45,
+    0.4,
+    0.6
+   ],
+   "kind": "storage",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "bedside-drawer.glb",
+   "shape": [
+    0.9522,
+    0.9522,
+    0.8271
+   ]
+  },
+  {
+   "id": "wardrobe",
+   "name": "Wardrobe",
+   "category": "storage",
+   "size": [
+    1.0,
+    0.6,
+    2.0
+   ],
+   "kind": "storage",
+   "fit": "stretch",
+   "pack": "furniture2019",
+   "file": "wardrobe.glb",
+   "shape": [
+    1.5525,
+    0.87,
+    2.9775
+   ]
+  },
+  {
+   "id": "cupboard-low",
+   "name": "Low cupboard",
+   "category": "storage",
+   "size": [
+    0.9,
+    0.45,
+    1.1
+   ],
+   "kind": "storage",
+   "fit": "stretch",
+   "pack": "furniture2019",
+   "file": "cupboard-low.glb",
+   "shape": [
+    1.5525,
+    0.9068,
+    2.2667
+   ]
+  },
+  {
+   "id": "drawers",
+   "name": "Chest of drawers",
+   "category": "storage",
+   "size": [
+    0.9,
+    0.48,
+    0.9
+   ],
+   "kind": "storage",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "drawers.glb",
+   "shape": [
+    2.7941,
+    1.1186,
+    2.0701
+   ]
+  },
+  {
+   "id": "sideboard",
+   "name": "Sideboard",
+   "category": "storage",
+   "size": [
+    1.6,
+    0.45,
+    0.8
+   ],
+   "kind": "storage",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "sideboard.glb",
+   "shape": [
+    2.7941,
+    1.1186,
+    1.3529
+   ]
+  },
+  {
+   "id": "tv-unit",
+   "name": "TV unit",
+   "category": "storage",
+   "size": [
+    1.6,
+    0.4,
+    0.5
+   ],
+   "kind": "storage",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "tv-unit.glb",
+   "shape": [
+    4.1531,
+    1.3365,
+    1.5772
+   ]
+  },
+  {
+   "id": "bookcase",
+   "name": "Bookcase",
+   "category": "storage",
+   "size": [
+    0.8,
+    0.3,
+    1.9
+   ],
+   "kind": "storage",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "bookcase.glb",
+   "shape": [
+    2.3183,
+    0.756,
+    4.4381
+   ]
+  },
+  {
+   "id": "shelves",
+   "name": "Open shelves",
+   "category": "storage",
+   "size": [
+    1.2,
+    0.35,
+    0.9
+   ],
+   "kind": "storage",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "shelves.glb",
+   "shape": [
+    3.3809,
+    0.756,
+    4.4381
+   ]
+  },
+  {
+   "id": "fridge",
+   "name": "Fridge freezer",
+   "category": "kitchen",
+   "size": [
+    0.6,
+    0.65,
+    1.8
+   ],
+   "kind": "fridge",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "fridge.glb",
+   "shape": [
+    1.2976,
+    1.3019,
+    3.3084
+   ]
+  },
+  {
+   "id": "cooker",
+   "name": "Cooker",
+   "category": "kitchen",
+   "size": [
+    0.6,
+    0.6,
+    0.9
+   ],
+   "kind": "stove",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "cooker.glb",
+   "shape": [
+    1.0108,
+    1.1204,
+    1.6172
+   ]
+  },
+  {
+   "id": "range",
+   "name": "Range cooker",
+   "category": "kitchen",
+   "size": [
+    0.9,
+    0.6,
+    0.9
+   ],
+   "kind": "stove",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "range.glb",
+   "shape": [
+    1.1712,
+    1.0704,
+    1.5926
+   ]
+  },
+  {
+   "id": "sink-unit",
+   "name": "Sink unit",
+   "category": "kitchen",
+   "size": [
+    0.6,
+    0.6,
+    0.9
+   ],
+   "kind": "sink",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "sink-unit.glb",
+   "shape": [
+    1.0108,
+    1.1204,
+    1.9244
+   ]
+  },
+  {
+   "id": "kitchen-unit",
+   "name": "Kitchen drawers",
+   "category": "kitchen",
+   "size": [
+    0.6,
+    0.6,
+    0.9
+   ],
+   "kind": "storage",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "kitchen-unit.glb",
+   "shape": [
+    1.0108,
+    1.1204,
+    1.6245
+   ]
+  },
+  {
+   "id": "washer",
+   "name": "Washing machine",
+   "category": "kitchen",
+   "size": [
+    0.6,
+    0.6,
+    0.85
+   ],
+   "kind": "washer",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "washer.glb",
+   "shape": [
+    1.2919,
+    1.3237,
+    1.4702
+   ]
+  },
+  {
+   "id": "bath",
+   "name": "Bath",
+   "category": "bathroom",
+   "size": [
+    1.7,
+    0.75,
+    0.55
+   ],
+   "kind": "bathtub",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "bath.glb",
+   "shape": [
+    3.8997,
+    1.6075,
+    1.2602
+   ],
+   "yaw": 90
+  },
+  {
+   "id": "toilet",
+   "name": "Toilet",
+   "category": "bathroom",
+   "size": [
+    0.38,
+    0.65,
+    0.8
+   ],
+   "kind": "toilet",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "toilet.glb",
+   "shape": [
+    1.1967,
+    1.6914,
+    1.9007
+   ]
+  },
+  {
+   "id": "basin",
+   "name": "Basin",
+   "category": "bathroom",
+   "size": [
+    0.55,
+    0.45,
+    0.85
+   ],
+   "kind": "sink",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "basin.glb",
+   "shape": [
+    1.3895,
+    0.8153,
+    1.4468
+   ]
+  },
+  {
+   "id": "lamp-floor",
+   "name": "Floor lamp",
+   "category": "lights",
+   "size": [
+    0,
+    0,
+    1.6
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "interior",
+   "file": "lamp-floor.glb",
+   "shape": [
+    0.2809,
+    0.2953,
+    1.6033
+   ]
+  },
+  {
+   "id": "lamp-arc",
+   "name": "Tall lamp",
+   "category": "lights",
+   "size": [
+    0,
+    0,
+    1.7
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "interior",
+   "file": "lamp-arc.glb",
+   "shape": [
+    0.4002,
+    0.4208,
+    0.8942
+   ]
+  },
+  {
+   "id": "lamp-desk",
+   "name": "Desk lamp",
+   "category": "lights",
+   "size": [
+    0,
+    0,
+    0.45
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "interior",
+   "file": "lamp-desk.glb",
+   "shape": [
+    0.2515,
+    0.4532,
+    0.5732
+   ]
+  },
+  {
+   "id": "chandelier",
+   "name": "Chandelier",
+   "category": "lights",
+   "size": [
+    0,
+    0,
+    0.7
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "interior",
+   "file": "chandelier.glb",
+   "shape": [
+    0.8131,
+    0.8131,
+    0.5188
+   ],
+   "hangs": true
+  },
+  {
+   "id": "plant-monstera",
+   "name": "Monstera",
+   "category": "decor",
+   "size": [
+    0,
+    0,
+    1.1
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "interior",
+   "file": "plant-monstera.glb",
+   "shape": [
+    1.1662,
+    1.2201,
+    0.8819
+   ]
+  },
+  {
+   "id": "plant-leafy",
+   "name": "Leafy plant",
+   "category": "decor",
+   "size": [
+    0,
+    0,
+    0.9
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "interior",
+   "file": "plant-leafy.glb",
+   "shape": [
+    0.769,
+    0.6943,
+    0.7174
+   ]
+  },
+  {
+   "id": "plant-palm",
+   "name": "Palm",
+   "category": "decor",
+   "size": [
+    0,
+    0,
+    1.0
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "interior",
+   "file": "plant-palm.glb",
+   "shape": [
+    0.5118,
+    0.5284,
+    0.4236
+   ]
+  },
+  {
+   "id": "plant-cactus",
+   "name": "Cactus",
+   "category": "decor",
+   "size": [
+    0,
+    0,
+    0.6
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "interior",
+   "file": "plant-cactus.glb",
+   "shape": [
+    0.2506,
+    0.2506,
+    0.3849
+   ]
+  },
+  {
+   "id": "plant-small",
+   "name": "Small plant",
+   "category": "decor",
+   "size": [
+    0,
+    0,
+    0.35
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "interior",
+   "file": "plant-small.glb",
+   "shape": [
+    0.3383,
+    0.3383,
+    0.9284
+   ]
+  },
+  {
+   "id": "rug",
+   "name": "Rug",
+   "category": "decor",
+   "size": [
+    1.6,
+    2.3,
+    0.02
+   ],
+   "kind": "rug",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "rug.glb",
+   "shape": [
+    2.1312,
+    3.0932,
+    0.0367
+   ]
+  },
+  {
+   "id": "rug-square",
+   "name": "Square rug",
+   "category": "decor",
+   "size": [
+    2.0,
+    2.0,
+    0.02
+   ],
+   "kind": "rug",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "rug-square.glb",
+   "shape": [
+    3.0932,
+    3.1814,
+    0.0367
+   ]
+  },
+  {
+   "id": "rug-round",
+   "name": "Round rug",
+   "category": "decor",
+   "size": [
+    1.6,
+    1.6,
+    0.02
+   ],
+   "kind": "rug",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "rug-round.glb",
+   "shape": [
+    2.4927,
+    2.5312,
+    0.0157
+   ]
+  },
+  {
+   "id": "fireplace",
+   "name": "Fireplace",
+   "category": "decor",
+   "size": [
+    1.2,
+    0.4,
+    1.1
+   ],
+   "kind": "fireplace",
+   "fit": "stretch",
+   "pack": "interior",
+   "file": "fireplace.glb",
+   "shape": [
+    3.2498,
+    1.1578,
+    2.5612
+   ]
+  },
+  {
+   "id": "christmas-tree",
+   "name": "Christmas tree",
+   "category": "holiday",
+   "size": [
+    0,
+    0,
+    1.8
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "holiday",
+   "file": "christmas-tree.glb",
+   "shape": [
+    1.1817,
+    1.2865,
+    1.9445
+   ]
+  },
+  {
+   "id": "snowman",
+   "name": "Snowman",
+   "category": "holiday",
+   "size": [
+    0,
+    0,
+    1.2
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "holiday",
+   "file": "snowman.glb",
+   "shape": [
+    2.0597,
+    5.2019,
+    3.7559
+   ]
+  },
+  {
+   "id": "trex",
+   "name": "T. rex",
+   "category": "dinosaurs",
+   "size": [
+    0,
+    0,
+    2.3
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "dinosaurs",
+   "file": "trex.glb",
+   "shape": [
+    7.9556,
+    30.8223,
+    14.398
+   ],
+   "act": "Roar",
+   "speeds": [
+    0.9,
+    3.0
+   ],
+   "anims": {
+    "stand": "Armature|TRex_Idle",
+    "walk": "Armature|TRex_Walk",
+    "run": "Armature|TRex_Run",
+    "act": "Armature|TRex_Attack",
+    "jump": "Armature|TRex_Jump"
+   }
+  },
+  {
+   "id": "raptor",
+   "name": "Velociraptor",
+   "category": "dinosaurs",
+   "size": [
+    0,
+    0,
+    1.1
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "dinosaurs",
+   "file": "raptor.glb",
+   "shape": [
+    2.636,
+    13.6067,
+    5.8892
+   ],
+   "act": "Roar",
+   "speeds": [
+    0.9,
+    3.0
+   ],
+   "anims": {
+    "stand": "Armature|Velociraptor_Idle",
+    "walk": "Armature|Velociraptor_Walk",
+    "run": "Armature|Velociraptor_Run",
+    "act": "Armature|Velociraptor_Attack",
+    "jump": "Armature|Velociraptor_Jump"
+   }
+  },
+  {
+   "id": "triceratops",
+   "name": "Triceratops",
+   "category": "dinosaurs",
+   "size": [
+    0,
+    0,
+    1.6
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "dinosaurs",
+   "file": "triceratops.glb",
+   "shape": [
+    5.8484,
+    20.9581,
+    9.7532
+   ],
+   "act": "Roar",
+   "speeds": [
+    0.9,
+    3.0
+   ],
+   "anims": {
+    "stand": "Armature|Triceratops_Idle",
+    "walk": "Armature|Triceratops_Walk",
+    "run": "Armature|Triceratops_Run",
+    "act": "Armature|Triceratops_Attack",
+    "jump": "Armature|Triceratops_Jump"
+   }
+  },
+  {
+   "id": "stegosaurus",
+   "name": "Stegosaurus",
+   "category": "dinosaurs",
+   "size": [
+    0,
+    0,
+    1.9
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "dinosaurs",
+   "file": "stegosaurus.glb",
+   "shape": [
+    4.7177,
+    20.6072,
+    13.1662
+   ],
+   "act": "Roar",
+   "speeds": [
+    0.9,
+    3.0
+   ],
+   "anims": {
+    "stand": "Armature|Stegosaurus_Idle",
+    "walk": "Armature|Stegosaurus_Walk",
+    "run": "Armature|Stegosaurus_Run",
+    "act": "Armature|Stegosaurus_Attack",
+    "jump": "Armature|Stegosaurus_Jump"
+   }
+  },
+  {
+   "id": "brachio",
+   "name": "Apatosaurus",
+   "category": "dinosaurs",
+   "size": [
+    0,
+    0,
+    2.4
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "dinosaurs",
+   "file": "brachio.glb",
+   "shape": [
+    5.6164,
+    41.6961,
+    18.9389
+   ],
+   "act": "Roar",
+   "speeds": [
+    0.9,
+    3.0
+   ],
+   "anims": {
+    "stand": "Armature|Apatosaurus_Idle",
+    "walk": "Armature|Apatosaurus_Walk",
+    "run": "Armature|Apatosaurus_Run",
+    "act": "Armature|Apatosaurus_Attack",
+    "jump": "Armature|Apatosaurus_Jump"
+   }
+  },
+  {
+   "id": "parasaur",
+   "name": "Parasaurolophus",
+   "category": "dinosaurs",
+   "size": [
+    0,
+    0,
+    2.2
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "dinosaurs",
+   "file": "parasaur.glb",
+   "shape": [
+    1.9586,
+    12.7885,
+    6.5397
+   ],
+   "act": "Roar",
+   "speeds": [
+    0.9,
+    3.0
+   ],
+   "anims": {
+    "stand": "Armature|Parasaurolophus_Idle",
+    "walk": "Armature|Parasaurolophus_Walk",
+    "run": "Armature|Parasaurolophus_Run",
+    "act": "Armature|Parasaurolophus_Attack",
+    "jump": "Armature|Parasaurolophus_Jump"
+   }
+  },
+  {
+   "id": "horse",
+   "name": "Horse",
+   "category": "animals",
+   "size": [
+    0,
+    0,
+    2.0
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "animals",
+   "file": "horse.glb",
+   "shape": [
+    1.9021,
+    5.7049,
+    5.7508
+   ],
+   "act": "Kick",
+   "speeds": [
+    1.0,
+    4.0
+   ],
+   "anims": {
+    "stand": "AnimalArmature|Idle",
+    "walk": "AnimalArmature|Walk",
+    "run": "AnimalArmature|Gallop",
+    "act": "AnimalArmature|Attack_Kick",
+    "jump": "AnimalArmature|Gallop_Jump"
+   }
+  },
+  {
+   "id": "cow",
+   "name": "Cow",
+   "category": "animals",
+   "size": [
+    0,
+    0,
+    1.6
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "animals",
+   "file": "cow.glb",
+   "shape": [
+    2.3112,
+    8.0286,
+    5.5381
+   ],
+   "act": "Eat",
+   "speeds": [
+    1.0,
+    4.0
+   ],
+   "anims": {
+    "stand": "AnimalArmature|Idle",
+    "walk": "AnimalArmature|Walk",
+    "run": "AnimalArmature|Gallop",
+    "act": "AnimalArmature|Eating",
+    "jump": "AnimalArmature|Gallop_Jump"
+   }
+  },
+  {
+   "id": "bull",
+   "name": "Bull",
+   "category": "animals",
+   "size": [
+    0,
+    0,
+    1.7
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "animals",
+   "file": "bull.glb",
+   "shape": [
+    2.5123,
+    8.0287,
+    5.5381
+   ],
+   "act": "Charge",
+   "speeds": [
+    1.0,
+    4.0
+   ],
+   "anims": {
+    "stand": "AnimalArmature|Idle",
+    "walk": "AnimalArmature|Walk",
+    "run": "AnimalArmature|Gallop",
+    "act": "AnimalArmature|Attack_Headbutt",
+    "jump": "AnimalArmature|Gallop_Jump"
+   }
+  },
+  {
+   "id": "alpaca",
+   "name": "Alpaca",
+   "category": "animals",
+   "size": [
+    0,
+    0,
+    1.8
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "animals",
+   "file": "alpaca.glb",
+   "shape": [
+    1.9021,
+    4.3941,
+    6.3846
+   ],
+   "act": "Eat",
+   "speeds": [
+    1.0,
+    4.0
+   ],
+   "anims": {
+    "stand": "AnimalArmature|Idle",
+    "walk": "AnimalArmature|Walk",
+    "run": "AnimalArmature|Gallop",
+    "act": "AnimalArmature|Eating",
+    "jump": "AnimalArmature|Gallop_Jump"
+   }
+  },
+  {
+   "id": "deer",
+   "name": "Deer",
+   "category": "animals",
+   "size": [
+    0,
+    0,
+    1.5
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "animals",
+   "file": "deer.glb",
+   "shape": [
+    1.9021,
+    4.4981,
+    5.2389
+   ],
+   "act": "Eat",
+   "speeds": [
+    1.0,
+    4.0
+   ],
+   "anims": {
+    "stand": "AnimalArmature|Idle",
+    "walk": "AnimalArmature|Walk",
+    "run": "AnimalArmature|Gallop",
+    "act": "AnimalArmature|Eating",
+    "jump": "AnimalArmature|Gallop_Jump"
+   }
+  },
+  {
+   "id": "stag",
+   "name": "Stag",
+   "category": "animals",
+   "size": [
+    0,
+    0,
+    2.0
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "animals",
+   "file": "stag.glb",
+   "shape": [
+    2.6715,
+    4.9462,
+    6.7384
+   ],
+   "act": "Eat",
+   "speeds": [
+    1.0,
+    4.0
+   ],
+   "anims": {
+    "stand": "AnimalArmature|Idle",
+    "walk": "AnimalArmature|Walk",
+    "run": "AnimalArmature|Gallop",
+    "act": "AnimalArmature|Eating",
+    "jump": "AnimalArmature|Gallop_Jump"
+   }
+  },
+  {
+   "id": "donkey",
+   "name": "Donkey",
+   "category": "animals",
+   "size": [
+    0,
+    0,
+    1.4
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "animals",
+   "file": "donkey.glb",
+   "shape": [
+    1.9021,
+    4.7086,
+    4.8547
+   ],
+   "act": "Eat",
+   "speeds": [
+    1.0,
+    4.0
+   ],
+   "anims": {
+    "stand": "AnimalArmature|Idle",
+    "walk": "AnimalArmature|Walk",
+    "run": "AnimalArmature|Gallop",
+    "act": "AnimalArmature|Eating",
+    "jump": "AnimalArmature|Gallop_Jump"
+   }
+  },
+  {
+   "id": "fox",
+   "name": "Fox",
+   "category": "animals",
+   "size": [
+    0,
+    0,
+    0.55
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "animals",
+   "file": "fox.glb",
+   "shape": [
+    1.9021,
+    5.586,
+    3.6229
+   ],
+   "act": "Eat",
+   "speeds": [
+    1.0,
+    4.0
+   ],
+   "anims": {
+    "stand": "AnimalArmature|Idle",
+    "walk": "AnimalArmature|Walk",
+    "run": "AnimalArmature|Gallop",
+    "act": "AnimalArmature|Eating",
+    "jump": "AnimalArmature|Gallop_Jump"
+   }
+  },
+  {
+   "id": "wolf",
+   "name": "Wolf",
+   "category": "animals",
+   "size": [
+    0,
+    0,
+    0.85
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "animals",
+   "file": "wolf.glb",
+   "shape": [
+    1.9021,
+    5.2602,
+    3.6185
+   ],
+   "act": "Snap",
+   "speeds": [
+    1.0,
+    4.0
+   ],
+   "anims": {
+    "stand": "AnimalArmature|Idle",
+    "walk": "AnimalArmature|Walk",
+    "run": "AnimalArmature|Gallop",
+    "act": "AnimalArmature|Attack",
+    "jump": "AnimalArmature|Gallop_Jump"
+   }
+  },
+  {
+   "id": "husky",
+   "name": "Husky",
+   "category": "animals",
+   "size": [
+    0,
+    0,
+    0.7
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "animals",
+   "file": "husky.glb",
+   "shape": [
+    1.9021,
+    3.9156,
+    4.1357
+   ],
+   "act": "Eat",
+   "speeds": [
+    1.0,
+    4.0
+   ],
+   "anims": {
+    "stand": "AnimalArmature|Idle",
+    "walk": "AnimalArmature|Walk",
+    "run": "AnimalArmature|Gallop",
+    "act": "AnimalArmature|Eating",
+    "jump": "AnimalArmature|Gallop_Jump"
+   }
+  },
+  {
+   "id": "shiba",
+   "name": "Shiba Inu",
+   "category": "animals",
+   "size": [
+    0,
+    0,
+    0.55
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "animals",
+   "file": "shiba.glb",
+   "shape": [
+    1.9021,
+    4.1852,
+    4.0434
+   ],
+   "act": "Eat",
+   "speeds": [
+    1.0,
+    4.0
+   ],
+   "anims": {
+    "stand": "AnimalArmature|Idle",
+    "walk": "AnimalArmature|Walk",
+    "run": "AnimalArmature|Gallop",
+    "act": "AnimalArmature|Eating",
+    "jump": "AnimalArmature|Gallop_Jump"
+   }
+  },
+  {
+   "id": "shark",
+   "name": "Shark",
+   "category": "sea",
+   "size": [
+    0,
+    1.6,
+    0
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "fish",
+   "file": "shark.glb",
+   "shape": [
+    3.8064,
+    5.5656,
+    3.6341
+   ],
+   "floats": 1.1,
+   "act": "Snap",
+   "speeds": [
+    0.5,
+    1.6
+   ],
+   "anims": {
+    "stand": "Fish_Armature|Swimming_Normal",
+    "walk": "Fish_Armature|Swimming_Normal",
+    "run": "Fish_Armature|Swimming_Fast",
+    "act": "Fish_Armature|Attack"
+   }
+  },
+  {
+   "id": "swordfish",
+   "name": "Swordfish",
+   "category": "sea",
+   "size": [
+    0,
+    1.3,
+    0
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "fish",
+   "file": "swordfish.glb",
+   "shape": [
+    3.5951,
+    6.6324,
+    3.7765
+   ],
+   "floats": 1.1,
+   "act": "Snap",
+   "speeds": [
+    0.5,
+    1.6
+   ],
+   "anims": {
+    "stand": "Fish_Armature|Swimming_Normal",
+    "walk": "Fish_Armature|Swimming_Normal",
+    "run": "Fish_Armature|Swimming_Fast",
+    "act": "Fish_Armature|Attack"
+   }
+  },
+  {
+   "id": "clownfish",
+   "name": "Clownfish",
+   "category": "sea",
+   "size": [
+    0,
+    0.35,
+    0
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "fish",
+   "file": "clownfish.glb",
+   "shape": [
+    4.4085,
+    5.1937,
+    2.9574
+   ],
+   "floats": 1.1,
+   "act": "Snap",
+   "speeds": [
+    0.5,
+    1.6
+   ],
+   "anims": {
+    "stand": "Fish_Armature|Swimming_Normal",
+    "walk": "Fish_Armature|Swimming_Normal",
+    "run": "Fish_Armature|Swimming_Fast",
+    "act": "Fish_Armature|Attack"
+   }
+  },
+  {
+   "id": "goldfish",
+   "name": "Goldfish",
+   "category": "sea",
+   "size": [
+    0,
+    0.3,
+    0
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "fish",
+   "file": "goldfish.glb",
+   "shape": [
+    3.2757,
+    5.67,
+    3.9318
+   ],
+   "floats": 1.1,
+   "act": "Snap",
+   "speeds": [
+    0.5,
+    1.6
+   ],
+   "anims": {
+    "stand": "Fish_Armature|Swimming_Normal",
+    "walk": "Fish_Armature|Swimming_Normal",
+    "run": "Fish_Armature|Swimming_Fast",
+    "act": "Fish_Armature|Attack"
+   }
+  },
+  {
+   "id": "koi",
+   "name": "Koi",
+   "category": "sea",
+   "size": [
+    0,
+    0.45,
+    0
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "fish",
+   "file": "koi.glb",
+   "shape": [
+    3.1825,
+    5.7423,
+    3.9349
+   ],
+   "floats": 1.1,
+   "act": "Snap",
+   "speeds": [
+    0.5,
+    1.6
+   ],
+   "anims": {
+    "stand": "Fish_Armature|Swimming_Normal",
+    "walk": "Fish_Armature|Swimming_Normal",
+    "run": "Fish_Armature|Swimming_Fast",
+    "act": "Fish_Armature|Attack"
+   }
+  },
+  {
+   "id": "blue-tang",
+   "name": "Blue tang",
+   "category": "sea",
+   "size": [
+    0,
+    0.35,
+    0
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "fish",
+   "file": "blue-tang.glb",
+   "shape": [
+    3.2413,
+    4.85,
+    2.9006
+   ],
+   "floats": 1.1,
+   "act": "Snap",
+   "speeds": [
+    0.5,
+    1.6
+   ],
+   "anims": {
+    "stand": "Fish_Armature|Swimming_Normal",
+    "walk": "Fish_Armature|Swimming_Normal",
+    "run": "Fish_Armature|Swimming_Fast",
+    "act": "Fish_Armature|Attack"
+   }
+  },
+  {
+   "id": "puffer",
+   "name": "Pufferfish",
+   "category": "sea",
+   "size": [
+    0,
+    0.35,
+    0
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "fish",
+   "file": "puffer.glb",
+   "shape": [
+    3.4644,
+    3.9725,
+    2.601
+   ],
+   "floats": 1.1,
+   "act": "Snap",
+   "speeds": [
+    0.5,
+    1.6
+   ],
+   "anims": {
+    "stand": "Fish_Armature|Swimming_Normal",
+    "walk": "Fish_Armature|Swimming_Normal",
+    "run": "Fish_Armature|Swimming_Fast",
+    "act": "Fish_Armature|Attack"
+   }
+  },
+  {
+   "id": "anglerfish",
+   "name": "Anglerfish",
+   "category": "sea",
+   "size": [
+    0,
+    0.45,
+    0
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "fish",
+   "file": "anglerfish.glb",
+   "shape": [
+    3.8012,
+    5.4505,
+    3.4209
+   ],
+   "floats": 1.1,
+   "act": "Snap",
+   "speeds": [
+    0.5,
+    1.6
+   ],
+   "anims": {
+    "stand": "Fish_Armature|Swimming_Normal",
+    "walk": "Fish_Armature|Swimming_Normal",
+    "run": "Fish_Armature|Swimming_Fast",
+    "act": "Fish_Armature|Attack"
+   }
+  },
+  {
+   "id": "robot-leela",
+   "name": "Dancing robot",
+   "category": "robots",
+   "size": [
+    0,
+    0,
+    2.1
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "mechs",
+   "file": "robot-leela.glb",
+   "shape": [
+    3.8191,
+    2.9271,
+    5.8887
+   ],
+   "act": "Dance",
+   "speeds": [
+    1.0,
+    2.6
+   ],
+   "anims": {
+    "stand": "Idle",
+    "walk": "Walk",
+    "run": "Run",
+    "act": "Dance",
+    "jump": "Jump",
+    "wave": "Hello"
+   }
+  },
+  {
+   "id": "robot-stan",
+   "name": "Big robot",
+   "category": "robots",
+   "size": [
+    0,
+    0,
+    2.4
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "mechs",
+   "file": "robot-stan.glb",
+   "shape": [
+    4.3533,
+    3.5079,
+    7.1254
+   ],
+   "act": "Dance",
+   "speeds": [
+    1.0,
+    2.6
+   ],
+   "anims": {
+    "stand": "Idle",
+    "walk": "Walk",
+    "run": "Run",
+    "act": "Dance",
+    "jump": "Jump",
+    "wave": "Hello"
+   }
+  }
+ ]
+}

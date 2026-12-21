@@ -5,7 +5,8 @@ import SwiftUI
 
 /// For App Store pictures and design checks in the Simulator. Launched with `-screenshots <screen>`, the app forgets
 /// its rooms and settings, fills itself with two example rooms and opens that screen. See tools/screenshots.sh.
-/// Screens: onboarding, empty, home, room3d, plan, numbers, paint, fit, tape, compare, overlay, settings, import;
+/// Screens: onboarding, empty, home, room3d, decorate, plan, numbers, paint, fit, sizes, comparebeds, library, shot,
+/// tape, compare, overlay, settings, import;
 /// and what people share:
 /// card (the picture), report and report2 (the PDF's two pages), video (a frame from the middle of the spinning video).
 /// Add `-screenshotUnits imperial` for feet and inches.
@@ -35,6 +36,8 @@ enum ScreenshotMode {
         d.set(value(after: "-screenshotUnits") == "imperial" ? UnitSystem.imperial.rawValue : UnitSystem.metric.rawValue, forKey: "units")
         d.set(true, forKey: "watermark")
         d.set(true, forKey: "squareCorners")
+        d.removeObject(forKey: "lead")
+        d.removeObject(forKey: "sizeRegion")
         d.set(0, forKey: "goodMoments")
         d.set(Date().timeIntervalSince1970, forKey: "lastReviewAsk")      // never ask for a rating in a screenshot
     }
@@ -43,9 +46,28 @@ enum ScreenshotMode {
     static func fill(_ store: RoomStore) {
         guard let screen = screen else { return }
         store.deleteEverything()
+        Products.shared.deleteEverything()
         guard screen != "empty" && screen != "onboarding" else { return }
         var bedroom = bedroomExample
         bedroom.created = Date().addingTimeInterval(-3 * 86400)
+        if screen == "comparebeds" {
+            // the bed taken out and a King tried in its place, with every UK size to compare
+            bedroom.items.removeAll { $0.kind == .bed }
+            if let c = Sizes.category("beds"), let king = c.options.first(where: { $0.label == "King (UK)" }) {
+                var it = Sizes.item(king, in: c)
+                let spot = HowItFits.bestSpot(for: it, in: bedroom)
+                it.centre = spot.centre; it.angle = spot.angle
+                bedroom.items.append(it)
+                compareLabels = c.options(for: .uk).map(\.label)
+            }
+            store.save(bedroom)
+            featuredRoom = bedroom.id
+            var flat = Room.sample
+            flat.id = UUID()
+            flat.created = Date().addingTimeInterval(-3600)
+            store.save(flat)
+            return
+        }
         store.save(bedroom)
         var flat = Room.sample
         flat.id = UUID()
@@ -55,9 +77,23 @@ enum ScreenshotMode {
             traced.created = Date().addingTimeInterval(-7200)
             store.save(traced)
         }
+        if screen == "decorate" {
+            for (id, dx, dy) in [("christmas-tree", 1.6, -1.2), ("shiba", -0.4, 0.6), ("plant-monstera", -2.0, -1.4), ("lamp-floor", 1.9, 1.2)] {
+                guard let lib = Library.item(id) else { continue }
+                var it = Item.from(lib)
+                it.centre = flat.centre + Pt(x: dx, y: dy)
+                it.angle = 0.4
+                flat.items.append(it)
+            }
+        }
         store.save(flat)
         featuredRoom = flat.id
     }
+
+    /// Sizes to compare on the plan, for "comparebeds".
+    static var compareLabels: [String]?
+    /// A standard-size category to open in "Will it fit?", for "sizes".
+    static var openSizes: String?
 
     enum Destination {
         case none, room(UUID, RoomDetailView.Tab), paint(UUID), fit(UUID), sheet(UUID, String), settings, importing(Room)
@@ -69,7 +105,12 @@ enum ScreenshotMode {
         opened = true
         guard let id = featuredRoom else { return .none }
         switch screen {
-        case "room3d": return .room(id, .model)
+        case "room3d", "decorate", "comparebeds3d": return .room(id, .model)
+        case "comparebeds": return .room(id, .plan)
+        case "sizes":
+            openSizes = "beds"
+            return .fit(id)
+        case "library": return .sheet(id, "library")
         case "plan": return .room(id, .plan)
         case "numbers": return .room(id, .numbers)
         case "paint": return .paint(id)

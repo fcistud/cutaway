@@ -6,7 +6,10 @@ import RoomPlan
 struct OnboardingView: View {
     var onMeasure: () -> Void
     var onExample: () -> Void
+    var onFilm: () -> Void = {}
+    var onExampleShot: () -> Void = {}
     @AppStorage("units") var unitsRaw = UnitSystem.localDefault.rawValue
+    @AppStorage("lead") var leadRaw = ""
     let example = Room.sample
     let hasLiDAR = RoomCaptureSession.isSupported
 
@@ -20,6 +23,57 @@ struct OnboardingView: View {
                 .background(Theme.tape.ignoresSafeArea(edges: .top))
                 .overlay(alignment: .bottom) { Rectangle().fill(Theme.ink).frame(height: 2) }
 
+            if Lead.current(leadRaw) == .video {
+                HeroVideoView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .overlay(alignment: .bottomLeading) {
+                        Text("Added in Cutaway").font(.caption.weight(.semibold))
+                            .padding(.horizontal, 8).padding(.vertical, 4)
+                            .background(Theme.tape).foregroundStyle(Theme.ink)
+                            .padding(16)
+                    }
+                Rectangle().fill(Theme.pen).frame(height: 1.5)
+                videoWords
+            } else {
+                roomFirst
+            }
+        }
+        .background(Theme.stage)
+    }
+
+    /// The video version: film a room and put anything in it.
+    private var videoWords: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Film a room. Put anything in it.")
+                .font(Theme.numbers(40, relativeTo: .largeTitle))
+                .foregroundStyle(Theme.pen)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            Text("A dinosaur, a sofa you're thinking of buying, a shark: it stands on your floor, hides behind your furniture and moves with your camera. Then check what fits, at every standard size. Free: no account, no ads.")
+                .font(.body)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 10)
+            Button("Film my first video", action: onFilm)
+                .buttonStyle(TapeButtonStyle())
+                .padding(.top, 22)
+                .accessibilityIdentifier("onboarding.film")
+            Button("Try it on the example clip first", action: onExampleShot)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.pen)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .padding(.top, 4)
+                .accessibilityIdentifier("onboarding.exampleShot")
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 24)
+        .padding(.bottom, 8)
+        .background(Theme.paper)
+    }
+
+    /// The room version: the example flat turning, and measuring.
+    @ViewBuilder
+    private var roomFirst: some View {
             Room3DView(room: example, interactive: false, autoSpin: true)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .bottomLeading) {
@@ -40,14 +94,14 @@ struct OnboardingView: View {
             Rectangle().fill(Theme.pen).frame(height: 1.5)
 
             VStack(alignment: .leading, spacing: 0) {
-                Text("Measure a room by walking around it.")
+                Text("See what fits before you buy it.")
                     .font(Theme.numbers(40, relativeTo: .largeTitle))
                     .foregroundStyle(Theme.pen)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 Text(hasLiDAR
-                     ? "Cutaway draws the floor plan and a 3D model as you go, with every wall, door and window measured. It's free: no account, no ads, nothing to unlock."
-                     : "Tap the corners of a room and Cutaway draws the floor plan and a 3D model, with every wall measured. It's free: no account, no ads, nothing to unlock.")
+                     ? "Walk around a room and Cutaway measures it. Then try every standard size of bed, sofa, wardrobe or TV in it, and see how much room each leaves. Free: no account, no ads."
+                     : "Tap the corners of a room and Cutaway measures it. Then try every standard size of bed, sofa, wardrobe or TV in it, and see how much room each leaves. Free: no account, no ads.")
                     .font(.body)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -67,8 +121,6 @@ struct OnboardingView: View {
             .padding(.top, 24)
             .padding(.bottom, 8)
             .background(Theme.paper)
-        }
-        .background(Theme.stage)
     }
 
     private func cell(_ name: String, _ value: String?) -> some View {

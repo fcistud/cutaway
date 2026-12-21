@@ -39,6 +39,12 @@ struct RootView: View {
                 onboarded = true
                 let example = store.rooms.first { $0.source == .sample } ?? store.addSample()
                 path.append(example.id)
+            }, onFilm: {
+                onboarded = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { Router.shared.filmRequested = true }
+            }, onExampleShot: {
+                onboarded = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { Router.shared.exampleShotRequested = true }
             })
         }
         .sheet(item: $store.pendingImport) { room in
@@ -73,7 +79,7 @@ struct RootView: View {
             ScreenshotMode.openFit = true
             path.append(id)
         case .sheet(let id, let sheet):
-            ScreenshotMode.roomTab = .numbers
+            ScreenshotMode.roomTab = sheet == "library" ? .model : .numbers
             ScreenshotMode.openSheet = sheet
             path.append(id)
         case .settings:

@@ -12,7 +12,7 @@ enum Exporters {
         var title: String {
             switch self {
             case .report: return "Room report (.pdf)"
-            case .blender: return "Blender (.py)"
+            case .blender: return "Blender (.zip)"
             case .usdz: return "3D for iPhone and Mac (.usdz)"
             case .obj: return "3D for other apps (.obj)"
             case .pdf: return "Floor plan (.pdf)"
@@ -74,7 +74,7 @@ enum Exporters {
     static func export(_ format: Format, room: Room, units: UnitSystem) throws -> [URL] {
         switch format {
         case .report: return [try Report.pdf(room, units: units)]
-        case .blender: return [try blenderRoomScript(room, units: units)]
+        case .blender: return [try blenderRoomKit(room, units: units)]
         case .usdz: return [try usdz(room)]
         case .obj: return try obj(room)
         case .pdf: return [try pdf(room, units: units)]
@@ -112,6 +112,61 @@ enum Exporters {
         let url = file(room.name, "py")
         try script.write(to: url, atomically: true, encoding: .utf8)
         return url
+    }
+
+    /// What the kit-based script needs: the room, which library model each piece of furniture is drawn with, and how
+    /// each of those models is sized.
+    struct BlenderKitPayload: Encodable {
+        struct Model: Encodable { var fit: String; var size: [Double]; var yaw: Double }
+        var app = "Cutaway"
+        var version = 2
+        var units: String
+        var room: Room
+        var models: [String: String]
+        var library: [String: Model]
+    }
+
+    /// A folder (zipped) that rebuilds the room in Blender with blender-anything's own kit.py: the script, kit.py and
+    /// its licence, and the library models the room uses.
+    static func blenderRoomKit(_ room: Room, units: UnitSystem) throws -> URL {
+        let fm = FileManager.default
+        let folder = fm.temporaryDirectory.appendingPathComponent("\(safeName(room.name)) for Blender", isDirectory: true)
+        try? fm.removeItem(at: folder)
+        try fm.createDirectory(at: folder.appendingPathComponent("models", isDirectory: true), withIntermediateDirectories: true)
+        var models: [String: String] = [:], library: [String: BlenderKitPayload.Model] = [:]
+        for it in room.items where !(it.kind == .tv && it.model == nil) {
+            guard let lib = it.libraryModel, let src = lib.url else { continue }
+            models[it.id.uuidString] = lib.id
+            library[lib.id] = .init(fit: lib.fit.rawValue, size: lib.size, yaw: lib.yaw ?? 0)
+            let dest = folder.appendingPathComponent("models/\(lib.id).glb")
+            if !fm.fileExists(atPath: dest.path) { try fm.copyItem(at: src, to: dest) }
+        }
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.sortedKeys]
+        let json = try enc.encode(BlenderKitPayload(units: units.rawValue, room: Accuracy.filledIn(room), models: models, library: library))
+        let script = try template("blender_room_kit").replacingOccurrences(of: "__CUTAWAY_ROOM_JSON__", with: pythonSafe(json))
+        try script.write(to: folder.appendingPathComponent("Rebuild \(safeName(room.name)).py"), atomically: true, encoding: .utf8)
+        for (res, ext, name) in [("kit", "py", "kit.py"), ("blender-anything-LICENSE", "txt", "blender-anything LICENSE.txt")] {
+            if let u = Bundle.main.url(forResource: res, withExtension: ext) { try fm.copyItem(at: u, to: folder.appendingPathComponent(name)) }
+        }
+        let readme = """
+        \(room.name), measured with Cutaway.
+
+        Open "Rebuild \(safeName(room.name)).py" in Blender (4.2 or newer: Scripting tab, Open, Run Script), or run
+        blender -P "Rebuild \(safeName(room.name)).py". It builds the room at real size with blender-anything's kit
+        (kit.py, MIT, github.com/TiElixir/blender-anything), saves a .blend here, and writes evidence.md: what was
+        measured, what was estimated and what was guessed, with errors in centimetres.
+
+        The furniture models are from Cutaway's free library: CC0 (public domain), by Quaternius.
+        """
+        try readme.write(to: folder.appendingPathComponent("README.txt"), atomically: true, encoding: .utf8)
+        return try zip(folder: folder, name: "\(room.name) for Blender")
+    }
+
+    static func safeName(_ s: String) -> String {
+        let cleaned = s.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) || $0 == " " || $0 == "-" || $0 == "_" ? Character($0) : " " }
+        let t = String(cleaned).trimmingCharacters(in: .whitespaces)
+        return t.isEmpty ? "Room" : t
     }
 
     static func blenderShotScript(json: Data) throws -> String {

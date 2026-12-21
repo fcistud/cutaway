@@ -26,10 +26,20 @@ shoot() {   # shoot <file name> <screen> [more launch arguments]
 
 WAIT=12 shoot warmup home          # the first launch is slow
 rm -f "$OUT/warmup.png"
-for s in onboarding home room3d plan numbers paint fit tape compare overlay settings import empty card report report2; do shoot "$s" "$s"; done
+# the video version (this build's default) and the room version (-lead room) open differently
+WAIT=8 shoot onboarding onboarding
+WAIT=8 shoot home home
+WAIT=8 shoot onboarding-room onboarding -lead room
+shoot home-room home -lead room
+WAIT=14 shoot shot shot                 # the example clip with a T. rex, in the editor
+for s in room3d decorate plan comparebeds sizes numbers paint fit library tape compare overlay settings import empty card report report2; do
+  shoot "$s" "$s"
+done
 WAIT=25 shoot video video               # the video is made first, which takes a while in the Simulator
 shoot imperial-plan plan -screenshotUnits imperial
+shoot imperial-sizes sizes -screenshotUnits imperial
 
 xcrun simctl ui "$SIM" appearance dark
-for s in onboarding home room3d plan numbers fit; do shoot "dark-$s" "$s"; done
+for s in onboarding home room3d comparebeds numbers fit; do shoot "dark-$s" "$s"; done
+WAIT=14 shoot dark-shot shot
 xcrun simctl ui "$SIM" appearance light

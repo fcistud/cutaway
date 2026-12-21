@@ -55,6 +55,8 @@ final class ShotRecorder: NSObject, ObservableObject, ARSessionDelegate {
         let config = ARWorldTrackingConfiguration()
         config.planeDetection = [.horizontal]
         config.isLightEstimationEnabled = true
+        // on iPhones with LiDAR, the room's surfaces too, so added things can hide behind real furniture
+        if ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh) { config.sceneReconstruction = .mesh }
         arSession.run(config, options: [.resetTracking, .removeExistingAnchors])
     }
 
@@ -194,6 +196,8 @@ final class ShotRecorder: NSObject, ObservableObject, ARSessionDelegate {
             "frames": frames, "floor": floor, "created": Date().timeIntervalSince1970,
         ]
         let count = frames.count, fps = self.fps, name = self.name
+        let meshes = arSession.currentFrame?.anchors.compactMap { $0 as? ARMeshAnchor } ?? []
+        if !meshes.isEmpty { ShotRecorder.writeMesh(meshes, to: folder.appendingPathComponent("mesh.bin")) }
         self.writer = nil; self.input = nil; self.adaptor = nil; startTime = nil; stopAsked = false; frames = []
         writer.finishWriting {
             var result: Shot? = nil
@@ -217,6 +221,38 @@ final class ShotRecorder: NSObject, ObservableObject, ARSessionDelegate {
                 self.failed = shotProblem
             }
         }
+    }
+}
+
+extension ShotRecorder {
+    /// The LiDAR mesh in world space, as ShotData.mesh reads it: vertex count, x y z floats, triangle count, uint32 corners.
+    static func writeMesh(_ anchors: [ARMeshAnchor], to url: URL) {
+        var verts: [Float] = [], tris: [UInt32] = []
+        for a in anchors {
+            let g = a.geometry
+            let base = UInt32(verts.count / 3)
+            let vb = g.vertices.buffer.contents()
+            for i in 0..<g.vertices.count {
+                let p = vb.advanced(by: g.vertices.offset + g.vertices.stride * i).assumingMemoryBound(to: (Float, Float, Float).self).pointee
+                let w = a.transform * SIMD4<Float>(p.0, p.1, p.2, 1)
+                verts += [w.x, w.y, w.z]
+            }
+            let fb = g.faces.buffer.contents()
+            let n = g.faces.count * g.faces.indexCountPerPrimitive
+            for i in 0..<n {
+                let index: UInt32 = g.faces.bytesPerIndex == 2
+                    ? UInt32(fb.advanced(by: i * 2).assumingMemoryBound(to: UInt16.self).pointee)
+                    : fb.advanced(by: i * 4).assumingMemoryBound(to: UInt32.self).pointee
+                tris.append(base + index)
+            }
+        }
+        var data = Data()
+        var nv = UInt32(verts.count / 3), nt = UInt32(tris.count / 3)
+        withUnsafeBytes(of: &nv) { data.append(contentsOf: $0) }
+        verts.withUnsafeBytes { data.append(contentsOf: $0) }
+        withUnsafeBytes(of: &nt) { data.append(contentsOf: $0) }
+        tris.withUnsafeBytes { data.append(contentsOf: $0) }
+        try? data.write(to: url, options: .atomic)
     }
 }
 

@@ -17,17 +17,30 @@ struct HomeView: View {
     @State var renaming: Room?
     @State var newName = ""
     @State var deleting: Room?
+    @State var example: ShotEditorModel?
+    @AppStorage("lead") var leadRaw = ""
     @ObservedObject var router = Router.shared
     let hasLiDAR = RoomCaptureSession.isSupported
     private var units: UnitSystem { UnitSystem(rawValue: unitsRaw) ?? .metric }
+    private var lead: Lead { Lead.current(leadRaw) }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
+                if lead == .video {
+                    videoHero
+                    if !store.shots.isEmpty {
+                        label("Your videos")
+                        ruledList(store.shots.map { shot in
+                            RuledRow(title: shot.name, detail: "\(Int(shot.duration.rounded())) seconds, \(Fmt.date(shot.created))") { path.append(shot) }
+                        })
+                    }
+                    if !store.rooms.isEmpty { label("Your rooms") }
+                }
                 if store.rooms.isEmpty {
-                    firstRoom
+                    if lead == .room { firstRoom }
                 } else {
-                    label("Your rooms")
+                    if lead == .room { label("Your rooms") }
                     LazyVStack(spacing: 16) {
                         ForEach(store.rooms) { room in
                             NavigationLink(value: room.id) { RoomSheet(room: room, units: units) }
@@ -41,17 +54,21 @@ struct HomeView: View {
                     }
                 }
 
-                if !store.shots.isEmpty {
-                    label("Camera shots for Blender")
+                if lead == .room && !store.shots.isEmpty {
+                    label("Your videos")
                     ruledList(store.shots.map { shot in
                         RuledRow(title: shot.name, detail: "\(Int(shot.duration.rounded())) seconds, \(Fmt.date(shot.created))") { path.append(shot) }
                     })
                 }
 
                 label("Also in Cutaway")
-                ruledList([
+                ruledList(lead == .video ? [
+                    RuledRow(title: "Will it fit?", detail: "Measure a room, then try every size of bed, sofa or TV in it") { scanning = hasLiDAR ? .lidar : .trace },
+                    RuledRow(title: "Look around the example flat", detail: "Try sizes and furniture without measuring anything", action: openExample),
+                ] : [
+                    RuledRow(title: "Put things in a video", detail: "Film a room, add a dinosaur or a sofa, share the clip") { filming = true },
+                    RuledRow(title: "Try it on our example clip", detail: "A T. rex in a room, without filming anything", action: openExampleShot),
                     RuledRow(title: "Look around the example flat", detail: "Try every feature without measuring anything", action: openExample),
-                    RuledRow(title: "Track a camera move", detail: "Film a shot, then add 3D things to it in Blender") { filming = true },
                 ])
             }
             .padding(.horizontal, 16)
@@ -59,7 +76,7 @@ struct HomeView: View {
         }
         .background(Theme.desk)
         .safeAreaInset(edge: .top, spacing: 0) { TapeHeader { settings = true } }
-        .safeAreaInset(edge: .bottom, spacing: 0) { measureBar }
+        .safeAreaInset(edge: .bottom, spacing: 0) { lead == .video ? AnyView(filmBar) : AnyView(measureBar) }
         .toolbar(.hidden, for: .navigationBar)
         .navigationTitle("Rooms")
         .fullScreenCover(item: $scanning) { mode in
@@ -71,6 +88,9 @@ struct HomeView: View {
         }
         .fullScreenCover(isPresented: $filming) {
             ShotRecordView { filming = false }.environmentObject(store)
+        }
+        .fullScreenCover(item: $example) { m in
+            ShotEditorView(model: m, title: "Example clip") { example = nil; store.reloadShots() }
         }
         .sheet(isPresented: $settings) {
             NavigationStack { SettingsView() }.environmentObject(store).tint(Theme.accent)
@@ -98,12 +118,65 @@ struct HomeView: View {
             store.reloadShots()
             startRequestedScan()
             openRequestedSettings()
+            if ScreenshotMode.screen == "shot" && example == nil {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { openExampleShot() }
+            }
         }
         .onChange(of: router.scanRequested) { _, _ in startRequestedScan() }
+        .onChange(of: router.filmRequested) { _, asked in if asked { router.filmRequested = false; filming = true } }
+        .onChange(of: router.exampleShotRequested) { _, asked in if asked { router.exampleShotRequested = false; openExampleShot() } }
         .onChange(of: router.settingsRequested) { _, _ in openRequestedSettings() }
     }
 
     // MARK: parts
+
+    /// The video version's opening: the example clip with a T. rex walking through it, drawn live.
+    private var videoHero: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HeroVideoView()
+                .frame(height: 330)
+                .overlay(alignment: .bottomLeading) {
+                    Text("Added in Cutaway").font(.caption.weight(.semibold))
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .background(Theme.tape).foregroundStyle(Theme.ink)
+                        .padding(10)
+                }
+                .sheetBorder()
+                .padding(.top, 18)
+            Text("Put anything in your room")
+                .font(Theme.numbers(32, relativeTo: .title))
+                .foregroundStyle(Theme.pen)
+                .padding(.top, 16)
+            Text("Film a room, then add a dinosaur, a sofa you're eyeing or a shark. It stands on your floor, hides behind your furniture and moves with your camera.")
+                .font(.body).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 4)
+            Button(action: openExampleShot) {
+                Label("Try it on this clip", systemImage: "play.rectangle")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.pen)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .overlay(Rectangle().strokeBorder(Theme.pen, lineWidth: 1.5))
+            }
+            .padding(.top, 12)
+            .accessibilityIdentifier("home.example")
+        }
+    }
+
+    private var filmBar: some View {
+        VStack(spacing: 4) {
+            Button { filming = true } label: { Text("Film a room") }
+                .buttonStyle(TapeButtonStyle())
+                .accessibilityIdentifier("home.film")
+            Button("Measure a room instead") { scanning = hasLiDAR ? .lidar : .trace }
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Theme.pen)
+                .frame(minHeight: 30)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 10)
+        .background(Theme.desk.opacity(0.97))
+        .overlay(alignment: .top) { Rectangle().fill(Theme.rule).frame(height: 1) }
+    }
 
     /// No rooms yet: an unmeasured room, waiting for its numbers.
     private var firstRoom: some View {
@@ -181,6 +254,12 @@ struct HomeView: View {
     private func openExample() {
         let example = store.rooms.first { $0.source == .sample } ?? store.addSample()
         path.append(example.id)
+    }
+
+    /// blender-anything's example clip, copied into your videos, open in the editor.
+    private func openExampleShot() {
+        guard let folder = ExampleShot.prepare(store) else { return }
+        example = ShotEditorModel(folder: folder)
     }
 
     private func openRequestedSettings() {

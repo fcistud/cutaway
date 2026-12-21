@@ -31,6 +31,10 @@ struct RoomDetailView: View {
     @State var tapeChecking = false
     @State var comparing = false
     @State var overlaying = false
+    @State var adding = false
+    @State var editingItem: Item?
+    /// Standard sizes being compared for the selected item (their labels).
+    @State var compare: [String] = []
     /// Earlier versions of this room, newest last, for Undo.
     @State var history: [Room] = []
 
@@ -53,12 +57,28 @@ struct RoomDetailView: View {
             ZStack {
                 switch tab {
                 case .model:
-                    Room3DView(room: room)
+                    Room3DView(room: room, selected: $selected, onChange: { commit($0, from: room) })
                         .overlay(alignment: .bottom) {
-                            Text("Drag to turn it. Pinch to zoom.").font(.footnote).foregroundStyle(.secondary).padding(10)
+                            if let id = selected, let it = room.items.first(where: { $0.id == id }) {
+                                ItemPanel(room: room, item: it, units: units, compare: $compare, onChange: { commit($0, from: room) },
+                                          onEdit: { editingItem = it }, onClose: { selected = nil; compare = [] })
+                                    .padding(10)
+                            } else {
+                                Text("Drag to turn it. Tap something to select it.").font(.footnote).foregroundStyle(.secondary).padding(10)
+                            }
+                        }
+                        .overlay(alignment: .topTrailing) {
+                            Button { adding = true } label: {
+                                Label("Add", systemImage: "plus")
+                                    .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.pen)
+                                    .padding(.horizontal, 12).padding(.vertical, 8)
+                                    .background(Theme.paper).sheetBorder()
+                            }
+                            .padding(10)
+                            .accessibilityIdentifier("room.add")
                         }
                 case .plan:
-                    FloorPlanView(room: room, units: units, selected: $selected) { commit($0, from: room) }
+                    FloorPlanView(room: room, units: units, selected: $selected, compare: $compare) { commit($0, from: room) }
                 case .numbers:
                     MeasurementsView(room: room, units: units, onTapeCheck: { tapeChecking = true }, onCompare: compareAction)
                 }
@@ -83,6 +103,7 @@ struct RoomDetailView: View {
                 ScreenshotMode.roomTab = nil
                 tab = t
                 if t == .plan { selected = room.plannedItems.first?.id }
+                if let c = ScreenshotMode.compareLabels { compare = c; ScreenshotMode.compareLabels = nil }
             }
             if ScreenshotMode.openFit {
                 ScreenshotMode.openFit = false
@@ -96,6 +117,7 @@ struct RoomDetailView: View {
                     case "tape": tapeChecking = true
                     case "compare": comparing = true
                     case "overlay": overlaying = true
+                    case "library": adding = true
                     default: break
                     }
                 }
@@ -130,6 +152,23 @@ struct RoomDetailView: View {
         }
         .sheet(isPresented: $fitting) {
             fitSheet(room)
+        }
+        .sheet(isPresented: $adding) {
+            LibrarySheet { lib in place(Item.from(lib), in: room, compare: []) }
+                .tint(Theme.accent)
+        }
+        .sheet(item: $editingItem) { it in
+            ItemEditor(item: it, units: units,
+                       onSave: { edited in
+                           var r = room
+                           if let i = r.items.firstIndex(where: { $0.id == edited.id }) { r.items[i] = edited; commit(r, from: room) }
+                       },
+                       onDelete: {
+                           var r = room
+                           r.items.removeAll { $0.id == it.id }
+                           selected = nil
+                           commit(r, from: room)
+                       })
         }
         .sheet(isPresented: $editingRoom) {
             RoomEditor(room: room, units: units) { commit($0, from: room) }
@@ -174,18 +213,25 @@ struct RoomDetailView: View {
 
     /// Pick something to try; it lands where it fits best, selected, on the plan.
     private func fitSheet(_ room: Room) -> some View {
-        FitSheet(units: units, others: store.rooms.filter { $0.id != roomID }) { item in
-            var r = room
-            var it = item
-            let spot = FitCheck.bestSpot(for: it, in: r)
-            it.centre = spot.centre
-            it.angle = spot.angle
-            r.items.append(it)
-            commit(r, from: room)
-            selected = it.id
+        FitSheet(units: units, others: store.rooms.filter { $0.id != roomID }) { item, cmp in
+            place(item, in: room, compare: cmp)
             tab = .plan
         }
         .tint(Theme.accent)
+    }
+
+    /// Puts something new where it fits best (back to a wall, if it's that kind of thing) and selects it.
+    private func place(_ item: Item, in room: Room, compare cmp: [String]) {
+        var r = room
+        var it = item
+        if it.bottom == 0, let lib = it.libraryModel, lib.hangs == true { it.bottom = max(0, room.height - it.height) }
+        let spot = HowItFits.bestSpot(for: it, in: r)
+        it.centre = spot.centre
+        it.angle = spot.angle
+        r.items.append(it)
+        commit(r, from: room)
+        selected = it.id
+        compare = cmp
     }
 
     private func actionBar(_ room: Room) -> some View {

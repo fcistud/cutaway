@@ -36,7 +36,7 @@ enum RoomScene {
         "sink": rgb(214, 220, 224), "washer": rgb(226, 230, 232), "toilet": rgb(240, 240, 238), "bathtub": rgb(240, 240, 238),
         "oven": rgb(90, 92, 96), "dishwasher": rgb(200, 204, 208), "table": rgb(176, 132, 92), "sofa": rgb(120, 140, 160),
         "chair": rgb(170, 120, 90), "fireplace": rgb(150, 110, 100), "tv": rgb(44, 44, 48), "stairs": rgb(180, 160, 130),
-        "box": rgb(180, 180, 186), "planned": Theme.uiTape,
+        "box": rgb(180, 180, 186), "rug": rgb(176, 120, 96), "planned": Theme.uiTape,
     ]
 
     static func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> UIColor { UIColor(red: r / 255, green: g / 255, blue: b / 255, alpha: 1) }
@@ -129,19 +129,16 @@ enum RoomScene {
             fades.append(WallFade(node: node, centre: SIMD3<Float>(Float(mid.x), H / 2, Float(mid.y)), normal: SIMD3<Float>(Float(n.x), 0, Float(n.y))))
         }
 
-        // furniture and planned items
+        // furniture and planned items, drawn with the library's models where there's one that suits them
         for it in room.items {
-            let r = CGFloat(max(0.004, min(0.03, min(it.width, it.depth, it.height) / 5)))
-            let box = SCNBox(width: CGFloat(it.width), height: CGFloat(it.height), length: CGFloat(it.depth), chamferRadius: r)
-            box.chamferSegmentCount = 2
-            let m = material(it.planned ? "planned" : it.kind.rawValue)
-            if it.id == selected { m.emission.contents = UIColor(white: 0.18, alpha: 1) }
-            box.materials = [m]
-            let node = SCNNode(geometry: box)
-            node.simdPosition = SIMD3<Float>(Float(it.x), Float(it.bottom + it.height / 2), Float(it.y))
+            let node = itemNode(it, in: room)
+            node.simdPosition = SIMD3<Float>(Float(it.x), Float(it.bottom), Float(it.y))
             node.eulerAngles.y = Float(-it.angle)
             node.name = it.id.uuidString
             root.addChildNode(node)
+            if it.planned || it.id == selected {
+                root.addChildNode(footprint(it, selected: it.id == selected))
+            }
         }
 
         // light: soft fill plus a sun for shadows
@@ -183,6 +180,70 @@ enum RoomScene {
         let built = Built(scene: scene, camera: camNode, target: target, radius: radius, corners: corners, walls: fades)
         place(built, aspect: 0.75, azimuth: -135)
         return built
+    }
+
+    /// One piece of furniture: its model if the library has one that suits it, a TV drawn to size, or a box.
+    /// The model is turned so its long side and its back match the item's (scanned furniture backs onto a wall).
+    static func itemNode(_ it: Item, in room: Room, sceneTime: Bool = false) -> SCNNode {
+        let holder = SCNNode()
+        if it.kind == .tv && it.model == nil {
+            holder.addChildNode(ShapeModels.tv(width: it.width, depth: it.depth, height: it.height))
+            return holder
+        }
+        if let product = Products.product(for: it), let node = ProductModels.node(product, width: it.width, depth: it.depth, height: it.height) {
+            holder.addChildNode(node)
+            return holder
+        }
+        if let lib = it.libraryModel {
+            var w = it.width, d = it.depth
+            var turn: Float = 0
+            // a model whose long side runs the other way to the item's: swap its sides and turn it a quarter
+            if lib.fit == .stretch, lib.width > 0, lib.depth > 0, (lib.width > lib.depth) != (w > d), abs(w - d) > 0.05 {
+                swap(&w, &d); turn += .pi / 2
+            }
+            if !it.planned, let flip = backsOntoWall(it, in: room, turned: turn != 0), flip { turn += .pi }
+            if let built = ModelCache.shared.build(lib, width: w, depth: d, height: it.height, sceneTime: sceneTime) {
+                built.holder.eulerAngles.y = turn
+                holder.addChildNode(built.holder)
+                return holder
+            }
+        }
+        let r = CGFloat(max(0.004, min(0.03, min(it.width, it.depth, it.height) / 5)))
+        let box = SCNBox(width: CGFloat(it.width), height: CGFloat(it.height), length: CGFloat(it.depth), chamferRadius: r)
+        box.chamferSegmentCount = 2
+        box.materials = [material(it.planned ? "planned" : it.kind.rawValue)]
+        let b = SCNNode(geometry: box)
+        b.position.y = Float(it.height / 2)
+        holder.addChildNode(b)
+        return holder
+    }
+
+    /// For scanned furniture, whose front the scan doesn't say: true when the item's front faces the nearer wall,
+    /// so its model should be turned round to put its back there. Nil when there's no floor to tell.
+    static func backsOntoWall(_ it: Item, in room: Room, turned: Bool) -> Bool? {
+        guard room.floor.count >= 3 else { return nil }
+        let front = turned ? Pt(x: cos(it.angle), y: sin(it.angle)) : it.front
+        let ahead = Geometry.rayDistance(from: it.centre, along: front, to: room.floor)
+        let behind = Geometry.rayDistance(from: it.centre, along: front * -1, to: room.floor)
+        guard let a = ahead, let b = behind else { return nil }
+        return a + 0.05 < b
+    }
+
+    /// A tape-yellow outline on the floor under something you're trying, so it reads as yours.
+    static func footprint(_ it: Item, selected: Bool) -> SCNNode {
+        let plate = SCNBox(width: CGFloat(it.width + 0.06), height: 0.004, length: CGFloat(it.depth + 0.06), chamferRadius: 0.02)
+        let m = SCNMaterial()
+        m.lightingModel = .constant
+        m.diffuse.contents = Theme.uiTape
+        m.transparency = selected ? 0.85 : 0.5
+        m.writesToDepthBuffer = false
+        plate.materials = [m]
+        let n = SCNNode(geometry: plate)
+        n.simdPosition = SIMD3<Float>(Float(it.x), 0.003, Float(it.y))
+        n.eulerAngles.y = Float(-it.angle)
+        n.castsShadow = false
+        n.renderingOrder = -1
+        return n
     }
 
     /// Puts the camera on the dollhouse view (56° above the floor, from the plan's lower left unless told otherwise)
