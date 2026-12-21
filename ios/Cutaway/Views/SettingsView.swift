@@ -36,7 +36,7 @@ struct SettingsView: View {
             } header: { Text("Help Cutaway grow") }
 
             Section {
-                Label("Your rooms and shots stay on this iPhone", systemImage: "iphone")
+                Label("Your rooms and videos stay on this iPhone", systemImage: "iphone")
                 Label("No account, no ads, no tracking", systemImage: "hand.raised")
                 Link(destination: AppConfig.privacyURL) { Label("Privacy policy", systemImage: "lock") }
                 Link(destination: AppConfig.supportURL) { Label("Help and contact", systemImage: "questionmark.circle") }
@@ -62,12 +62,12 @@ struct SettingsView: View {
             } header: { Text("About") }
 
             Section {
-                Button("Delete all rooms and shots", role: .destructive) { confirmWipe = true }
+                Button("Delete all rooms and videos", role: .destructive) { confirmWipe = true }
             }
         }
         .navigationTitle("Settings")
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-        .confirmationDialog("Delete every room and shot?", isPresented: $confirmWipe, titleVisibility: .visible) {
+        .confirmationDialog("Delete every room and video?", isPresented: $confirmWipe, titleVisibility: .visible) {
             Button("Delete everything", role: .destructive) { store.deleteEverything(); Products.shared.deleteEverything() }
         } message: { Text("They're only stored on this iPhone, so they can't be brought back.") }
     }

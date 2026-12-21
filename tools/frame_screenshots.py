@@ -19,7 +19,7 @@ FONT = os.path.join(HERE, "..", "ios", "Cutaway", "Resources", "Fonts", "BarlowC
 APP_STORE_SETS = {
     "video": [
         ("home.png", "Film a room. Put anything in it"),
-        ("shot.png", "A T. rex in your living room"),
+        ("shot.png", "A T. rex in your room"),
         ("decorate.png", "Dogs, dinosaurs, sofas: 80 free models"),
         ("comparebeds.png", "Try every size of bed in your room"),
         ("sizes.png", "Every standard size, by country"),
@@ -30,7 +30,7 @@ APP_STORE_SETS = {
     "room": [
         ("comparebeds.png", "Try every size of bed in your room"),
         ("sizes.png", "Every standard size, by country"),
-        ("plan.png", "See the space left on every side"),
+        ("plan.png", "Know if the door will still open"),
         ("room3d.png", "Measure a room by walking around it"),
         ("decorate.png", "Furnish it in 3D before you buy"),
         ("shot.png", "Put anything in a video of your room"),

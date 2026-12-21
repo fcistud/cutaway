@@ -59,6 +59,19 @@ enum HowItFits {
         var notes: [Note]
         var verdict: Verdict
         var headline: String
+
+        /// The closest it comes to a wall or other furniture on an open side.
+        var tightest: Double? { clearances.filter { !$0.againstWall }.compactMap(\.distance).min() }
+
+        /// One line: the verdict and the tightest gap, or what's wrong.
+        func short(_ units: UnitSystem) -> String {
+            switch verdict {
+            case .doesNotFit, .blocks: return headline
+            default:
+                guard let gap = tightest else { return verdict.word }
+                return "\(verdict.word): \(Fmt.length(gap, units)) at its closest"
+            }
+        }
     }
 
     /// Everything that can be in the way, as closed outlines with names: the room's outline, then other furniture.
@@ -88,7 +101,7 @@ enum HowItFits {
         return Side.allCases.map { s in
             let (a, b, dir) = side(s)
             var best: (Double, String, Pt)? = nil
-            for t in [0.1, 0.3, 0.5, 0.7, 0.9] {
+            for t in [0.02, 0.1, 0.3, 0.5, 0.7, 0.9, 0.98] {
                 let p = a + (b - a) * t + dir * 0.001
                 for o in obs {
                     if let d = Geometry.rayDistance(from: p, along: dir, to: o.outline), best == nil || d < best!.0 {

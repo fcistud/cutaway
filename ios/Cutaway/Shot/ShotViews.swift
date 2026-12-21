@@ -32,7 +32,7 @@ struct ShotRecordView: View {
                 Spacer()
                 VStack(alignment: .leading, spacing: 10) {
                     if let shot = recorder.finished {
-                        Text("Shot saved: \(Int(shot.duration.rounded())) seconds.").font(.headline)
+                        Text("Video saved: \(Int(shot.duration.rounded())) seconds.").font(.headline)
                         Text("Now put something in it: a dinosaur, a sofa you're thinking of buying, a shark.")
                             .font(.subheadline).foregroundStyle(.secondary)
                         Button("Put things in it") { recorder.pause(); editing = ShotEditorModel(folder: shot.folder) }
@@ -46,7 +46,7 @@ struct ShotRecordView: View {
                         .font(.subheadline.weight(.semibold))
                     } else {
                         Text(recorder.recording ? "Move slowly and keep the floor in view. Walk, don't just turn." :
-                                (recorder.floorFound ? "Floor found. Frame your shot, then record." : "Point at the floor first, so added things can stand on it."))
+                                (recorder.floorFound ? "Floor found. Frame it, then record." : "Point at the floor first, so added things can stand on it."))
                             .font(.headline)
                         if let f = recorder.failed { Text(f).font(.subheadline).foregroundStyle(.red) }
                         Button { recorder.recording ? recorder.stop() : recorder.record() } label: {
@@ -63,7 +63,7 @@ struct ShotRecordView: View {
         }
         .onAppear {
             recorder.shotsDir = store.shotsDir
-            recorder.name = "Shot \(store.shots.count + 1)"
+            recorder.name = "Video \(store.shots.count + 1)"
             recorder.units = UnitSystem(rawValue: unitsRaw) ?? .metric
             recorder.start()
         }
@@ -118,7 +118,7 @@ struct ShotDetailView: View {
                 Text("The .zip holds the video, the camera path and a Blender script. Keep them together, then run the script in Blender 4.2 or later.")
             }
             Section {
-                Button("Delete shot", role: .destructive) { store.delete(shot); dismiss() }
+                Button("Delete video", role: .destructive) { store.delete(shot); dismiss() }
             }
         }
         .navigationTitle(shot.name)

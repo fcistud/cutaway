@@ -41,11 +41,14 @@ def f(id, name, cat, pack, file, size, kind, fit="stretch", **extra):
     return dict(id=id, name=name, category=cat, pack=pack, source=file, size=size, kind=kind, fit=fit, **extra)
 
 
-def dino(id, name, file, h, prefix, real):
-    """Room-sized (h, about what a room takes), with the real animal's height for the editor's Real size button."""
+def dino(id, name, file, h, prefix, real, stride):
+    """Room-sized (h, about what a room takes), with the real animal's height for the editor's Real size button.
+    stride: the height its walk and run speeds (0.9 and 3.0 m/s) look right at, so its feet don't slide."""
+    k = h / stride
     return f(id, name, "dinosaurs", "dinosaurs", file, [0, 0, h], "box", "uniform",
              anims={"stand": f"Armature|{prefix}_Idle", "walk": f"Armature|{prefix}_Walk", "run": f"Armature|{prefix}_Run",
-                    "act": f"Armature|{prefix}_Attack", "jump": f"Armature|{prefix}_Jump"}, act="Roar", speeds=[0.9, 3.0], real=real)
+                    "act": f"Armature|{prefix}_Attack", "jump": f"Armature|{prefix}_Jump"}, act="Roar",
+             speeds=[round(0.9 * k, 3), round(3.0 * k, 3)], real=real)
 
 
 def animal(id, name, file, h, act="Eating", act_name="Eat"):
@@ -130,12 +133,12 @@ ITEMS = [
     f("christmas-tree", "Christmas tree", "holiday", "holiday", "Christmas Tree.blend", [0, 0, 1.8], "box", "uniform"),
     f("snowman", "Snowman", "holiday", "holiday", "Snowman.blend", [0, 0, 1.2], "box", "uniform"),
     # dinosaurs: room-sized by default (a real T. rex is 4 m at the hip); "Real size" in the app scales them up
-    dino("trex", "T. rex", "Trex.glb", 1.5, "TRex", 4.0),
-    dino("raptor", "Velociraptor", "Velociraptor.glb", 1.0, "Velociraptor", 0.5),
-    dino("triceratops", "Triceratops", "Triceratops.glb", 1.3, "Triceratops", 3.0),
-    dino("stegosaurus", "Stegosaurus", "Stegosaurus.glb", 1.4, "Stegosaurus", 4.0),
-    dino("brachio", "Apatosaurus", "Apatosaurus.glb", 2.2, "Apatosaurus", 9.0),
-    dino("parasaur", "Parasaurolophus", "Parasaurolophus.glb", 1.6, "Parasaurolophus", 4.8),
+    dino("trex", "T. rex", "Trex.glb", 1.5, "TRex", 4.0, 2.3),
+    dino("raptor", "Velociraptor", "Velociraptor.glb", 1.0, "Velociraptor", 0.5, 1.1),
+    dino("triceratops", "Triceratops", "Triceratops.glb", 1.3, "Triceratops", 3.0, 1.6),
+    dino("stegosaurus", "Stegosaurus", "Stegosaurus.glb", 1.4, "Stegosaurus", 4.0, 1.9),
+    dino("brachio", "Apatosaurus", "Apatosaurus.glb", 2.2, "Apatosaurus", 9.0, 2.4),
+    dino("parasaur", "Parasaurolophus", "Parasaurolophus.glb", 1.6, "Parasaurolophus", 4.8, 2.2),
     # animals at about their real size
     animal("horse", "Horse", "Horse.glb", 2.0, "Attack_Kick", "Kick"),
     animal("cow", "Cow", "Cow.glb", 1.6),

@@ -161,13 +161,15 @@ enum PlanDrawing {
             ctx.fill(p, with: .color(ink))
         }
         // other sizes being compared, dashed, each named at its front edge
-        for g in style.ghosts {
+        for (i, g) in style.ghosts.enumerated() {
             var p = Path()
             p.addLines(g.item.corners.map(f.point))
             p.closeSubpath()
-            let colour: Color = g.verdict == .doesNotFit || g.verdict == .blocks ? .red : (g.verdict == .tight ? Theme.tapeDeep : ink)
-            ctx.stroke(p, with: .color(colour.opacity(0.85)), style: StrokeStyle(lineWidth: 1.4, dash: [5, 4]))
-            let edge = g.item.centre + g.item.front * (g.item.depth / 2 + Double(9 / f.scale))
+            let colour: Color = g.verdict == .doesNotFit || g.verdict == .blocks ? .red : ink
+            ctx.stroke(p, with: .color(colour.opacity(0.9)), style: StrokeStyle(lineWidth: 1.4, dash: [5, 4]))
+            // each name at its own place along the front edge, so sizes that end close together don't overprint
+            let along = Pt(x: cos(g.item.angle), y: sin(g.item.angle)) * (g.item.width * (Double(i % 3) - 1) * 0.3)
+            let edge = g.item.centre + g.item.front * (g.item.depth / 2 + Double(9 / f.scale)) + along
             let at = f.point(edge)
             let deg = upright(g.item.angle)
             ctx.drawLayer { l in

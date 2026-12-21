@@ -295,7 +295,7 @@ struct ItemPanel: View {
                     .font(.subheadline).foregroundStyle(.secondary).monospacedDigit().lineLimit(2)
             }
             if item.planned {
-                Label(report.headline, systemImage: report.verdict.symbol)
+                Label(comparing ? report.short(units) : report.headline, systemImage: report.verdict.symbol)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(colour(report.verdict))
                     .lineLimit(comparing ? 2 : nil)

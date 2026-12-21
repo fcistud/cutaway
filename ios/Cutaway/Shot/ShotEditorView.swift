@@ -301,7 +301,7 @@ struct ShotEditorView: View {
                 ShotStageView(model: model)
                 if model.things.isEmpty {
                     Button { adding = true } label: {
-                        Label("Add something to this shot", systemImage: "plus")
+                        Label("Add something to this video", systemImage: "plus")
                             .font(.headline).padding(.horizontal, 18).padding(.vertical, 12)
                             .background(Theme.tape).foregroundStyle(Theme.ink)
                     }

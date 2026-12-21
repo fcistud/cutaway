@@ -1128,8 +1128,8 @@
    ],
    "act": "Roar",
    "speeds": [
-    0.9,
-    3.0
+    0.587,
+    1.957
    ],
    "anims": {
     "stand": "Armature|TRex_Idle",
@@ -1160,8 +1160,8 @@
    ],
    "act": "Roar",
    "speeds": [
-    0.9,
-    3.0
+    0.818,
+    2.727
    ],
    "anims": {
     "stand": "Armature|Velociraptor_Idle",
@@ -1192,8 +1192,8 @@
    ],
    "act": "Roar",
    "speeds": [
-    0.9,
-    3.0
+    0.731,
+    2.438
    ],
    "anims": {
     "stand": "Armature|Triceratops_Idle",
@@ -1224,8 +1224,8 @@
    ],
    "act": "Roar",
    "speeds": [
-    0.9,
-    3.0
+    0.663,
+    2.211
    ],
    "anims": {
     "stand": "Armature|Stegosaurus_Idle",
@@ -1256,8 +1256,8 @@
    ],
    "act": "Roar",
    "speeds": [
-    0.9,
-    3.0
+    0.825,
+    2.75
    ],
    "anims": {
     "stand": "Armature|Apatosaurus_Idle",
@@ -1288,8 +1288,8 @@
    ],
    "act": "Roar",
    "speeds": [
-    0.9,
-    3.0
+    0.655,
+    2.182
    ],
    "anims": {
     "stand": "Armature|Parasaurolophus_Idle",
