@@ -57,6 +57,7 @@ struct TapeCheckView: View {
                 }
             }
             .onDesk()
+            .doneOverKeyboard()
             .navigationTitle("Check with a tape")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }

@@ -51,22 +51,23 @@ struct FitSheet: View {
                 Section {
                     TextField("What is it?", text: $name)
                     HStack {
-                        TextField("Width", value: $w, format: .number).keyboardType(.decimalPad)
+                        TextField("Width", value: $w, format: .number).keyboardType(.decimalPad).accessibilityIdentifier("own.width")
                         Text("×").foregroundStyle(.secondary)
-                        TextField("Depth", value: $d, format: .number).keyboardType(.decimalPad)
+                        TextField("Depth", value: $d, format: .number).keyboardType(.decimalPad).accessibilityIdentifier("own.depth")
                         Text("×").foregroundStyle(.secondary)
-                        TextField("Height", value: $h, format: .number).keyboardType(.decimalPad)
+                        TextField("Height", value: $h, format: .number).keyboardType(.decimalPad).accessibilityIdentifier("own.height")
                         Text(unitWord).foregroundStyle(.secondary)
                     }
                     Button("Add it to the room") {
                         guard let w = w, let d = d, w > 0, d > 0 else { return }
                         let label = name.isEmpty ? "My item" : name
                         var it = Item(kind: Products.guessKind(label), label: label, x: 0, y: 0, bottom: 0, width: w * toMetres,
-                                      depth: d * toMetres, height: (h ?? 80) * toMetres, angle: 0, evidence: .estimated, planned: true)
+                                      depth: d * toMetres, height: h.map { $0 * toMetres } ?? 0.8, angle: 0, evidence: .estimated, planned: true)
                         if it.kind == .box { it.model = nil }
                         add(it)
                     }
                     .disabled((w ?? 0) <= 0 || (d ?? 0) <= 0)
+                    .accessibilityIdentifier("own.add")
                 } header: { Text("Your own size") } footer: { Text("Copy the sizes from the shop's listing: width, then depth, then height.") }
 
                 let owned = others.filter { !$0.items.isEmpty }
@@ -102,6 +103,7 @@ struct FitSheet: View {
                 } header: { Text("From the 3D library") }
             }
             .onDesk()
+            .doneOverKeyboard()
             .navigationTitle("Will it fit?")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: String.self) { id in

@@ -63,6 +63,7 @@ struct ItemEditor: View {
                 }
             }
             .onDesk()
+            .doneOverKeyboard()
             .navigationTitle(item.planned ? "Edit planned item" : "Edit scanned item")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -130,6 +131,7 @@ struct RoomEditor: View {
                 }
             }
             .onDesk()
+            .doneOverKeyboard()
             .navigationTitle("Edit room")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -213,6 +215,7 @@ struct OpeningEditor: View {
             } footer: { Text("Sizes you type are marked estimated.") }
         }
         .onDesk()
+            .doneOverKeyboard()
         .navigationTitle(opening.kind.title)
         .navigationBarTitleDisplayMode(.inline)
     }

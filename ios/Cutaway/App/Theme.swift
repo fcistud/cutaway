@@ -134,6 +134,18 @@ struct SheetButtonStyle: ButtonStyle {
 extension View {
     /// Lists and forms lie on the same grey as every other screen, not the system's own.
     func onDesk() -> some View { scrollContentBackground(.hidden).background(Theme.desk) }
+
+    /// For screens where sizes are typed: number pads have no key that puts them away, so there's one above them.
+    func doneOverKeyboard() -> some View {
+        toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
+                    .font(.headline)
+                    .accessibilityIdentifier("keyboard.done")
+            }
+        }
+    }
 }
 
 /// Tapping a drawing: it dims a little, like pressing on paper.

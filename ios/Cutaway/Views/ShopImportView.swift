@@ -434,6 +434,7 @@ struct ProductConfirmView: View {
             }
         }
         .onDesk()
+        .doneOverKeyboard()
         .navigationTitle("Check the size")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

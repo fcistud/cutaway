@@ -104,6 +104,30 @@ final class FlowTests: XCTestCase {
         see("home")
     }
 
+    /// Sizes are typed on a number pad, which has no Return key.
+    func testTypingASize() {
+        app.launch()
+        tap("tab.rooms", 30)
+        let example = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Look around the example flat'")).firstMatch
+        XCTAssertTrue(example.waitForExistence(timeout: 12))
+        example.tap()
+        tap("room.fit")
+        let width = app.textFields["own.width"], depth = app.textFields["own.depth"]
+        XCTAssertTrue(app.descendants(matching: .any)["fit.category.beds"].waitForExistence(timeout: 12))
+        for _ in 0..<10 where !(width.exists && width.isHittable) { app.swipeUp() }
+        width.tap()
+        width.typeText("61")
+        depth.tap()
+        depth.typeText("43.5")
+        XCTAssertTrue(app.buttons["keyboard.done"].waitForExistence(timeout: 5))
+        see("own-size-typed")
+        app.buttons["keyboard.done"].tap()
+        tap("own.add")
+        XCTAssertTrue(app.descendants(matching: .any)["fit.verdict"].waitForExistence(timeout: 20), "it's in the room, with a verdict")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '61 ×'")).firstMatch.waitForExistence(timeout: 5), "at the size that was typed")
+        see("own-size-in-the-room")
+    }
+
     func testTheMainScreensPassAccessibilityChecks() throws {
         app.launch()
         XCTAssertTrue(app.buttons["tab.home"].waitForExistence(timeout: 30))
