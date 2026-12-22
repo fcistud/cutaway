@@ -151,9 +151,26 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate {
     @Published var reading = false
     @Published var problem: String?
     weak var webView: WKWebView?
+    /// The shop's own site, once its page has loaded (a shortened link may go through others on the way).
+    private var home: String?
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { loading = true }
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { loading = false; title = webView.title ?? "" }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        loading = false
+        title = webView.title ?? ""
+        if home == nil { home = webView.url?.host.map(Site.name) }
+    }
+
+    /// This is for reading one shop's product, not for browsing the web: links that lead to another site don't open.
+    @objc(webView:decidePolicyForNavigationAction:decisionHandler:)
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
+        guard action.targetFrame?.isMainFrame != false, let u = action.request.url else { decisionHandler(.allow); return }
+        let web = u.scheme == "https" || u.scheme == "http" || u.scheme == "about"
+        if web, home == nil || u.scheme == "about" || u.host.map(Site.name) == home { decisionHandler(.allow); return }
+        decisionHandler(.cancel)
+        loading = false
+        if action.navigationType == .linkActivated { problem = "That leads to another website. To read a product there, go back and paste its link." }
+    }
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { loading = false }
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         loading = false; problem = "The page didn't load: \(error.localizedDescription)"
@@ -183,6 +200,17 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate {
                 }
             }
         }
+    }
+}
+
+/// Which website an address belongs to: "www.shop.co.uk" and "m.shop.co.uk" are both "shop.co.uk".
+enum Site {
+    static func name(_ host: String) -> String {
+        let parts = host.lowercased().split(separator: ".").map(String.init)
+        guard parts.count > 2 else { return parts.joined(separator: ".") }
+        let shared: Set<String> = ["co", "com", "org", "net", "gov", "ac", "edu", "gen", "ne", "or"]
+        let two = parts[parts.count - 1].count == 2 && shared.contains(parts[parts.count - 2])
+        return parts.suffix(two ? 3 : 2).joined(separator: ".")
     }
 }
 

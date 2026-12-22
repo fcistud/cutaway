@@ -274,6 +274,20 @@ final class StageTests: XCTestCase {
         XCTAssertTrue(Sticker.hasClearBackground(image))
     }
 
+    // MARK: shops
+
+    @MainActor
+    func testTheShopBrowserKnowsWhichSiteItIsOn() {
+        XCTAssertEqual(Site.name("www.ikea.com"), "ikea.com")
+        XCTAssertEqual(Site.name("m.johnlewis.co.uk"), "johnlewis.co.uk")
+        XCTAssertEqual(Site.name("shop.example.com.au"), "example.com.au")
+        XCTAssertEqual(Site.name("made.com"), "made.com")
+        XCTAssertNotEqual(Site.name("www.google.com"), Site.name("www.ikea.com"))
+        XCTAssertNotEqual(Site.name("evil-ikea.com"), Site.name("ikea.com"))
+        // and is asked before it goes anywhere
+        XCTAssertTrue(BrowserModel().responds(to: NSSelectorFromString("webView:decidePolicyForNavigationAction:decisionHandler:")))
+    }
+
     // MARK: taped sizes
 
     func testATapedSizeSurvivesBeingWrittenDown() throws {
