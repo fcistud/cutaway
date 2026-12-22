@@ -177,6 +177,7 @@ final class SpaceTests: XCTestCase {
     }
 
     /// A T. rex put in the example room is all in the picture, head first, and clear of the furniture.
+    @MainActor
     func testSomethingNewIsInThePicture() throws {
         let folder = try XCTUnwrap(Bundle.main.url(forResource: "Example", withExtension: nil)), d = try XCTUnwrap(ShotData.load(folder))
         let f = try XCTUnwrap(d.frame(at: ExampleShot.still)).transform
