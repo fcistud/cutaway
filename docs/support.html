@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Help: Cutaway</title>
-<meta name="description" content="Tips for scanning rooms with Cutaway, opening exports in Blender, and how to get in touch.">
+<meta name="description" content="Help with Cutaway: putting things in your room and filming them, cutting people out of photos, checking what fits, measuring rooms, and how to get in touch.">
 <link rel="icon" href="assets/icon-192.png">
 <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -17,7 +17,42 @@
   <p>Found a problem or have an idea? <a href="https://github.com/fcistud/cutaway/issues">Open an issue on GitHub</a>. Say which iPhone you have, which iOS version, and what happened. A screenshot helps.</p>
   <!-- Add an email address here if you'd like one, e.g. <p>Or email <a href="mailto:you@example.com">you@example.com</a>.</p> -->
 
-  <h2>Getting a good scan</h2>
+  <h2 id="camera">Putting things in your room</h2>
+  <ul>
+    <li>Point at the floor and move the phone slowly from side to side. When Cutaway finds the floor, the first creature drops in. Plain, shiny or very dark floors take longer: a rug, a floorboard or more light helps.</li>
+    <li>Tap the floor and it walks there. Tap the creature and it does its trick. Drag it to move it, pinch to change its size, twist to turn it.</li>
+    <li>If things slide about when you move, start again somewhere brighter, and don't cover the camera.</li>
+    <li>People can walk in front of things on iPhone XS, XR and later. Going behind furniture needs the LiDAR scanner on an iPhone Pro (12 Pro and later).</li>
+    <li>Tap the speaker to turn sounds off. Tap the microphone to record your own voice as well.</li>
+  </ul>
+
+  <h2 id="film">Filming</h2>
+  <ul>
+    <li>Press the red button to start and again to stop. A video can be up to a minute long.</li>
+    <li>Afterwards, tap Edit to move things, change their size, give them something else to do, or add weather and music. The film itself isn't changed until you share or save it.</li>
+    <li>Save to Photos puts the finished video in your photo library, where every other app can find it.</li>
+    <li>The one-second "Made with Cutaway" card at the end can be turned off in Settings.</li>
+  </ul>
+
+  <h2 id="cutout">Cutting someone out of a photo</h2>
+  <ul>
+    <li>Pick a photo where they stand out from what's behind them, all in the picture and not cut off at the edge.</li>
+    <li>Cardboard stands on the floor and always faces the way you turn it. A balloon is puffed up from the same picture and floats.</li>
+    <li>Pull the tape to set how tall they are, from a few centimetres to several metres.</li>
+  </ul>
+
+  <h2 id="fit">Will it fit?</h2>
+  <ul>
+    <li>On the camera screen, choose Will it fit?, pick a kind of furniture and pull the strip of sizes along. Each one is taped out on your floor at its real size.</li>
+    <li>Push it against a wall and it lines itself up. The labels show the space left on each side, and turn red under 60 cm (2 ft), which is tight to walk past.</li>
+    <li>If a gap is within a few centimetres, check it with a tape measure before you buy.</li>
+    <li>To compare up to five sizes on a plan, and to check doors and drawers, measure the room first, then open it and tap Will it fit?</li>
+  </ul>
+
+  <h2 id="stickers">Stickers in Messages</h2>
+  <p>In Messages, tap +, then Stickers, and choose Cutaway. If it isn't there, open Settings on your iPhone, then Apps, Messages and iMessage Apps, and turn Cutaway on.</p>
+
+  <h2 id="scan">Measuring a room</h2>
   <ul>
     <li>Turn the lights on. The camera needs to see the walls clearly.</li>
     <li>Move slowly and keep the phone upright. Quick turns lose track of where you are.</li>
@@ -32,19 +67,19 @@
   <h2>What measured, estimated and guess mean</h2>
   <p>Every wall and object in Cutaway carries a label. <span class="ev measured">measured</span> means the scan measured it directly. <span class="ev estimated">estimated</span> means it was worked out from part of it, or set by you. <span class="ev guessed">guess</span> means it was barely seen, so check it before you rely on it.</p>
 
-  <h2>Opening a room in Blender</h2>
+  <h2 id="blender">Opening a room in Blender</h2>
   <ol>
-    <li>In Cutaway, open the room, tap Export, then Blender.</li>
-    <li>Save the .py file somewhere you can reach from your computer, such as iCloud Drive or AirDrop.</li>
-    <li>In Blender 4.2 or later, open the Scripting tab, click Open, choose the file and click Run Script.</li>
+    <li>In Cutaway, open the room, tap Share, then Save as a file, then Blender. You get a .zip file.</li>
+    <li>Get it to your computer (with AirDrop or iCloud Drive, say) and unzip it. Keep everything in the folder together.</li>
+    <li>In Blender 4.2 or later, open the Scripting tab, click Open, choose the file whose name starts with "Rebuild", and click Run Script.</li>
   </ol>
-  <p>The script makes a new scene at real size, in metres, so nothing you already have is changed. The text block called "Cutaway evidence" lists how each object was measured.</p>
+  <p>The script builds the room at real size, in metres, with the same furniture models, and saves a .blend file in the folder. The file evidence.md lists how each thing was measured.</p>
 
-  <h2>Using a tracked shot in Blender</h2>
+  <h2>Opening a video in Blender</h2>
   <ol>
-    <li>In Cutaway, tap Track a shot, film for a few seconds, then share the shot. You get a .zip file.</li>
-    <li>Unzip it on your computer. Keep shot.mp4 and the .py file together.</li>
-    <li>In Blender, run the .py file as above, then press Space. The camera follows your phone over your video, and a test cube sits on your floor.</li>
+    <li>In Cutaway, open Videos, hold your finger on a video and tap Share for Blender. You get a .zip file.</li>
+    <li>Unzip it on your computer and keep everything in the folder together.</li>
+    <li>In Blender, run cutaway_shot.py as above, then press Space. The camera follows your phone over your video, and a test cube sits on your floor.</li>
     <li>Delete the cube, add your own things, and press F12 to render. The floor catches their shadows.</li>
   </ol>
 

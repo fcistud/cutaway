@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cutaway: put anything in your room, free for iPhone</title>
-<meta name="description" content="Film your room and put anything in it: a dinosaur, a horse, the sofa you're about to buy. Then check what fits, in every standard size, with a floor plan and every measurement. Free on iPhone, with no ads and no account.">
+<title>Cutaway: put a T. rex in your room, free for iPhone</title>
+<meta name="description" content="Put a T. rex, a shark or your own cat in your room, and film it. Or tape out a sofa on your floor at its real size to see if it fits. A free iPhone app with no ads, no account and nothing to buy.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Cutaway: put anything in your room">
-<meta property="og:description" content="Film a room, add anything to it, and see what fits. Free on iPhone.">
+<meta property="og:title" content="Cutaway: put a T. rex in your room">
+<meta property="og:description" content="Or a shark, or your own cat four metres tall, or the sofa you're thinking of buying. Free, with nothing to buy.">
 <meta property="og:image" content="https://fcistud.github.io/cutaway/assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#FFC72C">
 <link rel="canonical" href="https://fcistud.github.io/cutaway/">
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Cutaway",
- "operatingSystem": "iOS 17 or later", "applicationCategory": "DesignApplication",
+ "operatingSystem": "iOS 17 or later", "applicationCategory": "EntertainmentApplication",
  "url": "https://fcistud.github.io/cutaway/", "image": "https://fcistud.github.io/cutaway/assets/icon-512.png",
  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
- "description": "Film your room and put anything in it, then check what fits in every standard size, with a floor plan and every measurement. Free, with no ads, no subscriptions and no account.",
- "featureList": ["Add 3D animals, dinosaurs and furniture to your own videos", "80 free 3D models", "Every standard bed, sofa, TV and rug size, by country",
-   "Compare sizes in the same spot", "Products from shop websites and screenshots", "LiDAR room scanning on iPhone Pro", "Corner tracing on any iPhone",
+ "description": "Put animated 3D animals, dinosaurs, robots and furniture in your room through your iPhone's camera, and film them. Then see whether a bed or a sofa fits, taped out on your floor at its real size. Free, with no ads, no subscriptions and no account.",
+ "featureList": ["More than 100 free 3D models, most of them animated", "Film them in your room with sound", "Cut people and pets out of photos and make them any size", "Ready-made scenes",
+   "Every standard bed, sofa, TV and rug size, taped out on your floor", "Products from shop websites and screenshots", "Room scanning with LiDAR, or by tapping corners on any iPhone",
    "Floor plans as PDF, PNG and SVG", "Paint and flooring amounts", "3D share links that open in any browser", "Blender, USDZ and OBJ export"]}
 </script>
 <!-- When the app is live, uncomment and fill in its id and provider token to show Safari's app banner,
@@ -34,23 +34,15 @@
 <body>
 <header class="tape">
   <a class="mark" href="index.html"><img src="assets/icon-192.png" alt="">Cutaway</a>
-  <nav aria-label="Site"><a href="calculator.html">Calculator</a><a class="wide-only" href="#faq">Questions</a><a href="support.html">Help</a></nav>
+  <nav aria-label="Site"><a href="ar/index.html">Creatures</a><a class="wide-only" href="#fit">Will it fit?</a><a href="support.html">Help</a></nav>
 </header>
 <main>
   <div class="wrap hero">
-    <div>
-      <h1>Put anything in your room.</h1>
-      <p class="lead">Film a room with your iPhone, then add a dinosaur, a horse or the sofa you're about to buy. It stands on your floor and moves with your camera. Then see exactly what fits.</p>
-      <div class="actions" id="download">
-        <a class="btn" data-get href="#download">Download on the App Store</a>
-        <a class="btn quiet" href="#fit">See what fits</a>
-      </div>
-      <p class="muted small-print" id="availability">For iPhone with iOS 17 or later. No account needed.</p>
-    </div>
-    <figure class="clip-frame" style="margin:0">
+    <h1><span class="taped">Put a T. rex</span> <span class="taped">in your room.</span> <span class="taped small">Or anything else.</span></h1>
+    <figure class="hero-clip">
       <div class="clip">
-        <video id="clip" src="assets/example-trex.mp4" poster="assets/example-trex.jpg" autoplay muted loop playsinline preload="auto"
-               aria-label="A video of a bedroom with a T. rex walking in and roaring, added with Cutaway"></video>
+        <video id="clip" src="assets/clips/trex.mp4" poster="assets/clips/trex.jpg" autoplay muted loop playsinline preload="auto"
+               aria-label="A video of a bedroom with a T. rex standing in it and roaring, added with Cutaway"></video>
         <button class="clip-play" id="clip-play" type="button" hidden>Play</button>
       </div>
       <script>
@@ -63,50 +55,85 @@
           play.addEventListener("click", function () { play.hidden = true; clip.controls = true; clip.play(); });
         })();
       </script>
-      <div class="titleblock">
-        <div class="name"><div class="k">Clip</div><div class="v">Example room</div></div>
-        <div><div class="k">Added</div><div class="v">T. rex</div></div>
-        <div><div class="k">Made with</div><div class="v">Cutaway</div></div>
-      </div>
     </figure>
+    <div class="hero-words">
+      <p class="lead">Point your iPhone at the floor and pick something: a shark, a dancing robot, your own cat four metres tall, or the sofa you're thinking of buying. It stands in your room and moves. Then film it.</p>
+      <div class="actions" id="download">
+        <a class="btn" data-get href="#download">Download on the App Store</a>
+        <a class="btn quiet" data-try href="ar/index.html">Try it in your browser</a>
+      </div>
+      <p class="muted small-print" id="availability">Free for iPhone with iOS 17 or later. No ads, no account and nothing to buy.</p>
+    </div>
   </div>
 
-  <section class="band white" id="video">
+  <section class="band white" id="now">
     <div class="wrap">
-      <h2>Your video, with something new in it</h2>
-      <div class="three">
-        <div>
-          <h3>Film</h3>
-          <p>Film a few seconds of any room. Cutaway records how your phone moves, so whatever you add stays put on the floor.</p>
-        </div>
-        <div>
-          <h3>Add</h3>
-          <p>Pick from 80 free 3D models: dinosaurs, horses, sharks, robots, sofas, beds, a Christmas tree. Make it walk, run or roar, and drag it where you want it. On iPhone Pro it hides behind your furniture too.</p>
-        </div>
-        <div>
-          <h3>Share</h3>
-          <p>Get the same shot back as a vertical video for TikTok, Reels or Shorts, with the light matched to your room and shadows on your floor.</p>
-        </div>
+      <h2>Try one now, without the app</h2>
+      <p class="muted">These work in your phone's browser, on iPhone and Android. Tap one, then tap “See it in your room”.</p>
+      <ul class="stickers strip"><li><a href="ar/t-rex/index.html"><img src="ar/img/trex.png" alt="" loading="lazy" width="372" height="357"><span>T. rex</span></a></li><li><a href="ar/great-white-shark/index.html"><img src="ar/img/great-white.png" alt="" loading="lazy" width="360" height="234"><span>Great white shark</span></a></li><li><a href="ar/red-panda-mech/index.html"><img src="ar/img/mech-panda.png" alt="" loading="lazy" width="514" height="520"><span>Red panda mech</span></a></li><li><a href="ar/giant-spider/index.html"><img src="ar/img/spider.png" alt="" loading="lazy" width="520" height="268"><span>Giant spider</span></a></li><li><a href="ar/red-panda-astronaut/index.html"><img src="ar/img/astro-panda.png" alt="" loading="lazy" width="436" height="444"><span>Red panda astronaut</span></a></li><li><a href="ar/shiba-inu/index.html"><img src="ar/img/shiba.png" alt="" loading="lazy" width="366" height="413"><span>Shiba Inu</span></a></li><li><a href="ar/blobfish/index.html"><img src="ar/img/blobfish.png" alt="" loading="lazy" width="411" height="320"><span>Blobfish</span></a></li><li><a href="ar/velociraptor/index.html"><img src="ar/img/raptor.png" alt="" loading="lazy" width="333" height="403"><span>Velociraptor</span></a></li><li><a href="ar/humpback-whale/index.html"><img src="ar/img/whale.png" alt="" loading="lazy" width="365" height="216"><span>Whale</span></a></li><li><a href="ar/dancing-skull/index.html"><img src="ar/img/skull.png" alt="" loading="lazy" width="467" height="520"><span>Dancing skull</span></a></li></ul>
+      <p><a href="ar/index.html">See all 58 creatures</a></p>
+    </div>
+  </section>
+
+  <section class="band" id="scenes">
+    <div class="wrap">
+      <h2>One tap, and it happens</h2>
+      <p class="muted">Twelve ready-made scenes start in your own room, and move with your camera.</p>
+    </div>
+    <ul class="clips" id="clips" tabindex="0" aria-label="Scenes">
+        <li>
+          <div class="clip"><video src="assets/clips/dance.mp4" poster="assets/clips/dance.jpg" muted loop playsinline preload="none" aria-label="A video of four robots dancing in a bedroom under a mirror ball"></video></div>
+          <h3>Robot dance-off</h3><p>Four robots, one mirror ball.</p>
+        </li>
+        <li>
+          <div class="clip"><video src="assets/clips/sharks.mp4" poster="assets/clips/sharks.jpg" muted loop playsinline preload="none" aria-label="A video of sharks and fish swimming through a bedroom full of blue water"></video></div>
+          <h3>Shark tank</h3><p>Your room, underwater.</p>
+        </li>
+        <li>
+          <div class="clip"><video src="assets/clips/puppies.mp4" poster="assets/clips/puppies.jpg" muted loop playsinline preload="none" aria-label="A video of four dogs and a fox running up to the camera"></video></div>
+          <h3>Puppy pile</h3><p>Four dogs and a fox who won’t leave your side.</p>
+        </li>
+        <li>
+          <div class="clip"><video src="assets/clips/snow.mp4" poster="assets/clips/snow.jpg" muted loop playsinline preload="none" aria-label="A video of snow falling in a bedroom with a snowman, a stag and a Christmas tree"></video></div>
+          <h3>Snow day</h3><p>It’s snowing indoors.</p>
+        </li>
+        <li>
+          <div class="clip"><video src="assets/clips/raptors.mp4" poster="assets/clips/raptors.jpg" muted loop playsinline preload="none" aria-label="A video of three velociraptors running into a bedroom"></video></div>
+          <h3>Raptor pack</h3><p>They come from both sides.</p>
+        </li>
+    </ul>
+  </section>
+
+  <section class="band white">
+    <div class="wrap pet">
+      <div class="clip"><video src="assets/clips/balloon.mp4" poster="assets/clips/balloon.jpg" muted loop playsinline preload="none" aria-label="A video of a dog, cut out of a photo, floating in a bedroom as a giant balloon"></video></div>
+      <div>
+        <h2>Your cat, four metres tall</h2>
+        <p class="lead-sm">Choose a photo and Cutaway cuts out whoever is in it: a pet, a friend, your grandma. Make them a cardboard figure or a balloon, at any size, and stand them in the kitchen.</p>
+        <p>It all happens on your phone. The photo isn't sent anywhere.</p>
+        <h3>Then film it</h3>
+        <p>Tap the floor and it walks there. Tap it and it roars, dances or jumps, with sound. Press the red button to film for up to a minute. You can still move things, change their size or make it snow afterwards. Videos come out upright, ready for TikTok, Reels or a group chat.</p>
+        <p class="muted">People can walk in front of things on most iPhones since 2018. On iPhone Pro, things go behind your furniture too.</p>
       </div>
     </div>
   </section>
 
   <section class="band" id="fit">
     <div class="wrap">
-      <h2>See what fits before you buy it</h2>
+      <h2>Will it fit?</h2>
       <div class="fit-grid">
         <div>
-          <p class="lead-sm">Pick a bed, a sofa, a wardrobe, a TV, a rug or a fridge, and Cutaway lays out every standard size at your room's scale: UK, European, US or Australian. Tick up to five and see each one in the same spot.</p>
+          <p class="lead-sm">Pick a bed, a sofa, a TV, a rug or a fridge, and pull a tape measure along its real sizes. Each one is taped out on your own floor, full size, with the space left on every side. You don't need to measure anything first.</p>
           <ul class="checks">
-            <li>The space left on every side, and how wide the gap to the door is</li>
-            <li>Whether the door, the wardrobe doors and the drawers can still open</li>
-            <li>Room to get into bed on both sides, to pull out a desk chair, to sit at a table</li>
-            <li>How far you'll sit from the TV, and the right size for that distance</li>
+            <li>Every standard size, in UK, European, US and Australian versions</li>
+            <li>All the sizes at once, or up to five side by side on a plan</li>
+            <li>Whether the door, the wardrobe and the drawers can still open</li>
+            <li>Room to get into bed on both sides, or to pull out a chair</li>
           </ul>
-          <p>Found it in a shop? Paste the link or a screenshot of the listing, and Cutaway reads its size and photo on your phone. Nothing is uploaded.</p>
-          <p><a href="r/index.html">Try it on the example flat</a>, in your browser.</p>
+          <p>Found it in a shop? Paste the link or a screenshot, and Cutaway reads its size and picture on your phone. Nothing is uploaded.</p>
+          <p><a href="r/index.html">Try furniture in the example flat</a>, in your browser.</p>
         </div>
-        <figure class="sheet-frame" style="margin:0">
+        <figure class="sheet-frame">
           <div class="canvas-wrap" id="hero3d"></div>
           <div class="titleblock" id="herotb"></div>
         </figure>
@@ -116,7 +143,7 @@
 
   <section class="band white" id="how">
     <div class="wrap">
-      <h2>Measure a room by walking around it</h2>
+      <h2>Measure the whole room</h2>
       <div class="two">
         <div>
           <h3>iPhone Pro: just walk</h3>
@@ -124,31 +151,32 @@
         </div>
         <div>
           <h3>Any other iPhone: tap the corners</h3>
-          <p>Point at each corner where the wall meets the floor and tap. Cutaway draws the walls between them, shows each length as you go and squares up the corners. Then aim at the top of a wall for the ceiling height, and at the corners of each door and window.</p>
+          <p>Tap each corner where the wall meets the floor. Cutaway draws the walls between them, shows each length as you go and squares up the corners. Then aim at the top of a wall for the ceiling height, and at the corners of each door and window.</p>
         </div>
       </div>
+      <figure class="plan-figure" id="planfig"><figcaption>The example flat's floor plan, as Cutaway exports it.</figcaption></figure>
+      <ul class="uses">
+        <li><h3>See how exact it is</h3><p>Each wall, door and piece of furniture has a ± beside it, so you know which sizes to trust and which to check. Measure one wall with a tape and the whole room can be corrected to match.</p></li>
+        <li><h3>Get a floor plan</h3><p>Save it as an image, a PDF or an SVG, or as a two-page report with every measurement, for a landlord, a builder or a removals firm.</p></li>
+        <li><h3>Work out paint and flooring</h3><p>Cutaway knows the wall area once doors and windows are taken off. No iPhone to hand? Use the <a href="calculator.html">paint and flooring calculator</a>.</p></li>
+        <li><h3>Send it to anyone in 3D</h3><p>Share a link that opens in any browser. The room travels inside the link itself, so nothing is uploaded anywhere.</p></li>
+        <li><h3>Open it in Blender</h3><p>Rooms and videos export at real size, with the camera's path, built with blender-anything's own toolkit.</p></li>
+      </ul>
     </div>
   </section>
 
-  <section class="band">
+  <section class="band" id="teachers">
     <div class="wrap">
-      <h2>Everything else a room needs</h2>
-      <figure class="plan-figure" id="planfig"><figcaption>The example flat's floor plan, as Cutaway exports it.</figcaption></figure>
-      <ul class="uses">
-        <li><h3>Know how exact every number is</h3><p>Each wall, door and piece of furniture has a ± beside it, so you know which sizes to trust and which to check. Finish at the first corner and drift is measured and taken out; check one wall with a tape and the whole room can be corrected to match.</p></li>
-        <li><h3>Get a floor plan and a room report</h3><p>Every wall length, every door and window, drawn cleanly. Save the plan as an image, a PDF or an SVG, or a two-page report with the 3D view and every measurement, for a landlord, a builder or a removals firm.</p></li>
-        <li><h3>Fill the 3D room</h3><p>Furniture shows as real 3D models at the size it was measured. Tap anything to move it, or add more from the library. Moving house? Try the furniture from your old rooms in the new ones.</p></li>
-        <li><h3>Work out paint and flooring</h3><p>Cutaway knows the wall area once doors and windows are taken off, so it tells you how much paint, flooring and skirting board to buy. No iPhone to hand? Use the <a href="calculator.html">paint and flooring calculator</a>.</p></li>
-        <li><h3>Send it to anyone in 3D</h3><p>Share a link that opens in any browser, on any phone. The room travels inside the link itself, so nothing is uploaded anywhere.</p></li>
-        <li><h3>Open it in Blender at real size</h3><p>Export a folder that rebuilds the room in Blender with blender-anything's own toolkit, in metres, with every object marked as measured, estimated or a guess.</p></li>
-      </ul>
+      <h2>For teachers</h2>
+      <p class="lead-sm">Print a sheet of QR codes and put them round the room. Each one opens a creature on a phone or tablet, with its real size and something true about it. There's nothing to install, no sign-in, and nothing is collected about anyone.</p>
+      <p><a class="btn plain" href="ar/sheet.html">Print the QR sheet</a></p>
     </div>
   </section>
 
   <section class="band white" id="free">
     <div class="wrap">
       <h2>Free means free</h2>
-      <p>There's nothing to buy inside Cutaway and nothing to sign up for. It has no servers, so your rooms stay on your phone unless you share them.</p>
+      <p>There's nothing to buy inside Cutaway and nothing to sign up for. It has no servers, so what your camera sees stays on your phone unless you share it.</p>
       <ul class="free">
         <li>No ads</li><li>No subscriptions</li><li>No pro version</li><li>No account</li><li>No tracking</li><li>Videos stay on your phone</li>
       </ul>
@@ -160,47 +188,57 @@
     <div class="wrap">
       <h2>Questions</h2>
       <details><summary>Will it work on my iPhone?</summary>
-        <p>Yes, on any iPhone with iOS 17 or later. On iPhone Pro models with LiDAR, things you add also hide behind your real furniture and walls, and rooms are measured automatically. On other iPhones they stand in front of everything, and you measure by tapping the corners.</p></details>
+        <p>Yes, on any iPhone with iOS 17 or later. People can walk in front of what you add on iPhone XS, XR and later. On iPhone Pro models with LiDAR (since the 12 Pro), things also go behind your real furniture, and rooms are measured automatically.</p></details>
+      <details><summary>Is there an Android version?</summary>
+        <p>Not of the app. The <a href="ar/index.html">58 creatures you can try in your browser</a> work on Android phones too, and so do rooms that people share with you.</p></details>
       <details><summary>Where do the 3D models come from?</summary>
-        <p>Most are by <a href="https://quaternius.com">Quaternius</a>, who gives them away under CC0, so anyone may use them for anything. You can also add a product from a shop's website or a screenshot, at the size the shop gives.</p></details>
+        <p>Most are by <a href="https://quaternius.com">Quaternius</a>, who gives them away under CC0, so anyone may use them for anything. You can also cut someone out of a photo, or add a product from a shop's website or a screenshot, at the size the shop gives.</p></details>
       <details><summary>How accurate is it?</summary>
-        <p>On iPhone Pro, Apple's room scanner usually gets a wall to within a few centimetres. Tapping corners on other iPhones is a little less exact, so Cutaway helps you check. Every size comes with a ± (how far out it could be), and every measurement is marked measured, estimated or a guess.</p>
-        <p>To make it more exact: finish a trace by aiming at the first corner again, and Cutaway measures how far its tracking drifted and corrects for it. Measure one wall with a tape and Cutaway can correct the whole room to match. You can also lay your robot vacuum's map under the plan, or compare two measurements of the same room.</p></details>
-      <details><summary>Do I need an iPhone Pro?</summary>
-        <p>No. Any iPhone with iOS 17 or later can scan by tapping corners. Pro models with LiDAR scan automatically and also find doors, windows and furniture.</p></details>
-      <details><summary>Where are my rooms kept?</summary>
-        <p>On your iPhone only. Cutaway has no account and no servers. If you delete the app your rooms go with it, so export anything you want to keep.</p></details>
+        <p>Something taped out on your floor is drawn at its real size, and the space left round it is usually right to within a few centimetres. If a gap is that tight, check it with a tape measure before you buy.</p>
+        <p>When you measure a whole room, every size comes with a ± (how far out it could be), and is marked measured, estimated or a guess. You can correct the whole room from one wall measured with a tape.</p></details>
+      <details><summary>Where are my photos, videos and rooms kept?</summary>
+        <p>On your iPhone only. Cutaway has no account and no servers. If you delete the app they go with it, so save anything you want to keep to Photos or Files.</p></details>
       <details><summary>What's inside a share link?</summary>
         <p>The room's name, shape and sizes: walls, doors, windows and furniture, compressed into the link. No photos, no videos and no location. Anyone with the link can see the room, so share it as you would a photo.</p></details>
-      <details><summary>Is there an Android version?</summary>
-        <p>Not yet. Rooms shared from Cutaway open in any browser, including on Android phones.</p></details>
       <details><summary>Where does the idea come from?</summary>
-        <p>Cutaway is built on <a href="https://github.com/TiElixir/blender-anything">blender-anything</a>, an open-source tool that rebuilds real places in Blender from phone video and labels what it measured and what it guessed. The example clip was made with it, and Cutaway's Blender export uses its toolkit.</p></details>
+        <p>Cutaway is built on <a href="https://github.com/TiElixir/blender-anything">blender-anything</a>, an open-source tool that rebuilds real places in Blender from phone video. The room in the videos on this page was made with it, and Cutaway's Blender export uses its toolkit. Cutaway is <a href="https://github.com/fcistud/cutaway">open source</a> as well.</p></details>
     </div>
   </section>
 </main>
 <footer class="site">
   <div class="wrap">
-    <p><a href="privacy.html">Privacy</a> &nbsp; <a href="support.html">Help and contact</a> &nbsp; <a href="r/index.html">Example flat</a> &nbsp; <a href="calculator.html">Paint and flooring calculator</a></p>
+    <p><a href="ar/index.html">Creatures</a> &nbsp; <a href="calculator.html">Paint and flooring calculator</a> &nbsp; <a href="r/index.html">Example flat</a> &nbsp; <a href="support.html">Help and contact</a> &nbsp; <a href="privacy.html">Privacy</a></p>
     <p>Cutaway is built on blender-anything (MIT licence). 3D models by Quaternius (CC0). It is not affiliated with Apple or the Blender Foundation. Blender is a trademark of the Blender Foundation. Apple, iPhone and App Store are trademarks of Apple Inc.</p>
   </div>
 </footer>
+<script>
+  // Clips play while they're on screen, one after another on a phone, and never if motion is turned down.
+  (function () {
+    var all = [].slice.call(document.querySelectorAll(".clips video, .pet video"));
+    var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still || !("IntersectionObserver" in window)) { all.forEach(function (v) { v.controls = true; }); return; }
+    var watch = new IntersectionObserver(function (seen) {
+      seen.forEach(function (s) { if (s.isIntersecting) { var p = s.target.play(); if (p) p.catch(function () {}); } else s.target.pause(); });
+    }, { threshold: 0.5 });
+    all.forEach(function (v) { watch.observe(v); });
+  })();
+</script>
 <script type="module">
   import { decodeLink, mount3D, planSVG, roomStats, fmtArea, fmtLength, defaultUnits } from "./assets/cutaway.js";
   import { SAMPLE_LINK } from "./assets/sample.js";
   import { appStoreLink, campaignFor } from "./assets/config.js";
   const units = (() => { try { return localStorage.getItem("cutaway.units"); } catch { return null; } })() || defaultUnits();
   const app = appStoreLink(campaignFor("website"));
-  // Before launch there's nothing to download, so the example flat leads and the store is mentioned in words.
+  // Before launch there's nothing to download, so the creatures in the browser lead and the store is mentioned in words.
   document.querySelectorAll("[data-get]").forEach((a) => {
     if (app) { a.href = app; return; }
-    const quiet = a.parentElement.querySelector(".btn.quiet");
-    a.textContent = "Try the example flat";
-    a.href = "r/index.html";
-    if (quiet) quiet.remove();
+    a.textContent = "Try it now in your browser";
+    a.href = "ar/index.html";
+    const quiet = a.parentElement.querySelector("[data-try]");
+    if (quiet) { quiet.textContent = "See what the app does"; quiet.href = "#scenes"; }
   });
   if (!app) document.getElementById("availability").textContent =
-    "Coming soon to the App Store, for iPhone with iOS 17 or later. No account needed.";
+    "The app is coming soon to the App Store, for iPhone with iOS 17 or later. It's free, with no ads, no account and nothing to buy.";
   const room = await decodeLink(SAMPLE_LINK);
   const s = roomStats(room);
   document.getElementById("herotb").innerHTML = `

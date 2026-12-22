@@ -91,10 +91,11 @@ final class ClipTests: XCTestCase {
         let clips = [
             Clip(name: "trex", thing: ("trex", 1.4, SIMD2<Float>(-3.3, 1.25), 1.1), acts: [1.2, 3.1]),
             Clip(name: "dance", scene: "dance", lead: 1.6),
-            Clip(name: "sharks", scene: "sharks", lead: 2.2),
-            Clip(name: "snow", scene: "snow", lead: 2.0),
-            Clip(name: "puppies", scene: "puppies", lead: 0.4),
-            Clip(name: "raptors", scene: "raptors"),
+            Clip(name: "sharks", scene: "sharks", lead: 0.6),
+            Clip(name: "snow", scene: "snow", lead: 1.2),
+            Clip(name: "puppies", scene: "puppies", lead: 0.2),
+            Clip(name: "crabs", scene: "crabs", lead: 1.2),
+            Clip(name: "spider", scene: "spider", lead: 0.6),
             Clip(name: "balloon", thing: (balloon.model, 1.7, SIMD2<Float>(-2.75, 1.65), 0.6), acts: [1.4, 3.0]),
         ]
         for c in clips {

@@ -1,10 +1,11 @@
-"""Makes the website's opening clip, its poster and the social preview image from the example video that the tests
-export (the `videos/example-trex.mp4` file on the `screenshots` branch).
+"""Makes the website's films, their posters and the social preview picture from the videos the app makes of its own
+scenes (the `clips` branch; push a commit with [clips] in its message to make them again).
 
-    python3 tools/web_clip.py path/to/example-trex.mp4
+    git fetch origin clips && git archive origin/clips --prefix=clips/ | tar -x -C /tmp
+    python3 tools/web_clip.py /tmp/clips
 
-Writes docs/assets/example-trex.mp4 (540 x 960, small enough for a landing page), docs/assets/example-trex.jpg (the
-poster, mid-roar) and docs/assets/og.png (1200 x 630, for links shared on social sites). Needs ffmpeg and Pillow.
+Writes docs/assets/clips/<name>.mp4 (540 x 960, small enough to play on a landing page), <name>.jpg (its poster) and
+docs/assets/og.png (1200 x 630, for links shared on social sites). Needs ffmpeg and Pillow.
 """
 import os
 import subprocess
@@ -17,54 +18,66 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "docs", "assets")
 FONTS = os.path.join(ROOT, "ios", "Cutaway", "Resources", "Fonts")
 TAPE, INK = (255, 199, 44), (35, 38, 43)
-POSTER_AT = 2.6          # seconds: the T. rex roaring, the camera on it
+# each film, and the moment its poster shows (seconds)
+FILMS = {"trex": 2.6, "dance": 2.4, "sharks": 2.2, "puppies": 2.4, "snow": 3.4, "raptors": 3.0, "balloon": 2.4}
 
 
 def run(*args):
     subprocess.run(args, check=True)
 
 
-def main(src):
-    clip = os.path.join(ASSETS, "example-trex.mp4")
-    poster = os.path.join(ASSETS, "example-trex.jpg")
-    # the clip without its end card (the page says where it's from), small and quick to start
-    seconds = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", src],
-                                   check=True, capture_output=True, text=True).stdout.strip())
-    run("ffmpeg", "-y", "-loglevel", "error", "-i", src, "-t", f"{max(1.0, seconds - 1.0):.3f}", "-an",
-        "-vf", "scale=540:960:flags=lanczos", "-c:v", "libx264", "-preset", "veryfast", "-crf", "26",
-        "-pix_fmt", "yuv420p", "-movflags", "+faststart", clip)
-    run("ffmpeg", "-y", "-loglevel", "error", "-ss", str(POSTER_AT), "-i", src, "-frames:v", "1",
-        "-vf", "scale=540:960:flags=lanczos", "-q:v", "4", poster)
+def still(src, at, dest, size="540:960", quality=5):
+    run("ffmpeg", "-y", "-loglevel", "error", "-ss", str(at), "-i", src, "-frames:v", "1", "-vf", f"scale={size}:flags=lanczos", "-q:v", str(quality), dest)
 
-    # the social image: the clip's frame on the left, the line on tape yellow on the right
-    with tempfile.TemporaryDirectory() as tmp:
-        still = os.path.join(tmp, "still.png")
-        run("ffmpeg", "-y", "-loglevel", "error", "-ss", str(POSTER_AT), "-i", src, "-frames:v", "1", still)
-        frame = Image.open(still).convert("RGB")
+
+def taped(d, xy, words, font, pad=(18, 6, 18, 14), teeth=7):
+    """A line of lettering on a strip of tape with torn ends, as in the app. Returns the strip's height."""
+    l, t, r, b = d.textbbox((0, 0), words, font=font, anchor="ls")
+    asc = -d.textbbox((0, 0), "H", font=font, anchor="ls")[1]
+    x, y = xy
+    w, h = r - l + pad[0] + pad[2], asc + pad[1] + pad[3] + 8
+    edge = [(x + (teeth if i % 2 else 0), y + h * i / 12) for i in range(13)]
+    far = [(x + w - (teeth if i % 2 else 0), y + h * i / 12) for i in range(12, -1, -1)]
+    d.polygon(edge + far, fill=TAPE)
+    d.text((x + pad[0] - l, y + pad[1] + asc + 4), words, font=font, fill=INK, anchor="ls")
+    return h
+
+
+def social(src):
+    """The T. rex across the whole card, with the line taped over the wall, as on the app's first screen."""
     W, H = 1200, 630
-    og = Image.new("RGB", (W, H), TAPE)
-    pic_w = 420
-    k = pic_w / frame.width
-    shot = frame.resize((pic_w, int(frame.height * k)), Image.LANCZOS)
-    top = max(0, (shot.height - H) // 2 - 40)
-    og.paste(shot.crop((0, top, pic_w, top + H)), (W - pic_w, 0))
+    with tempfile.TemporaryDirectory() as tmp:
+        p = os.path.join(tmp, "still.png")
+        still(src, FILMS["trex"], p, size="1080:1920")
+        frame = Image.open(p).convert("RGB")
+    k = W / frame.width
+    shot = frame.resize((W, int(frame.height * k)), Image.LANCZOS)
+    top = int(shot.height * 0.34)
+    og = shot.crop((0, top, W, top + H))
     d = ImageDraw.Draw(og)
-    d.line([(W - pic_w - 2, 0), (W - pic_w - 2, H)], fill=INK, width=4)
-    # tape-measure ticks along the top of the yellow part
-    for i, x in enumerate(range(0, W - pic_w, 12)):
-        h = 30 if i % 10 == 0 else (20 if i % 5 == 0 else 11)
-        d.rectangle([x, 0, x + 2, h], fill=INK)
-    bold = ImageFont.truetype(os.path.join(FONTS, "BarlowCondensed-Bold.ttf"), 96)
-    semi = ImageFont.truetype(os.path.join(FONTS, "BarlowCondensed-SemiBold.ttf"), 40)
-    x = 56
-    d.text((x, 112), "Put anything", font=bold, fill=INK)
-    d.text((x, 206), "in your room.", font=bold, fill=INK)
-    d.text((x, 340), "Film a room, add a T. rex or the sofa", font=semi, fill=INK)
-    d.text((x, 388), "you're eyeing, and see what fits.", font=semi, fill=INK)
-    d.text((x, 500), "Cutaway, free on iPhone", font=semi, fill=INK)
+    bold = lambda s: ImageFont.truetype(os.path.join(FONTS, "BarlowCondensed-Bold.ttf"), s)
+    y = 36
+    y += taped(d, (-8, y), "Put a T. rex", bold(104)) - 4
+    y += taped(d, (18, y), "in your room.", bold(104)) - 4
+    taped(d, (-8, H - 92), "Cutaway, free on iPhone", bold(46), pad=(24, 8, 18, 14))
     og.save(os.path.join(ASSETS, "og.png"))
-    for p in (clip, poster, os.path.join(ASSETS, "og.png")):
-        print(f"{os.path.relpath(p, ROOT)}  {os.path.getsize(p) / 1024:.0f} KB")
+
+
+def main(folder):
+    out = os.path.join(ASSETS, "clips")
+    os.makedirs(out, exist_ok=True)
+    for name, at in FILMS.items():
+        src = os.path.join(folder, name + ".mp4")
+        if not os.path.exists(src):
+            print("missing", src)
+            continue
+        dest = os.path.join(out, name + ".mp4")
+        run("ffmpeg", "-y", "-loglevel", "error", "-i", src, "-an", "-vf", "scale=540:960:flags=lanczos", "-c:v", "libx264", "-preset", "slow", "-crf", "28",
+            "-pix_fmt", "yuv420p", "-movflags", "+faststart", dest)
+        still(src, at, os.path.join(out, name + ".jpg"))
+        print(f"{name}  {os.path.getsize(dest) / 1024:.0f} KB, poster {os.path.getsize(dest[:-4] + '.jpg') / 1024:.0f} KB")
+    if os.path.exists(os.path.join(folder, "trex.mp4")):
+        social(os.path.join(folder, "trex.mp4"))
 
 
 if __name__ == "__main__":
