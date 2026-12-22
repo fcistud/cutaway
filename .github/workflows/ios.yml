@@ -29,21 +29,13 @@ jobs:
         run: xcodebuild -version && brew install xcodegen && cd ios && xcodegen generate
       - name: Check that it's free all through
         run: python3 tools/check_free.py
-      - name: Build for iPhone without signing, to check it compiles
+      # the very archive that goes to the App Store, but for its signature
+      - name: Build for the App Store
         if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[quick]')
-        run: |
-          set -o pipefail
-          cd ios
-          xcodebuild -project Cutaway.xcodeproj -scheme Cutaway -configuration Release \
-            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: unre|BUILD" || true
-          grep -q "BUILD SUCCEEDED" build.log
-      - name: Check the stickers are inside the app, and how big it is
+        run: tools/ci_archive.sh "$RUNNER_TEMP/Cutaway.xcarchive" "${{ github.run_number }}"
+      - name: Check it for what App Store Connect turns away
         if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[quick]')
-        run: |
-          APP=$(find ~/Library/Developer/Xcode/DerivedData -type d -path "*Release-iphoneos/Cutaway.app" | head -1)
-          du -sh "$APP"; ls -la "$APP/PlugIns/CutawayStickers.appex"
-          plutil -p "$APP/PlugIns/CutawayStickers.appex/Info.plist" | grep -E "Identifier|PointIdentifier|DisplayName|Version"
-          test -f "$APP/PlugIns/CutawayStickers.appex/Assets.car"
+        run: python3 tools/ci_check_archive.py "$RUNNER_TEMP/Cutaway.xcarchive"
       - name: Run the unit tests on an iPhone simulator
         env:
           TEST_RUNNER_CUTAWAY_VIDEO_OUT: ${{ runner.temp }}/videos   # the example videos the tests make
@@ -163,43 +155,22 @@ jobs:
   testflight:
     # Secrets (Settings > Secrets and variables > Actions):
     #   TEAM_ID         your 10-character Apple Team ID
-    #   ASC_KEY_ID      App Store Connect API key ID (Users and Access > Integrations, role App Manager)
+    #   ASC_KEY_ID      App Store Connect API key ID (Users and Access > Integrations; the key needs the Admin role)
     #   ASC_ISSUER_ID   the Issuer ID shown on the same page
     #   ASC_KEY_P8      the contents of the downloaded AuthKey_XXXX.p8 file
     if: github.event_name == 'workflow_dispatch' && inputs.upload
     needs: build
     runs-on: macos-latest
-    env:
-      TEAM_ID: ${{ secrets.TEAM_ID }}
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
     steps:
       - uses: actions/checkout@v4
       - name: Generate the Xcode project
-        run: |
-          brew install xcodegen
-          cd ios && xcodegen generate
-      - name: App Store Connect key
+        run: brew install xcodegen && cd ios && xcodegen generate
+      - name: Build for the App Store
+        run: tools/ci_archive.sh "$RUNNER_TEMP/Cutaway.xcarchive" "${{ github.run_number }}"
+      - name: Sign it and upload it to TestFlight
         env:
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/keys"
-          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey.p8"
-      - name: Archive
-        run: |
-          set -o pipefail
-          xcodebuild -project ios/Cutaway.xcodeproj -scheme Cutaway -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Cutaway.xcarchive" \
-            DEVELOPMENT_TEAM="$TEAM_ID" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
-            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" archive | tail -20
-      - name: Upload to App Store Connect
-        run: |
-          set -o pipefail
-          /usr/libexec/PlistBuddy -c "Add :method string app-store-connect" \
-            -c "Add :destination string upload" -c "Add :signingStyle string automatic" \
-            -c "Add :teamID string $TEAM_ID" "$RUNNER_TEMP/ExportOptions.plist"
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Cutaway.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
-            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
-            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tail -20
+        run: tools/ci_upload.sh "$RUNNER_TEMP/Cutaway.xcarchive"

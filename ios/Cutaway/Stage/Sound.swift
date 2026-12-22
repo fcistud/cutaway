@@ -1,5 +1,6 @@
 import Accelerate
 import AVFoundation
+import QuartzCore
 
 /// A sound at a moment of a video.
 struct SoundCue: Codable, Hashable {
@@ -89,7 +90,7 @@ final class StageSound {
 
     func play(_ name: String, gain: Float = 1) {
         guard on, gain > 0.02, let info = SoundBank.info(name), let url = SoundBank.url(name) else { return }
-        let now = ProcessInfo.processInfo.systemUptime
+        let now = CACurrentMediaTime()
         // a herd of footsteps is a herd, not a machine gun
         if now - (lastPlayed[name] ?? 0) < 0.05 { return }
         lastPlayed[name] = now

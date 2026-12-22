@@ -63,6 +63,8 @@ targets:
         NSCameraUsageDescription: Cutaway shows your room through the camera, to put things in it, film it and measure it. Everything it sees stays on your iPhone.
         NSMicrophoneUsageDescription: Cutaway records your voice in the videos you film, if you turn the microphone on. It stays on your iPhone.
         NSPhotoLibraryAddUsageDescription: Cutaway saves the pictures and videos you make to your photo library when you ask it to.
+        # never asked: photos are picked in Apple's own picker. Apple wants a reason from any app that saves to Photos.
+        NSPhotoLibraryUsageDescription: Cutaway only opens the photos you pick, to cut things out of them.
         CutawayLead: $(CUTAWAY_LEAD)
         ITSAppUsesNonExemptEncryption: false
         CFBundleURLTypes:

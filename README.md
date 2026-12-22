@@ -18,7 +18,7 @@ Every earlier version is kept on its own branch: see [VERSIONS.md](VERSIONS.md).
 | `docs/` | The website, served free by GitHub Pages: landing page, 58 creatures to see in your room from the browser and a sheet of QR codes for classrooms (`docs/ar/`), the shared-room viewer with its furniture check (`docs/r/`), the paint and flooring calculator, privacy policy and help page. |
 | `user-site/` | Two files for your `fcistud.github.io` repository: shared links that open straight in the app, and a `robots.txt` that points search engines at the sitemap. Optional. |
 | `tools/` | The share-link and room format reference, the tracing maths reference, the tests for the Blender exports, the generator for the Swift test cases, the icon and screenshot scripts, the builders of the 3D library (`library/`), the sounds (`sounds/`), the stickers (`stickers/`) and the creature pages (`web_ar/`), the example clip's Blender scripts (`example_clip/`) and the website's films (`web_clip.py`). |
-| `.github/workflows/ios.yml` | Builds the app and runs its tests on GitHub's Macs, and uploads to TestFlight when you ask. |
+| `.github/workflows/ios.yml` | Builds the app and runs its tests on GitHub's Macs, and uploads to TestFlight when you ask (`tools/ci_*`). |
 
 ## Features
 
@@ -77,7 +77,14 @@ cd ios && xcodegen generate && open Cutaway.xcodeproj
 
 Pick your team under Signing & Capabilities, plug in your iPhone and press Run. A free Apple ID is enough to run it on your own phone; publishing needs the paid Apple Developer Program ($99 a year).
 
-**Without a Mac**: push to GitHub. The `iPhone app` workflow builds it on GitHub's Macs on every push, which is free for public repositories. To get it on your phone, join the Apple Developer Program, create the app in App Store Connect, add the four secrets listed at the top of `.github/workflows/ios.yml`, then run the workflow by hand with **Also upload to TestFlight** ticked. Install TestFlight on your iPhone to test it.
+**Without a Mac**: push to GitHub. The `iPhone app` workflow builds it on GitHub's Macs on every push, free for public repositories, makes the very archive the App Store gets, and checks it for what App Store Connect turns uploads away for (`tools/ci_check_archive.py`). To get it on your phone:
+
+1. Join the Apple Developer Program.
+2. At developer.apple.com/account > Identifiers, add an App ID (App, Explicit) with your bundle ID. It needs no capabilities. The stickers' own ID is added for you later.
+3. In App Store Connect > Apps, make a new app with that bundle ID.
+4. In App Store Connect > Users and Access > Integrations, make an API key with **Admin** access (press Request Access the first time). Only an Admin key can sign with the certificate Apple keeps for you, and that's what makes this work without a Mac. Download the key; Apple offers it once.
+5. In this repository's Settings > Secrets and variables > Actions, add `TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_P8` (everything in the downloaded file). Then delete the file: whoever has it can change your App Store account.
+6. Under Actions, run the `iPhone app` workflow with **Also upload to TestFlight** ticked, and install TestFlight on your iPhone. If something is missing, the last step says what, in plain words.
 
 On a device without a camera (the Simulator), or if the camera isn't allowed, the camera screen offers the example room, and Rooms has an example flat, so every feature can be tried without a room to hand.
 
