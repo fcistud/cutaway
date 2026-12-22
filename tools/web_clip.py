@@ -1,8 +1,10 @@
 """Makes the website's films, their posters and the social preview picture from the videos the app makes of its own
-scenes (the `clips` branch; push a commit with [clips] in its message to make them again).
+scenes (the `clips` branch; push a commit with [clips] in its message to make them again) and of its example (the
+`test-videos` branch, made by every full run).
 
-    git fetch origin clips && git archive origin/clips --prefix=clips/ | tar -x -C /tmp
-    python3 tools/web_clip.py /tmp/clips
+    mkdir -p /tmp/films && git fetch origin clips test-videos
+    git archive origin/clips | tar -x -C /tmp/films && git archive origin/test-videos | tar -x -C /tmp/films
+    python3 tools/web_clip.py /tmp/films
 
 Writes docs/assets/clips/<name>.mp4 (540 x 960, small enough to play on a landing page), <name>.jpg (its poster) and
 docs/assets/og.png (1200 x 630, for links shared on social sites). Needs ffmpeg and Pillow.
@@ -18,8 +20,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "docs", "assets")
 FONTS = os.path.join(ROOT, "ios", "Cutaway", "Resources", "Fonts")
 TAPE, INK = (255, 199, 44), (35, 38, 43)
-# each film, and the moment its poster shows (seconds)
-FILMS = {"trex": 2.6, "dance": 2.4, "sharks": 2.2, "puppies": 2.4, "snow": 3.4, "raptors": 3.0, "balloon": 2.4}
+# each film: the video it comes from, the moment its poster shows, and where it starts and ends (seconds)
+FILMS = {"trex": ("example-trex", 2.81, 1.0, 5.0), "dance": ("dance", 2.4, 0.5, 5), "sharks": ("sharks", 2.6, 0.4, 5), "puppies": ("puppies", 3.2, 0.6, 5),
+         "snow": ("snow", 3.6, 0.6, 5), "crabs": ("crabs", 2.9, 0.6, 5), "balloon": ("balloon", 2.4, 0.9, 5)}
 
 
 def run(*args):
@@ -48,7 +51,7 @@ def social(src):
     W, H = 1200, 630
     with tempfile.TemporaryDirectory() as tmp:
         p = os.path.join(tmp, "still.png")
-        still(src, FILMS["trex"], p, size="1080:1920")
+        still(src, FILMS["trex"][1], p, size="1080:1920")
         frame = Image.open(p).convert("RGB")
     k = W / frame.width
     shot = frame.resize((W, int(frame.height * k)), Image.LANCZOS)
@@ -66,18 +69,18 @@ def social(src):
 def main(folder):
     out = os.path.join(ASSETS, "clips")
     os.makedirs(out, exist_ok=True)
-    for name, at in FILMS.items():
-        src = os.path.join(folder, name + ".mp4")
+    for name, (source, at, start, end) in FILMS.items():
+        src = os.path.join(folder, source + ".mp4")
         if not os.path.exists(src):
             print("missing", src)
             continue
         dest = os.path.join(out, name + ".mp4")
-        run("ffmpeg", "-y", "-loglevel", "error", "-i", src, "-an", "-vf", "scale=540:960:flags=lanczos", "-c:v", "libx264", "-preset", "slow", "-crf", "28",
-            "-pix_fmt", "yuv420p", "-movflags", "+faststart", dest)
+        run("ffmpeg", "-y", "-loglevel", "error", "-i", src, "-ss", str(start), "-to", str(end), "-an", "-vf", "scale=540:960:flags=lanczos", "-c:v", "libx264",
+            "-preset", "slow", "-crf", "27", "-pix_fmt", "yuv420p", "-movflags", "+faststart", dest)
         still(src, at, os.path.join(out, name + ".jpg"))
         print(f"{name}  {os.path.getsize(dest) / 1024:.0f} KB, poster {os.path.getsize(dest[:-4] + '.jpg') / 1024:.0f} KB")
-    if os.path.exists(os.path.join(folder, "trex.mp4")):
-        social(os.path.join(folder, "trex.mp4"))
+    if os.path.exists(os.path.join(folder, "example-trex.mp4")):
+        social(os.path.join(folder, "example-trex.mp4"))
 
 
 if __name__ == "__main__":
