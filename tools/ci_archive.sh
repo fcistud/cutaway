@@ -10,3 +10,5 @@ xcodebuild -project Cutaway.xcodeproj -scheme Cutaway -configuration Release -de
   -archivePath "$OUT" CURRENT_PROJECT_VERSION="$BUILD" CODE_SIGNING_ALLOWED=NO archive 2>&1 \
   | tee archive.log | grep -E "error:|warning: unre|ARCHIVE" || true
 grep -q "ARCHIVE SUCCEEDED" archive.log
+# GLTFKit2 reads the size of the model files, and has no privacy manifest of its own to say so
+cp ../tools/GLTFKit2.xcprivacy "$OUT/Products/Applications/Cutaway.app/Frameworks/GLTFKit2.framework/PrivacyInfo.xcprivacy"

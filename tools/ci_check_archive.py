@@ -49,6 +49,7 @@ s = plist(os.path.join(stickers, "Info.plist"))
 need(s["CFBundleIdentifier"].startswith(i["CFBundleIdentifier"] + "."), "the stickers' bundle ID must start with the app's")
 for k in ("CFBundleShortVersionString", "CFBundleVersion"):
     need(s[k] == i[k], f"the stickers' {k} is {s[k]}, the app's {i[k]}")
+need(s.get("UIDeviceFamily") == [1], f"the stickers should be for iPhone only, and say {s.get('UIDeviceFamily')}")
 need(s["NSExtension"]["NSExtensionPointIdentifier"] == "com.apple.message-payload-provider", "the stickers aren't a sticker pack")
 need(os.path.exists(os.path.join(stickers, "Assets.car")), "the stickers have no icon")
 pack = os.path.join(stickers, "Sticker Pack.stickerpack")
