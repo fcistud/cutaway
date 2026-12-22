@@ -1,10 +1,10 @@
-# Builds the iPhone app on GitHub's Macs, so you can check it compiles without owning a Mac.
-# Free for public repositories. Run "Upload to TestFlight" by hand once the four secrets below are set.
+# Builds the iPhone app on GitHub's Macs, so you can check it works without owning a Mac. Free for public repositories.
+# Run "Upload to TestFlight" by hand once the four secrets below are set (see README, "Put it on the App Store").
 name: iPhone app
 
 on:
   push:
-    paths: ["ios/**", "tools/screenshots.sh", "tools/frame_screenshots.py", ".github/workflows/ios.yml"]
+    paths: ["ios/**", "tools/screenshots.sh", "tools/frame_screenshots.py", "tools/ci_*.sh", ".github/workflows/ios.yml"]
   pull_request:
     paths: ["ios/**"]
   workflow_dispatch:
@@ -14,88 +14,111 @@ on:
         type: boolean
         default: false
 
+# In a commit message, [quick] only compiles and runs the unit tests, and [pictures] only takes the screenshots.
 jobs:
   build:
+    name: Build and unit tests
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[pictures]')
     runs-on: macos-latest
     permissions:
-      contents: write          # to save the screenshots to the "screenshots" branch
-    env:
-      # put [quick] in a commit message to only compile and test: no device build, no screenshots
-      FULL: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[quick]') }}
+      contents: write          # to save the videos the tests make to the "test-videos" branch
     steps:
       - uses: actions/checkout@v4
-      - name: Xcode version
-        run: xcodebuild -version
       - name: Generate the Xcode project
-        run: |
-          brew install xcodegen
-          cd ios && xcodegen generate
-      - name: Build without signing, to check it compiles
-        if: env.FULL == 'true'
+        run: xcodebuild -version && brew install xcodegen && cd ios && xcodegen generate
+      - name: Check that it's free all through
+        run: python3 tools/check_free.py
+      - name: Build for iPhone without signing, to check it compiles
+        if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[quick]')
         run: |
           set -o pipefail
           cd ios
           xcodebuild -project Cutaway.xcodeproj -scheme Cutaway -configuration Release \
             -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: unre|BUILD" || true
           grep -q "BUILD SUCCEEDED" build.log
-      - name: Pick the biggest iPhone simulator
-        run: |
-          xcrun simctl list devices available --json | python3 -c '
-          import json, sys
-          runtimes = json.load(sys.stdin)["devices"]
-          ios = sorted((k for k in runtimes if ".iOS-" in k), key=lambda k: [int(x) for x in k.split(".iOS-")[1].split("-")])
-          for k in reversed(ios):
-              phones = [d for d in runtimes[k] if d["name"].startswith("iPhone")]
-              if phones:
-                  rank = lambda d: (0 if "Pro Max" in d["name"] else 1 if " Pro" in d["name"] else 2,
-                                    [-int(t) if t.isdigit() else 0 for t in d["name"].split()])
-                  best = min(phones, key=rank)
-                  print("SIM=" + best["udid"]); print("SIM_NAME=" + best["name"]); break
-          ' >> "$GITHUB_ENV"
-          cat "$GITHUB_ENV"
-      - name: Run the tests on an iPhone simulator
+      - name: Run the unit tests on an iPhone simulator
         env:
           TEST_RUNNER_CUTAWAY_VIDEO_OUT: ${{ runner.temp }}/videos   # the example videos the tests make
-          TEST_RUNNER_CUTAWAY_FLOW_OUT: ${{ runner.temp }}/flows     # pictures taken while tapping through the app
         run: |
           set -o pipefail
-          cd ios
+          eval "$(bash tools/ci_simulator.sh | sed 's/=\(.*\)/="\1"/')"
           echo "Simulator: $SIM_NAME ($SIM)"
-          xcodebuild -project Cutaway.xcodeproj -scheme Cutaway -destination "id=$SIM" -derivedDataPath build \
+          cd ios
+          xcodebuild -project Cutaway.xcodeproj -scheme Cutaway -destination "id=$SIM" -derivedDataPath build -only-testing:CutawayTests \
             CODE_SIGNING_ALLOWED=NO test 2>&1 | tee test.log \
             | grep -E "error:|Test Case .*(passed|failed)|Executed|TEST (SUCCEEDED|FAILED)|Fatal error|Crash" || true
           grep -q "TEST SUCCEEDED" test.log
-      - name: Take screenshots of every screen
-        if: env.FULL == 'true'
+      - name: Keep the videos
+        if: github.event_name == 'push'
+        continue-on-error: true
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash tools/ci_save.sh "$RUNNER_TEMP/videos" test-videos
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: logs, path: ios/*.log, if-no-files-found: ignore }
+
+  taps:
+    name: Tap through the app
+    if: github.event_name != 'push' || !(contains(github.event.head_commit.message, '[quick]') || contains(github.event.head_commit.message, '[pictures]'))
+    runs-on: macos-latest
+    permissions:
+      contents: write          # to save pictures of each step to the "test-taps" branch
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate the Xcode project
+        run: brew install xcodegen && cd ios && xcodegen generate
+      - name: Tap through the app on an iPhone simulator
+        env:
+          TEST_RUNNER_CUTAWAY_FLOW_OUT: ${{ runner.temp }}/flows
+        run: |
+          set -o pipefail
+          eval "$(bash tools/ci_simulator.sh | sed 's/=\(.*\)/="\1"/')"
+          cd ios
+          xcodebuild -project Cutaway.xcodeproj -scheme Cutaway -destination "id=$SIM" -derivedDataPath build -only-testing:CutawayUITests \
+            CODE_SIGNING_ALLOWED=NO test 2>&1 | tee taps.log \
+            | grep -E "error:|Test Case .*(passed|failed)|Executed|TEST (SUCCEEDED|FAILED)|ACCESSIBILITY|Fatal error|Crash" || true
+          grep -q "TEST SUCCEEDED" taps.log
+      - name: Keep the pictures
+        if: always() && github.event_name == 'push'
+        continue-on-error: true
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash tools/ci_save.sh "$RUNNER_TEMP/flows" test-taps
+
+  pictures:
+    name: App Store pictures
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[quick]')
+    runs-on: macos-latest
+    permissions:
+      contents: write          # to save the pictures to the "screenshots" branch
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate the Xcode project
+        run: brew install xcodegen && cd ios && xcodegen generate
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          bash tools/ci_simulator.sh | tee -a "$GITHUB_ENV"
+          cd ios
+          xcodebuild -project Cutaway.xcodeproj -scheme Cutaway -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee pictures.log | grep -E "error:|BUILD" || true
+          grep -q "BUILD SUCCEEDED" pictures.log
+      - name: Take pictures of every screen
         run: |
           bash tools/screenshots.sh "$SIM" ios/build/Build/Products/Debug-iphonesimulator/Cutaway.app "$RUNNER_TEMP/shots"
-          mkdir -p "$RUNNER_TEMP/shots/videos" && cp "$RUNNER_TEMP"/videos/*.mp4 "$RUNNER_TEMP/shots/videos/" || true
-          mkdir -p "$RUNNER_TEMP/shots/flows" && cp "$RUNNER_TEMP"/flows/*.png "$RUNNER_TEMP/shots/flows/" || true
           echo "$SIM_NAME, $(date -u), ${GITHUB_SHA}" > "$RUNNER_TEMP/shots/README.txt"
-      - name: Frame the App Store screenshots
-        if: env.FULL == 'true'
+      - name: Frame them for the App Store
         continue-on-error: true
         run: |
           python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
           python3 tools/frame_screenshots.py "$RUNNER_TEMP/shots" "$RUNNER_TEMP/shots/appstore"
-      - name: Save the screenshots to the screenshots branch
-        if: always() && env.FULL == 'true' && github.event_name == 'push' && hashFiles('ios/build/Build/Products/Debug-iphonesimulator/Cutaway.app/Info.plist') != ''
+      - name: Save them to the screenshots branch
+        if: always() && github.event_name == 'push'
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          cd "$RUNNER_TEMP/shots"
-          git init -q -b screenshots
-          git add -A
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -qm "Screenshots of ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" screenshots
-      - name: Keep the logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: logs
-          path: ios/*.log
-          if-no-files-found: ignore
+        run: bash tools/ci_save.sh "$RUNNER_TEMP/shots" screenshots
 
   testflight:
     # Secrets (Settings > Secrets and variables > Actions):
