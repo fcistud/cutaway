@@ -113,7 +113,7 @@ final class CameraModel: ObservableObject {
         self.store = store
         guard !opened else { resume(); return }
         opened = true
-        if ScreenshotMode.on || !ARCamera.isSupported { useExample(); return }
+        if ScreenshotMode.on || !PhoneCamera.isSupported { useExample(); return }
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized: useCamera()
         case .notDetermined:
@@ -128,7 +128,7 @@ final class CameraModel: ObservableObject {
         let ok = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
         microphone = ok && UserDefaults.standard.bool(forKey: "camera.voice")
         StageSound.session(microphone: microphone)
-        let c = ARCamera(stage: stage.scene)
+        let c = PhoneCamera(stage: stage.scene)
         begin(c)
     }
 

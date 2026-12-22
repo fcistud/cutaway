@@ -8,7 +8,7 @@ import UIKit
 /// films. A recording is the plain camera picture plus everything needed to draw the stage again, sharper, afterwards:
 /// shot.mp4 (turned upright), camera.json (the camera's path), people.bin, mesh.bin (LiDAR) and a script for Blender.
 @MainActor
-final class ARCamera: NSObject, LiveCamera {
+final class PhoneCamera: NSObject, LiveCamera {
     private let arView = ARSCNView(frame: .zero)
     private let film = ARFilm()
     private let finder = SurfaceFinder()

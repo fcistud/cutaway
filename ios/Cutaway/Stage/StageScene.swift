@@ -114,16 +114,16 @@ class StageScene {
         floor.castsShadow = false
         scene.rootNode.addChildNode(floor)
 
-        let light = SCNLight()
-        light.type = .directional
-        light.castsShadow = true
-        light.shadowMode = .deferred
-        light.shadowColor = UIColor(white: 0, alpha: 0.42)
-        light.shadowRadius = 8
-        light.shadowSampleCount = 12
-        light.shadowMapSize = CGSize(width: 2048, height: 2048)
-        light.automaticallyAdjustsShadowProjection = true
-        sun.light = light
+        let lamp = SCNLight()
+        lamp.type = .directional
+        lamp.castsShadow = true
+        lamp.shadowMode = .deferred
+        lamp.shadowColor = UIColor(white: 0, alpha: 0.42)
+        lamp.shadowRadius = 8
+        lamp.shadowSampleCount = 12
+        lamp.shadowMapSize = CGSize(width: 2048, height: 2048)
+        lamp.automaticallyAdjustsShadowProjection = true
+        sun.light = lamp
         scene.rootNode.addChildNode(sun)
         face(SIMD2<Float>(0, -1))
         ambient.light = SCNLight()

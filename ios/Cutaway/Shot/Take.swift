@@ -1,4 +1,5 @@
 import Foundation
+import simd
 
 /// Everything added to one video: the things in it, the weather, and the sound. Saved beside the video as take.json,
 /// so nothing you do to it is final.
