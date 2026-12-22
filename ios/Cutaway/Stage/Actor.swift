@@ -270,14 +270,14 @@ final class StageActor {
             if d <= near {
                 if case .go = mind { mind = .stay; if !script.isEmpty { next() } }
             } else {
-                let heading = atan2(to.x, to.y), off = abs(Angle.wrap(heading - yaw))
+                let heading = atan2(to.x, to.y), off = abs(Heading.wrap(heading - yaw))
                 let agile = max(1.6, min(6, 2.0 + 1.6 / max(0.15, size)))
-                yaw = Angle.turn(yaw, towards: heading, by: agile * dt)
+                yaw = Heading.turn(yaw, towards: heading, by: agile * dt)
                 let v = cruise(run: run)
                 wanted = v * (off < 0.5 ? 1 : max(0.08, cos(min(off, 1.5)) * 0.7)) * (near == 0 ? 1 : min(1, d / (0.35 * v + 0.1)))
             }
-        } else if let f = face, !busy, abs(Angle.wrap(f - yaw)) > 0.25 {
-            yaw = Angle.turn(yaw, towards: f, by: 2.5 * dt)
+        } else if let f = face, !busy, abs(Heading.wrap(f - yaw)) > 0.25 {
+            yaw = Heading.turn(yaw, towards: f, by: 2.5 * dt)
         }
         speed += (wanted - speed) * min(1, dt * (wanted > speed ? 4 : 7))
         if wanted == 0 && speed < 0.02 { speed = 0 }
@@ -403,7 +403,7 @@ final class StageActor {
     }
 
     func set(size s: Float) { size = max(0.01, min(30, s)); settle() }
-    func set(yaw y: Float) { yaw = Angle.wrap(y); settle() }
+    func set(yaw y: Float) { yaw = Heading.wrap(y); settle() }
 }
 
 extension LibraryItem {

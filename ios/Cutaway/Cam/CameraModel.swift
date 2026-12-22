@@ -573,7 +573,7 @@ struct WallGap: Equatable, Identifiable {
             let along = abs(simd_dot(at - c, SIMD2<Float>(-n.y, n.x)))
             guard off < 0.22, along < w.width / 2 + 0.4 else { continue }
             let turned = atan2(n.x, n.y)
-            guard abs(Angle.wrap(turned - yaw)) < 0.75 else { continue }
+            guard abs(Heading.wrap(turned - yaw)) < 0.75 else { continue }
             if off < (best?.0 ?? .greatestFiniteMagnitude) { best = (off, at + n * (depth / 2 - simd_dot(at - c, n)), turned) }
         }
         return best.map { ($0.1, $0.2) }

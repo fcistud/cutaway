@@ -99,7 +99,7 @@ final class StageTests: XCTestCase {
         _ = run(shark, 14) { s in
             XCTAssertEqual(simd_length(s.at), 1.5, accuracy: 0.6)
             let now = atan2(s.at.x, s.at.y)
-            turned += Angle.wrap(now - last); last = now
+            turned += Heading.wrap(now - last); last = now
         }
         XCTAssertGreaterThan(abs(turned), 3, "round and round")
     }
@@ -142,7 +142,7 @@ final class StageTests: XCTestCase {
         for (t, was) in seen {
             let now = try XCTUnwrap(copy.pose(at: Double(t)))
             XCTAssertLessThan(simd_distance(now.at, was.at), 0.01, "at \(t)")
-            XCTAssertLessThan(abs(Angle.wrap(now.yaw - was.yaw)), 0.02, "at \(t)")
+            XCTAssertLessThan(abs(Heading.wrap(now.yaw - was.yaw)), 0.02, "at \(t)")
             XCTAssertEqual(now.clip, was.clip, "at \(t)")
             XCTAssertEqual(now.clipTime, was.clipTime, accuracy: 0.03, "at \(t)")
         }

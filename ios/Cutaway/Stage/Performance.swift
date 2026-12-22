@@ -23,7 +23,7 @@ struct Pose: Equatable {
     var stretch: Float = 1
 }
 
-enum Angle {
+enum Heading {
     static func wrap(_ a: Float) -> Float {
         var x = a.truncatingRemainder(dividingBy: 2 * .pi)
         if x > .pi { x -= 2 * .pi }
@@ -108,7 +108,7 @@ struct Performance: Codable, Hashable {
             let k = (t - t0) / max(1e-5, key(i + 1, 0) - t0)
             func mix(_ j: Int) -> Float { key(i, j) + (key(i + 1, j) - key(i, j)) * k }
             p.at = SIMD3<Float>(mix(1), mix(2), mix(3))
-            p.yaw = Angle.mix(key(i, 4), key(i + 1, 4), k)
+            p.yaw = Heading.mix(key(i, 4), key(i + 1, 4), k)
             p.size = mix(5)
             p.tilt = mix(6)
             p.stretch = mix(7)
