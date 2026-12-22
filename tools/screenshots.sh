@@ -20,8 +20,17 @@ shoot() {   # shoot <file name> <screen> [more launch arguments]
   xcrun simctl terminate "$SIM" "$BUNDLE" >/dev/null 2>&1 || true
   xcrun simctl launch "$SIM" "$BUNDLE" -screenshots "$@" >/dev/null
   sleep "${WAIT:-5}"
-  xcrun simctl io "$SIM" screenshot --type=png "$OUT/$name.png" >/dev/null 2>&1
-  echo "took $name"
+  # some of GitHub's Macs are slow: take it again until it's more than the launch screen's one flat colour, and has
+  # stopped changing
+  local last=0 now=0 try
+  for try in 1 2 3 4 5 6 7 8 9 10; do
+    xcrun simctl io "$SIM" screenshot --type=png "$OUT/$name.png" >/dev/null 2>&1
+    now=$(stat -f%z "$OUT/$name.png")
+    if [ "$now" -gt 120000 ] && [ $(( (now > last ? now - last : last - now) * 100 )) -le "$now" ]; then break; fi
+    last=$now
+    sleep 3
+  done
+  echo "took $name (look $try)"
 }
 
 WAIT=14 shoot warmup home          # the first launch is slow, and draws every sticker once
