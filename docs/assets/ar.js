@@ -15,6 +15,14 @@ function quickLook() {
   return Boolean(a.relList && a.relList.supports && a.relList.supports("ar"));
 }
 
+/** Some old or locked-down browsers can't draw in 3D. */
+function draws3D() {
+  try {
+    const c = document.createElement("canvas");
+    return Boolean(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch { return false; }
+}
+
 /** Points "See the app" at the App Store once the app is there. */
 export function links() {
   const app = appStoreLink(campaignFor("webar"));
@@ -82,7 +90,16 @@ export function start(it) {
   }
 
   // tap it, or the button, and it does its trick with its sound
-  const view = $("view");
+  let view = $("view");
+  if (!draws3D()) {
+    // its picture will do
+    const still = new Image();
+    still.src = view.getAttribute("poster");
+    still.alt = it.name;
+    still.className = "still";
+    view.replaceWith(still);
+    view = still;
+  }
   let sound, quiet;
   function perform() {
     if (it.speaks == null) return;

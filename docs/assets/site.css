@@ -23,7 +23,8 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; }
+/* strips run from edge to edge; where scrollbars take up room, that's a little wider than the page */
+html { -webkit-text-size-adjust: 100%; overflow-x: hidden; }
 body {
   margin: 0; background: var(--paper); color: var(--ink);
   font: 400 17px/1.55 var(--sans);
@@ -329,6 +330,7 @@ legend { font: 700 24px/1.1 var(--narrow); padding: 0; margin-bottom: 8px; }
 .ar-view { position: relative; aspect-ratio: 1; max-height: 62vh; width: 100%; }
 .ar-view model-viewer { width: 100%; height: 100%; --poster-color: transparent; --progress-bar-color: var(--tape); --progress-bar-height: 4px; background: transparent; cursor: grab; }
 .ar-view model-viewer:active { cursor: grabbing; }
+.ar-view .still { display: block; width: 100%; height: 100%; object-fit: contain; padding: 10%; cursor: pointer; }
 .hear { position: absolute; right: 12px; bottom: 12px; font: 600 17px/1 var(--narrow); color: var(--ink); background: #fff; border: 2px solid var(--ink); padding: 10px 14px; cursor: pointer; }
 .hear:hover { background: var(--tape); }
 .ar-stage .titleblock { border: 0; border-top: 2px solid var(--ink); margin: 0; }
