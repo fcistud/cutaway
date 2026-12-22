@@ -14,11 +14,12 @@ on:
         type: boolean
         default: false
 
-# In a commit message, [quick] only compiles and runs the unit tests, and [pictures] only takes the screenshots.
+# In a commit message, [quick] only compiles and runs the unit tests, [pictures] only takes the screenshots, and [clips]
+# only makes the videos for the website and the App Store preview.
 jobs:
   build:
     name: Build and unit tests
-    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[pictures]')
+    if: github.event_name != 'push' || !(contains(github.event.head_commit.message, '[pictures]') || contains(github.event.head_commit.message, '[clips]'))
     runs-on: macos-latest
     permissions:
       contents: write          # to save the videos the tests make to the "test-videos" branch
@@ -61,7 +62,7 @@ jobs:
 
   taps:
     name: Tap through the app
-    if: github.event_name != 'push' || !(contains(github.event.head_commit.message, '[quick]') || contains(github.event.head_commit.message, '[pictures]'))
+    if: github.event_name != 'push' || !(contains(github.event.head_commit.message, '[quick]') || contains(github.event.head_commit.message, '[pictures]') || contains(github.event.head_commit.message, '[clips]'))
     runs-on: macos-latest
     permissions:
       contents: write          # to save pictures of each step to the "test-taps" branch
@@ -93,7 +94,7 @@ jobs:
 
   pictures:
     name: App Store pictures
-    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[quick]')
+    if: github.event_name != 'push' || !(contains(github.event.head_commit.message, '[quick]') || contains(github.event.head_commit.message, '[clips]'))
     runs-on: macos-latest
     permissions:
       contents: write          # to save the pictures to the "screenshots" branch
@@ -123,6 +124,31 @@ jobs:
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash tools/ci_save.sh "$RUNNER_TEMP/shots" screenshots
+
+  clips:
+    name: Videos for the website
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[clips]')
+    runs-on: macos-latest
+    permissions:
+      contents: write          # to save the videos to the "clips" branch
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate the Xcode project
+        run: brew install xcodegen && cd ios && xcodegen generate
+      - name: Play each scene on the example clip and film it
+        env:
+          TEST_RUNNER_CUTAWAY_CLIPS_OUT: ${{ runner.temp }}/clips
+        run: |
+          set -o pipefail
+          eval "$(bash tools/ci_simulator.sh | sed 's/=\(.*\)/="\1"/')"
+          cd ios
+          xcodebuild -project Cutaway.xcodeproj -scheme Cutaway -destination "id=$SIM" -derivedDataPath build -only-testing:CutawayTests/ClipTests \
+            CODE_SIGNING_ALLOWED=NO test 2>&1 | tee clips.log | grep -E "error:|Test Case .*(passed|failed)|TEST (SUCCEEDED|FAILED)|Fatal error" || true
+          grep -q "TEST SUCCEEDED" clips.log
+      - name: Save them to the clips branch
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash tools/ci_save.sh "$RUNNER_TEMP/clips" clips
 
   testflight:
     # Secrets (Settings > Secrets and variables > Actions):
