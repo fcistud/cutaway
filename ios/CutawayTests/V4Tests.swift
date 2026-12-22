@@ -431,7 +431,7 @@ final class CameraFlowTests: XCTestCase {
         let id = try XCTUnwrap(model.stage.cast.first?.id)
         model.stage.perform(id)
         model.add("shiba")
-        await wait(1.3)
+        await wait(20) { model.seconds > 1.3 }          // by the film's own clock: a busy Mac films fewer pictures
         model.toggleFilm()
         await wait(10) { model.review != nil || model.problem != nil }
         let studio = try XCTUnwrap(model.review, model.problem ?? "no video")
