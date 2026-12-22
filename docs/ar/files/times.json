@@ -1,0 +1,274 @@
+{
+"alpaca": {
+"seconds": 8.958,
+"speaks": 3.9583333333333335
+},
+"anglerfish": {
+"seconds": 4.833,
+"speaks": 2.0833333333333335
+},
+"astro-bee": {
+"seconds": 3.292,
+"speaks": 0.7916666666666666
+},
+"astro-flamingo": {
+"seconds": 3.292,
+"speaks": 0.7916666666666666
+},
+"astro-frog": {
+"seconds": 3.292,
+"speaks": 0.7916666666666666
+},
+"astro-panda": {
+"seconds": 3.292,
+"speaks": 0.7916666666666666
+},
+"bee": {
+"seconds": 3.0,
+"speaks": 0.9166666666666666
+},
+"blobfish": {
+"seconds": 4.833,
+"speaks": 2.0833333333333335
+},
+"blue-tang": {
+"seconds": 4.833,
+"speaks": 2.0833333333333335
+},
+"brachio": {
+"seconds": 10.0,
+"speaks": 4.041666666666667
+},
+"brachio-real": {
+"seconds": 10.0,
+"speaks": 4.041666666666667
+},
+"bull": {
+"seconds": 7.292,
+"speaks": 3.125
+},
+"bunny": {
+"seconds": 5.875,
+"speaks": 1.875
+},
+"chest": {
+"seconds": 0.042,
+"speaks": null
+},
+"clownfish": {
+"seconds": 4.833,
+"speaks": 2.0833333333333335
+},
+"cow": {
+"seconds": 7.292,
+"speaks": 3.125
+},
+"crab": {
+"seconds": 5.458,
+"speaks": 2.2916666666666665
+},
+"deer": {
+"seconds": 7.083,
+"speaks": 3.125
+},
+"dolphin": {
+"seconds": 7.333,
+"speaks": 1.0
+},
+"dolphin-real": {
+"seconds": 7.333,
+"speaks": 1.0
+},
+"donkey": {
+"seconds": 7.083,
+"speaks": 3.125
+},
+"fox": {
+"seconds": 7.625,
+"speaks": 3.125
+},
+"frog": {
+"seconds": 5.375,
+"speaks": 2.2916666666666665
+},
+"goblin": {
+"seconds": 5.458,
+"speaks": 2.2916666666666665
+},
+"goldfish": {
+"seconds": 4.833,
+"speaks": 2.0833333333333335
+},
+"great-white": {
+"seconds": 7.542,
+"speaks": 1.0
+},
+"great-white-real": {
+"seconds": 7.542,
+"speaks": 1.0
+},
+"heart": {
+"seconds": 0.042,
+"speaks": null
+},
+"horse": {
+"seconds": 7.292,
+"speaks": 3.125
+},
+"husky": {
+"seconds": 7.458,
+"speaks": 3.125
+},
+"koi": {
+"seconds": 4.833,
+"speaks": 2.0833333333333335
+},
+"manta": {
+"seconds": 8.458,
+"speaks": 1.0
+},
+"manta-real": {
+"seconds": 8.458,
+"speaks": 1.0
+},
+"mech-bee": {
+"seconds": 7.083,
+"speaks": 3.125
+},
+"mech-flamingo": {
+"seconds": 7.083,
+"speaks": 3.125
+},
+"mech-frog": {
+"seconds": 7.083,
+"speaks": 3.125
+},
+"mech-panda": {
+"seconds": 7.083,
+"speaks": 3.125
+},
+"parasaur": {
+"seconds": 5.458,
+"speaks": 2.2916666666666665
+},
+"parasaur-real": {
+"seconds": 5.458,
+"speaks": 2.2916666666666665
+},
+"piranha": {
+"seconds": 4.833,
+"speaks": 2.0833333333333335
+},
+"planet-blue": {
+"seconds": 0.042,
+"speaks": null
+},
+"planet-giant": {
+"seconds": 0.042,
+"speaks": null
+},
+"puffer": {
+"seconds": 4.833,
+"speaks": 2.0833333333333335
+},
+"raptor": {
+"seconds": 5.458,
+"speaks": 2.2916666666666665
+},
+"raptor-real": {
+"seconds": 5.458,
+"speaks": 2.2916666666666665
+},
+"rat": {
+"seconds": 5.042,
+"speaks": 2.1666666666666665
+},
+"robot-leela": {
+"seconds": 8.958,
+"speaks": 3.9583333333333335
+},
+"robot-stan": {
+"seconds": 8.958,
+"speaks": 3.9583333333333335
+},
+"rover": {
+"seconds": 0.042,
+"speaks": null
+},
+"shark": {
+"seconds": 4.833,
+"speaks": 2.0833333333333335
+},
+"shiba": {
+"seconds": 7.458,
+"speaks": 3.125
+},
+"skull": {
+"seconds": 5.458,
+"speaks": 2.2916666666666665
+},
+"snake": {
+"seconds": 4.458,
+"speaks": 1.875
+},
+"spaceship": {
+"seconds": 0.042,
+"speaks": null
+},
+"spider": {
+"seconds": 8.708,
+"speaks": 3.9583333333333335
+},
+"stag": {
+"seconds": 7.083,
+"speaks": 3.125
+},
+"star": {
+"seconds": 0.042,
+"speaks": null
+},
+"stegosaurus": {
+"seconds": 6.583,
+"speaks": 2.3333333333333335
+},
+"stegosaurus-real": {
+"seconds": 6.583,
+"speaks": 2.3333333333333335
+},
+"swordfish": {
+"seconds": 4.833,
+"speaks": 2.0833333333333335
+},
+"trex": {
+"seconds": 5.792,
+"speaks": 2.2916666666666665
+},
+"trex-real": {
+"seconds": 5.792,
+"speaks": 2.2916666666666665
+},
+"triceratops": {
+"seconds": 5.458,
+"speaks": 2.3333333333333335
+},
+"triceratops-real": {
+"seconds": 5.458,
+"speaks": 2.3333333333333335
+},
+"wasp": {
+"seconds": 3.375,
+"speaks": 1.2916666666666667
+},
+"whale": {
+"seconds": 8.417,
+"speaks": 1.0
+},
+"whale-real": {
+"seconds": 8.417,
+"speaks": 1.0
+},
+"wolf": {
+"seconds": 7.625,
+"speaks": 3.125
+}
+}

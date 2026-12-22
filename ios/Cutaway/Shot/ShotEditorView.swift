@@ -448,7 +448,7 @@ struct PhotoReview: View {
             .font(.headline).frame(minHeight: 44)
         }
         .padding(.horizontal, 20).padding(.bottom, 12)
-        .background(Theme.desk)
+        .presentationBackground(Theme.desk)
         .sheet(item: $share) { p in ActivityView(items: p.items) { ReviewAsk.good(requestReview) }.ignoresSafeArea() }
         .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) { Button("OK", role: .cancel) {} }
         .presentationDetents([.large])

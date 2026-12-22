@@ -134,9 +134,9 @@ final class SpaceTests: XCTestCase {
         near(try colour(0.25, 0.2), [200, 40, 40], "upper half of the middle"); near(try colour(0.25, 0.8), [40, 40, 200], "lower half of the middle")
     }
 
-    /// Works out how SceneKit maps a scene's background (temporary).
+    /// Every part of the picture lands where it should: each pixel's colour says where in the picture it is.
     @MainActor
-    func testDiagnoseBackground() throws {
+    func testAnyPartOfTheFilmCanFillTheStage() throws {
         var made: CVPixelBuffer?
         CVPixelBufferCreate(kCFAllocatorDefault, 256, 256, kCVPixelFormatType_32BGRA, [kCVPixelBufferMetalCompatibilityKey: true, kCVPixelBufferIOSurfacePropertiesKey: [String: Any]()] as CFDictionary, &made)
         let b = try XCTUnwrap(made)
@@ -144,27 +144,23 @@ final class SpaceTests: XCTestCase {
         let base = try XCTUnwrap(CVPixelBufferGetBaseAddress(b)).assumingMemoryBound(to: UInt8.self), row = CVPixelBufferGetBytesPerRow(b)
         for y in 0..<256 { for x in 0..<256 { let p = base + y * row + x * 4; p[0] = 0; p[1] = UInt8(y); p[2] = UInt8(x); p[3] = 255 } }
         CVPixelBufferUnlockBaseAddress(b, [])
-        for (w, h) in [(60, 90), (100, 100)] {
-            for (name, m) in [("identity", matrix_identity_float4x4),
-                              ("x half", simd_float4x4(diagonal: SIMD4<Float>(0.5, 1, 1, 1))), ("y half", simd_float4x4(diagonal: SIMD4<Float>(1, 0.5, 1, 1))),
-                              ("y +.25", { var t = matrix_identity_float4x4; t.columns.3.y = 0.25; return t }()), ("x +.25", { var t = matrix_identity_float4x4; t.columns.3.x = 0.25; return t }()),
-                              ("y half +.25", { var t = simd_float4x4(diagonal: SIMD4<Float>(1, 0.5, 1, 1)); t.columns.3.y = 0.25; return t }())] {
-                let scene = SCNScene(), cam = SCNNode()
-                cam.camera = SCNCamera(); scene.rootNode.addChildNode(cam)
-                let back = try XCTUnwrap(Backdrop(player: AVPlayer(), scene: scene))
-                back.show(b, at: 0)
-                scene.background.contentsTransform = SCNMatrix4(m)
-                let r = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
-                r.scene = scene; r.pointOfView = cam
-                let cg = try XCTUnwrap(r.snapshot(atTime: 0, with: CGSize(width: w, height: h), antialiasingMode: .none).cgImage)
-                var out: [String] = []
-                for (u, v) in [(0.1, 0.1), (0.9, 0.1), (0.1, 0.5), (0.1, 0.9)] {
-                    var px = [UInt8](repeating: 0, count: 4)
-                    let c = try XCTUnwrap(CGContext(data: &px, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
-                    c.draw(cg, in: CGRect(x: -u * Double(cg.width), y: -(1 - v) * Double(cg.height), width: Double(cg.width), height: Double(cg.height)))
-                    out.append(String(format: "(%.1f %.1f)->(%.2f %.2f)", u, v, Double(px[0]) / 255, Double(px[1]) / 255))
-                }
-                print("error: DIAG \(w)x\(h) \(name): " + out.joined(separator: " "))
+        for part in [CGRect(x: 0, y: 0, width: 1, height: 1), CGRect(x: 0, y: 0.25, width: 1, height: 0.5), CGRect(x: 0.5, y: 0, width: 0.4, height: 0.3), CGRect(x: 0.1, y: 0.6, width: 0.25, height: 0.4)] {
+            let scene = SCNScene(), cam = SCNNode()
+            cam.camera = SCNCamera()
+            scene.rootNode.addChildNode(cam)
+            let back = try XCTUnwrap(Backdrop(player: AVPlayer(), scene: scene))
+            back.show(b, at: 0)
+            back.frame(CGRect(x: part.minX * 400, y: part.minY * 400, width: part.width * 400, height: part.height * 400), of: CGSize(width: 400, height: 400))
+            let r = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
+            r.scene = scene
+            r.pointOfView = cam
+            let cg = try XCTUnwrap(r.snapshot(atTime: 0, with: CGSize(width: 60, height: 90), antialiasingMode: .none).cgImage)
+            for (u, v) in [(0.1, 0.1), (0.9, 0.1), (0.5, 0.5), (0.1, 0.9)] {
+                var px = [UInt8](repeating: 0, count: 4)
+                let c = try XCTUnwrap(CGContext(data: &px, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+                c.draw(cg, in: CGRect(x: -u * Double(cg.width), y: -(1 - v) * Double(cg.height), width: Double(cg.width), height: Double(cg.height)))
+                XCTAssertEqual(Double(px[0]) / 255, part.minX + u * part.width, accuracy: 0.03, "\(part) at \(u), \(v)")
+                XCTAssertEqual(Double(px[1]) / 255, part.minY + v * part.height, accuracy: 0.03, "\(part) at \(u), \(v)")
             }
         }
     }

@@ -14,7 +14,7 @@ import * as THREE from 'three'; import {GLTFLoader} from 'three/addons/loaders/G
 const C=720, r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); r.setSize(C,C); r.setClearColor(0,0);
 const L=new GLTFLoader();
 window.draw=async(id,clip,T,dir)=>{ const f=await L.loadAsync('/models/'+id+'.glb'), s=new THREE.Scene();
- s.add(new THREE.HemisphereLight(0xffffff,0x9a9a9a,2.7)); const d=new THREE.DirectionalLight(0xffffff,2.4); d.position.set(-1.5,4,3); s.add(d); s.add(f.scene);
+ s.add(new THREE.HemisphereLight(0xffffff,0xb4b4b4,4.4)); const d=new THREE.DirectionalLight(0xffffff,3.0); d.position.set(-1.5,4,3); s.add(d); s.add(f.scene);
  const m=new THREE.AnimationMixer(f.scene), a=f.animations.find(x=>x.name===clip)||f.animations.find(x=>x.name==='stand')||f.animations[0]; if(a){m.clipAction(a).play(); m.setTime(T);}
  f.scene.updateMatrixWorld(true); const b=new THREE.Box3().setFromObject(f.scene,true), c=b.getCenter(new THREE.Vector3()), z=b.getSize(new THREE.Vector3()), R=Math.max(z.x,z.y,z.z)*.72;
  const cam=new THREE.OrthographicCamera(-R,R,R,-R,.001,R*40); cam.position.copy(c).add(new THREE.Vector3(...dir).normalize().multiplyScalar(R*10)); cam.lookAt(c);

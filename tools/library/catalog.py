@@ -167,7 +167,7 @@ ITEMS = [
     f("christmas-tree", "Christmas tree", "holiday", "holiday", "Christmas Tree.blend", [0, 0, 1.8], "box", "uniform"),
     f("snowman", "Snowman", "holiday", "holiday", "Snowman.blend", [0, 0, 1.2], "box", "uniform"),
     # dinosaurs: room-sized by default (a real T. rex is 4 m at the hip); "Real size" in the app scales them up
-    dino("trex", "T. rex", "Trex.glb", 1.5, "TRex", 5.2, "Roar", "roar", "step-huge",
+    dino("trex", "T. rex", "Trex.glb", 1.3, "TRex", 5.2, "Roar", "roar", "step-huge",
          "About {12 m} long and {4 m} tall at the hip. It lived at the very end of the age of dinosaurs, 68 to 66 million years ago."),
     dino("raptor", "Velociraptor", "Velociraptor.glb", 1.0, "Velociraptor", 0.7, "Screech", "screech", "step-paw",
          "The real one was about the size of a turkey and had feathers. The films made it bigger.", trims={"walk": 1.1667}),

@@ -210,7 +210,10 @@ input::placeholder { color: #8A9096; }
 .free li::before { content: ""; position: absolute; left: 0; top: .55em; width: 16px; height: 9px; border-left: 3px solid var(--ink); border-bottom: 3px solid var(--ink); transform: rotate(-45deg); }
 details { border-bottom: 1px solid var(--rule); padding: 14px 0; }
 details:first-of-type { border-top: 2px solid var(--ink); }
-summary { cursor: pointer; font-weight: 600; font-size: 19px; list-style-position: outside; }
+summary { cursor: pointer; font-weight: 600; font-size: 19px; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; font: 600 26px/1 var(--narrow); }
+details[open] > summary::after { content: "\2212"; }
 details p { margin: 10px 0 0; color: var(--ink-2); }
 footer.site { border-top: 2px solid var(--ink); background: var(--ink); color: #E8ECEA; padding: 36px 0 48px; font-size: 15px; }
 footer.site a { color: #fff; }
@@ -271,5 +274,76 @@ legend { font: 700 24px/1.1 var(--narrow); padding: 0; margin-bottom: 8px; }
   .field.stack .n { text-align: right; }
 }
 @media (min-width: 900px) { .calc-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; } .calc-results { position: sticky; top: 96px; } }
+
+/* ---------------------------------------------------------------- creatures in your room */
+.stickers { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 18px 10px; }
+.stickers li { display: flex; flex-direction: column; justify-content: flex-end; }
+.stickers a { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; text-decoration: none; text-align: center; }
+.stickers img { width: auto; height: auto; max-width: 100%; max-height: 104px; filter: drop-shadow(0 2px 2px rgba(35, 38, 43, .28)); transition: transform .16s ease-out; }
+.stickers a:hover img, .stickers a:active img { transform: rotate(-3deg) scale(1.06); }
+.stickers span { font: 600 18px/1.1 var(--narrow); }
+.stickers a:hover span { text-decoration: underline; text-decoration-color: var(--tape-deep); text-underline-offset: 3px; }
+
+.ar-index { padding: 36px 0 48px; }
+.ar-index h1 { max-width: 12ch; }
+.ar-index .lead, .ar-page .lead, .ar-sheet .lead { font-size: 20px; color: var(--ink-2); max-width: 44ch; }
+.ar-index h2 { margin: 36px 0 16px; padding-top: 14px; border-top: 2px solid var(--ink); scroll-margin-top: 70px; }
+.ar-top { display: grid; gap: 22px; align-items: end; }
+.ar-jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.ar-jump a { font: 600 18px/1 var(--narrow); text-decoration: none; background: #fff; border: 1.5px solid var(--ink); padding: 9px 12px; }
+.ar-jump a:hover { background: var(--tape); }
+
+.ar-page { padding: 22px 0 44px; display: grid; gap: 16px; }
+.ar-page h1 { margin-bottom: 4px; }
+.ar-page .lead { margin: 0; }
+.ar-stage { margin: 0; border: 2px solid var(--ink); background: #fff; min-width: 0; }
+.ar-view { position: relative; aspect-ratio: 1; max-height: 62vh; width: 100%; }
+.ar-view model-viewer { width: 100%; height: 100%; --poster-color: transparent; --progress-bar-color: var(--tape); --progress-bar-height: 4px; background: transparent; cursor: grab; }
+.ar-view model-viewer:active { cursor: grabbing; }
+.hear { position: absolute; right: 12px; bottom: 12px; font: 600 17px/1 var(--narrow); color: var(--ink); background: #fff; border: 2px solid var(--ink); padding: 10px 14px; cursor: pointer; }
+.hear:hover { background: var(--tape); }
+.ar-stage .titleblock { border: 0; border-top: 2px solid var(--ink); margin: 0; }
+.ar-stage .titleblock > div { border-bottom: 0; border-right: 1px solid var(--rule); }
+.ar-stage .titleblock > div:last-child { border-right: 0; }
+.ar-stage .titleblock dd { font-size: 22px; }
+.ar-stage .titleblock small { display: block; font: 500 14px/1.2 var(--sans); color: var(--ink-2); }
+.ar-go { display: grid; gap: 8px; justify-items: stretch; align-content: start; }
+.ar-go .btn { width: 100%; }
+.ar-go #go { min-height: 60px; font-size: 20px; }
+.ar-tip { margin: 6px 0 0; font-size: 15px; color: var(--ink-2); }
+.ar-note { display: flex; gap: 16px; align-items: center; background: #fff; border: 2px solid var(--ink); padding: 12px 14px; }
+.ar-note p { margin: 0; max-width: 34ch; }
+.ar-note .qr { flex: 0 0 auto; }
+.ar-facts { border-top: 2px solid var(--ink); padding-top: 16px; }
+.ar-facts h2 { font-size: 30px; }
+.ar-facts p { font-size: 18px; }
+.ar-app { max-width: 760px; }
+
+.cards { list-style: none; margin: 0 0 24px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.cards li { border: 2px solid var(--ink); background: #fff; padding: 12px; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-content: start; break-inside: avoid; }
+.cards .pic { height: 104px; display: flex; align-items: center; justify-content: center; }
+.cards .pic img { max-height: 100px; max-width: 100%; width: auto; }
+.cards h3 { grid-column: 1 / -1; margin: 6px 0 0; font-size: 26px; }
+.cards p { grid-column: 1 / -1; margin: 0; font-size: 14px; line-height: 1.35; }
+.cards .real { font-weight: 600; }
+.ar-sheet { padding: 36px 0 48px; }
+.ar-sheet h2 { margin: 28px 0 12px; }
+
+@media (min-width: 640px) { .stickers { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 26px 16px; } .stickers img { max-height: 136px; } .stickers.few { grid-template-columns: repeat(5, 1fr); } .stickers span { font-size: 21px; } }
+@media (min-width: 860px) {
+  .ar-top { grid-template-columns: 1fr auto; }
+  .ar-page { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-areas: "stage words" "stage go" "stage facts"; grid-template-rows: auto auto 1fr; gap: 20px 44px; padding: 40px 0 64px; align-items: start; }
+  .ar-words { grid-area: words; } .ar-stage { grid-area: stage; } .ar-go { grid-area: go; } .ar-facts { grid-area: facts; }
+}
+@media print {
+  @page { margin: 11mm; }
+  .tape, .noprint, footer.site { display: none !important; }
+  body { background: #fff; font-size: 12px; }
+  .ar-sheet { padding: 0; width: 100%; }
+  .ar-sheet h2 { font-size: 24px; margin: 0 0 8px; break-after: avoid; }
+  .ar-sheet .cards + h2 { break-before: page; }
+  .cards { grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .cards li { padding: 8px; } .cards p { font-size: 11.5px; } .cards h3 { font-size: 21px; }
+}
 
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }

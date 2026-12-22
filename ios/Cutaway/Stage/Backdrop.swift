@@ -70,9 +70,11 @@ final class Backdrop {
         scene.background.contentsTransform = Backdrop.transform(crop, of: size)
     }
 
+    /// SceneKit applies a background's transform from the middle of the view, which is two units wide and two high with
+    /// y going up, before it looks the picture up. (Found by trying it: see SpaceTests.)
     static func transform(_ crop: CGRect, of size: CGSize) -> SCNMatrix4 {
-        let sx = Float(crop.width / size.width), sy = Float(crop.height / size.height)
-        return SCNMatrix4(simd_float4x4(columns: (SIMD4<Float>(sx, 0, 0, 0), SIMD4<Float>(0, sy, 0, 0), SIMD4<Float>(0, 0, 1, 0),
-                                                  SIMD4<Float>(Float(crop.minX / size.width), Float(crop.minY / size.height), 0, 1))))
+        let w = Float(crop.width / size.width), h = Float(crop.height / size.height)
+        return SCNMatrix4(simd_float4x4(columns: (SIMD4<Float>(w, 0, 0, 0), SIMD4<Float>(0, h, 0, 0), SIMD4<Float>(0, 0, 1, 0),
+                                                  SIMD4<Float>(2 * Float(crop.midX / size.width) - 1, 1 - 2 * Float(crop.midY / size.height), 0, 1))))
     }
 }

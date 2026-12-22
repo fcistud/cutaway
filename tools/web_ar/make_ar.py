@@ -5,6 +5,7 @@ a .usdz for iPhone (AR Quick Look) and a .glb for Android (Scene Viewer), each w
 
 The performance is the creature standing, doing its trick once, and standing again. It comes out room-sized, in metres.
 Add -real to a name (trex-real) for a second pair of files at the size of the real animal.
+Run add_sounds.py afterwards: it gives each its voice, in time with its performance.
 """
 import json, math, os, sys
 import bpy
@@ -41,7 +42,7 @@ def make(wanted, out):
         if o.type == 'MESH' and o.name.startswith('Icosphere') and not o.vertex_groups and it['id'] != 'heart': bpy.data.objects.remove(o, do_unlink=True)
     arm = next((o for o in bpy.data.objects if o.type == 'ARMATURE'), None)
     actions = {a.name.split('_')[0].split('.')[0]: a for a in bpy.data.actions}
-    frames = 1
+    frames, spoke = 1, None
     if arm:
         ad = arm.animation_data or arm.animation_data_create()
         ad.action = None
@@ -55,6 +56,10 @@ def make(wanted, out):
             s = tracks[n % 2].strips.new(f'{name}{n}', int(round(at)), a)
             if hasattr(s, 'action_slot') and a.slots: s.action_slot = a.slots[0]
             s.extrapolation = 'NOTHING' if n else 'HOLD'
+            if len(plan) == 1:                            # nothing but swimming: long enough to hear it once and wait
+                s.repeat = max(1, math.ceil(6.5 * FPS / (s.frame_end - s.frame_start)))
+                spoke = 1.0
+            if name == 'act': spoke = (s.frame_start - 1) / FPS
             length = s.frame_end - s.frame_start
             blend = min(5, length / 3)
             if n: s.blend_in = blend
@@ -83,6 +88,10 @@ def make(wanted, out):
     glb = os.path.join(out, wanted + '.glb')
     bpy.ops.export_scene.gltf(filepath=glb, export_format='GLB', export_animations=frames > 1, export_animation_mode='SCENE', export_frame_range=True,
                               export_force_sampling=True, export_optimize_animation_size=True, export_yup=True, export_cameras=False, export_lights=False)
+    times = os.path.join(out, 'times.json')
+    known = json.load(open(times)) if os.path.exists(times) else {}
+    known[wanted] = {'seconds': round(frames / FPS, 3), 'speaks': spoke if frames > 1 else None}
+    json.dump(known, open(times, 'w'), indent=0, sort_keys=True)
     return frames / FPS, os.path.getsize(usdz), os.path.getsize(glb)
 
 

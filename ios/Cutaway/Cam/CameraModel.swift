@@ -45,9 +45,10 @@ final class CameraModel: ObservableObject {
 
     /// One small thing to try next, shown until it's been done once.
     enum Hint: String, CaseIterable {
-        case walk, tap, film, pinch
+        case walk, tap, film, pinch, place
         var text: String {
             switch self {
+            case .place: return "Drag it where you want it, twist to turn it"
             case .walk: return "Tap the floor and it walks there"
             case .tap: return "Tap it and see"
             case .film: return "Press the red button to film it"
@@ -56,7 +57,7 @@ final class CameraModel: ObservableObject {
         }
     }
 
-    @Published var mode: Mode = .things
+    @Published var mode: Mode = .things { didSet { if mode != oldValue { nextHint() } } }
     @Published private(set) var phase: Phase = .opening
     @Published private(set) var recording = false
     @Published private(set) var seconds = 0.0
@@ -247,8 +248,8 @@ final class CameraModel: ObservableObject {
     // MARK: hints
 
     private func nextHint() {
-        guard phase == .ready, mode != .fit, !ScreenshotMode.on || ScreenshotMode.showsHints else { hint = nil; return }
-        hint = Hint.allCases.first { !done.contains($0) }
+        guard phase == .ready, !ScreenshotMode.on || ScreenshotMode.showsHints else { hint = nil; return }
+        hint = mode == .fit ? (done.contains(.place) ? nil : .place) : Hint.allCases.first { $0 != .place && !done.contains($0) }
     }
 
     private func did(_ h: Hint) {
@@ -360,7 +361,7 @@ final class CameraModel: ObservableObject {
         guard let h = held, let a = stage.actor(h.id), let q = camera?.ray(through: p)?.meets(y: stage.scene.floorY + a.pose.base) else { return }
         let to = SIMD2<Float>(q.x, q.z) + h.offset
         guard simd_length(to - you) < 9 else { return }
-        if h.id == taped { place(a, at: to) } else { a.place(at: to) }
+        if h.id == taped { place(a, at: to); did(.place) } else { a.place(at: to) }
     }
 
     func dragEnded() { held = nil }
@@ -479,7 +480,14 @@ final class CameraModel: ObservableObject {
         }
         let list = options
         guard !list.isEmpty else { return }
-        choose(option.flatMap { o in list.first { $0.id == o.id } } ?? list[min(list.count / 2, list.count - 1)])
+        choose(option.flatMap { o in list.first { $0.id == o.id } } ?? CameraModel.usual(list))
+    }
+
+    /// The size most people are thinking of, to start from.
+    static func usual(_ list: [SizeOption]) -> SizeOption {
+        let common = ["Queen", "160 × 200", "Double", ScreenshotMode.on ? "Two-seat sofa" : "Three-seat sofa", "55-inch", "55 inch"]
+        for c in common { if let o = list.first(where: { $0.name.hasPrefix(c) }) { return o } }
+        return list[list.count / 2]
     }
 
     func choose(_ o: SizeOption) {
