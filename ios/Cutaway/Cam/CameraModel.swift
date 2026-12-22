@@ -240,7 +240,13 @@ final class CameraModel: ObservableObject {
         switch ScreenshotMode.screen {
         case "camera-picked": stage.selected = stage.focus
         case "camera-allsizes": showsAllSizes = true
-        case "camera-film": DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.toggleFilm() }
+        case "camera-film":
+            // where the example's own T. rex stands, so that it's in the picture as the clip's camera moves
+            if let a = stage.focusActor, let x = ExampleShot.rex.toX, let z = ExampleShot.rex.toZ {
+                a.set(yaw: atan2(x - ExampleShot.rex.x, z - ExampleShot.rex.z))
+                a.place(at: SIMD2<Float>(x, z))
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.toggleFilm() }
         default: break
         }
     }
@@ -535,7 +541,7 @@ final class CameraModel: ObservableObject {
         let space = stage.space, w = Float(t.width), d = Float(t.depth)
         let body = StageSpace.Body(halfWidth: w / 2, halfLength: d / 2, height: Float(t.height))
         let open = space.spot(for: body, near: you + looking * max(1.9, d / 2 + 1.2), looking: looking, closest: max(d, w) / 2 + 0.9, turns: [0, 0.25, -0.25], half: halfWidth)
-        var best = (score: simd_length(space.push(body, at: open.at, yaw: open.yaw, tail: 1)) * 4 + 0.5, at: open.at, yaw: open.yaw)
+        var best = (score: space.overlap(body, at: open.at, yaw: open.yaw, tail: 1) * 4 + 0.5, at: open.at, yaw: open.yaw)
         let right = SIMD2<Float>(-looking.y, looking.x)
         for wall in space.walls {
             let c = SIMD2<Float>(wall.centre.x, wall.centre.z)
@@ -547,9 +553,18 @@ final class CameraModel: ObservableObject {
                 let p = c + along * s + n * (d / 2 + 0.01), to = p - you
                 let ahead = simd_dot(to, looking), across = abs(simd_dot(to, right))
                 guard ahead > d / 2 + 0.6, ahead < 5 else { continue }
-                let over = max(0, across + w / 2 * abs(simd_dot(along, right)) - ahead * halfWidth)
-                let score = simd_length(space.push(body, at: p, yaw: atan2(n.x, n.y), tail: 1)) * 4 + over + across * 0.3
-                if score < best.score { best = (score, p, atan2(n.x, n.y)) }
+                let over = max(0, across + w / 2 * abs(simd_dot(along, right)) - ahead * halfWidth), yaw = atan2(n.x, n.y)
+                var score = space.overlap(body, at: p, yaw: yaw, tail: 1) * 4 + over * 1.2 + across * 0.15
+                guard score < best.score else { continue }
+                // with room to get to the front of it, and not jammed against what's beside it
+                for g in WallGap.around(p, yaw: yaw, width: w, depth: d, space: space) {
+                    switch g.side {
+                    case .front: score += max(0, 0.7 - g.metres) * 0.6
+                    case .left, .right: score += max(0, 0.1 - g.metres) * 2
+                    case .back: break
+                    }
+                }
+                if score < best.score { best = (score, p, yaw) }
             }
         }
         return (best.at, best.yaw)

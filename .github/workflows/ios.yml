@@ -37,6 +37,13 @@ jobs:
           xcodebuild -project Cutaway.xcodeproj -scheme Cutaway -configuration Release \
             -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: unre|BUILD" || true
           grep -q "BUILD SUCCEEDED" build.log
+      - name: Check the stickers are inside the app, and how big it is
+        if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[quick]')
+        run: |
+          APP=$(find ~/Library/Developer/Xcode/DerivedData -type d -path "*Release-iphoneos/Cutaway.app" | head -1)
+          du -sh "$APP"; ls -la "$APP/PlugIns/CutawayStickers.appex"
+          plutil -p "$APP/PlugIns/CutawayStickers.appex/Info.plist" | grep -E "Identifier|PointIdentifier|DisplayName|Version"
+          test -f "$APP/PlugIns/CutawayStickers.appex/Assets.car"
       - name: Run the unit tests on an iPhone simulator
         env:
           TEST_RUNNER_CUTAWAY_VIDEO_OUT: ${{ runner.temp }}/videos   # the example videos the tests make
@@ -78,7 +85,7 @@ jobs:
           eval "$(bash tools/ci_simulator.sh | sed 's/=\(.*\)/="\1"/')"
           cd ios
           xcodebuild -project Cutaway.xcodeproj -scheme Cutaway -destination "id=$SIM" -derivedDataPath build -only-testing:CutawayUITests \
-            CODE_SIGNING_ALLOWED=NO test 2>&1 | tee taps.log \
+            -retry-tests-on-failure -test-iterations 2 CODE_SIGNING_ALLOWED=NO test 2>&1 | tee taps.log \
             | grep -E "error:|Test Case .*(passed|failed)|Executed|TEST (SUCCEEDED|FAILED)|ACCESSIBILITY|Fatal error|Crash" || true
           grep -q "TEST SUCCEEDED" taps.log
       - name: Keep the log

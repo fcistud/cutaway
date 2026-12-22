@@ -13,6 +13,8 @@ real: the real animal's height (length for sea life) in metres; without: nodes l
 brighten: how much lighter to make its colours
 """
 
+import os
+
 PACKS = [
     {"id": "interior", "name": "Ultimate House Interior Pack", "by": "Quaternius", "url": "https://quaternius.com/packs/ultimatehomeinterior.html"},
     {"id": "furniture2019", "name": "Furniture Pack (March 2019)", "by": "Quaternius", "url": "https://quaternius.com"},
@@ -27,8 +29,10 @@ PACKS = [
     {"id": "sealife", "name": "Animated Fish Pack", "by": "Quaternius", "url": "https://quaternius.com/packs/animatedfish.html"},
 ]
 
-SHOWCASE = "/home/claude/trebeljahr/quaternius-showcase/public/glb"      # github.com/trebeljahr/quaternius-showcase
-MIRROR = "/home/claude/beep2bleep/freeassetsbykenneynlandquaternius/FreeModels by Quaternius[Patreon]"  # github.com/beep2bleep/FreeAssetsByKenneyNLandQuaternius
+# Set CUTAWAY_SOURCES to a folder with both of these cloned into it, or keep them beside this repository.
+_HERE = os.path.expanduser(os.environ.get("CUTAWAY_SOURCES", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")))
+SHOWCASE = next((p for p in (_HERE + "/quaternius-showcase", _HERE + "/trebeljahr/quaternius-showcase") if os.path.isdir(p)), _HERE + "/quaternius-showcase") + "/public/glb"   # github.com/trebeljahr/quaternius-showcase
+MIRROR = next((p for p in (_HERE + "/freeassetsbykenneynlandquaternius", _HERE + "/beep2bleep/freeassetsbykenneynlandquaternius") if os.path.isdir(p)), _HERE + "/freeassetsbykenneynlandquaternius") + "/FreeModels by Quaternius[Patreon]"   # github.com/beep2bleep/FreeAssetsByKenneyNLandQuaternius
 SOURCES = {
     "interior": SHOWCASE + "/house_interior_pack",
     "furniture2019": MIRROR + "/Home and Buildings/Furniture Pack - March 2019/Blends",

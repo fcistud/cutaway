@@ -1,7 +1,9 @@
 """Builds Cutaway's sounds: animal calls, footsteps, effects and three short tunes, plus sounds.json.
 Short sounds are .m4a; the ones that repeat are .flac, which has no gap at the join.
 
-    python3 tools/sounds/build_sounds.py          (needs numpy, scipy and ffmpeg)
+    CUTAWAY_SOURCES=~/sources python3 tools/sounds/build_sounds.py          (needs numpy, scipy and ffmpeg)
+
+CUTAWAY_SOURCES is a folder with both of the collections below cloned into it.
 
 Recordings are CC0 (public domain): from github.com/AntumMT/mod-sounds, only the files its sources.md marks CC0, and
 Kenney's packs through github.com/ETdoFresh/kenney.nl. The dinosaurs' voices are those recordings slowed down and
@@ -14,8 +16,9 @@ from scipy.signal import butter, fftconvolve, sosfilt, resample_poly
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', '..', 'ios', 'Cutaway', 'Resources', 'Sounds')
-SOUNDS = '/home/claude/ext-sounds/mod-sounds'          # github.com/AntumMT/mod-sounds
-KENNEY = '/home/claude/ext-sounds/kenney.nl'           # github.com/ETdoFresh/kenney.nl
+SOURCES = os.path.expanduser(os.environ.get('CUTAWAY_SOURCES', os.path.join(HERE, '..', '..', '..', 'ext-sounds')))
+SOUNDS = os.path.join(SOURCES, 'mod-sounds')          # github.com/AntumMT/mod-sounds
+KENNEY = os.path.join(SOURCES, 'kenney.nl')           # github.com/ETdoFresh/kenney.nl
 SR = 44100
 rng = np.random.default_rng(7)
 credits = set()

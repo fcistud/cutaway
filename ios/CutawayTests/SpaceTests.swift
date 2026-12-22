@@ -164,4 +164,30 @@ final class SpaceTests: XCTestCase {
             }
         }
     }
+
+    /// Between a wall and a desk, the two pushes cancel out; the overlap doesn't.
+    func testWedgedIsNotTheSameAsClear() {
+        let wall = StageWall(centre: SIMD3<Float>(-2, 1.2, 0), normal: SIMD2<Float>(1, 0), width: 5)
+        let desk = StageShelf(centre: SIMD3<Float>(-0.7, 0.72, 0), width: 1.4, depth: 0.6, yaw: 0)
+        let space = StageSpace(walls: [wall], blocks: [desk], floorY: 0, you: SIMD2<Float>(1, 3))
+        let chair = StageSpace.Body(halfWidth: 0.42, halfLength: 0.42, height: 0.9)
+        XCTAssertLessThan(simd_length(space.push(chair, at: SIMD2<Float>(-1.57, 0), yaw: .pi / 2, tail: 1)), 0.05)
+        XCTAssertEqual(space.overlap(chair, at: SIMD2<Float>(-1.57, 0), yaw: .pi / 2, tail: 1), 0.25, accuracy: 0.03)
+        XCTAssertEqual(space.overlap(chair, at: SIMD2<Float>(-1.57, 1.2), yaw: .pi / 2, tail: 1), 0, accuracy: 0.001)
+    }
+
+    /// A T. rex put in the example room is all in the picture, head first, and clear of the furniture.
+    func testSomethingNewIsInThePicture() throws {
+        let folder = try XCTUnwrap(Bundle.main.url(forResource: "Example", withExtension: nil)), d = try XCTUnwrap(ShotData.load(folder))
+        let f = try XCTUnwrap(d.frame(at: ExampleShot.still)).transform
+        let you = SIMD2<Float>(f.columns.3.x, f.columns.3.z), looking = simd_normalize(SIMD2<Float>(-f.columns.2.x, -f.columns.2.z)), half: Float = 270 / 640
+        let walls = try XCTUnwrap(ClipCamera(stage: StageScene())).walls
+        let space = StageSpace(walls: walls, blocks: d.shelves, floorY: d.floorY, you: you)
+        let shape = StageModels.shape("trex"), s: Float = 1.3
+        let body = StageSpace.Body(halfWidth: shape.x * s / 2, halfLength: shape.y * s / 2, height: s)
+        let spot = space.spot(for: body, near: you + looking * 2.6, looking: looking, closest: body.halfLength * 0.8 + 1.2, turns: [0.7, -0.7, 1, -1, 0.35, 0], half: half)
+        let head = spot.at + SIMD2<Float>(sin(spot.yaw), cos(spot.yaw)) * body.halfLength - you
+        XCTAssertLessThan(abs(simd_dot(head, SIMD2<Float>(-looking.y, looking.x))), simd_dot(head, looking) * half, "its head is out of the picture")
+        XCTAssertLessThan(space.overlap(body, at: spot.at, yaw: spot.yaw, tail: 0.85), 0.1, "it stands in something")
+    }
 }

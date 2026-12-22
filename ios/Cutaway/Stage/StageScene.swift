@@ -287,7 +287,9 @@ class StageScene {
             corners.isHidden = false
             corners.simdPosition = SIMD3<Float>(pose.at.x, floorY + pose.base + 0.005, pose.at.z)
             corners.eulerAngles.y = pose.yaw
-            corners.lay(width: shape.x, length: shape.y)
+            // round the feet of a long animal, not its nose and tail; round all of a sofa
+            let animal = p.built.rig != nil && shape.y > shape.x * 1.4
+            corners.lay(width: shape.x, length: animal ? min(shape.y, max(shape.x * 1.5, shape.z * 0.9)) : shape.y)
         }
     }
 
