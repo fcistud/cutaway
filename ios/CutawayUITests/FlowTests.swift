@@ -116,7 +116,17 @@ final class FlowTests: XCTestCase {
                 return true                 // listed below, all at once
             }
         }
+        XCTAssertTrue(found.isEmpty, found.joined(separator: "\n"))
+
+        // the camera too, with something in it and something picked
+        tap("tab.camera")
+        XCTAssertTrue(app.buttons["camera.record"].waitForExistence(timeout: 40))
+        sleep(3)
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .trait]) { issue in
+            found.append("camera: \(issue.compactDescription) \(issue.element?.identifier ?? "") \(issue.element?.label ?? "")")
+            return true
+        }
         for f in found { print("ACCESSIBILITY", f) }
-        XCTAssertLessThan(found.count, 40, found.joined(separator: "\n"))
+        XCTAssertLessThan(found.count, 6, found.joined(separator: "\n"))
     }
 }
