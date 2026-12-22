@@ -143,6 +143,13 @@ enum ScreenshotMode {
     /// A cutout that's already been made, for the "How big?" screen.
     static var exampleCutout: Cutout? { screen == "cutout" ? Cutouts.shared.all.first?.with(.balloon) : nil }
 
+    /// How far into a scene the camera's pictures are taken: at a moment that shows it well, however slow the computer
+    /// is. nil while filming, which has to run.
+    static var moment: Float? {
+        guard on, screen != "camera-film" else { return nil }
+        return ["camera-sharks": 2.8, "camera-dance": 4.2, "camera-snow": 1.6][screen ?? ""] ?? 1.2
+    }
+
     /// Pictures can't wait for a clip to play: the moment to show.
     static func stillTime(in seconds: Double) -> Double { min(ExampleShot.still, seconds * 0.8) }
 

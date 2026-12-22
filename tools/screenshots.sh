@@ -33,7 +33,7 @@ WAIT=8 shoot home-room home -lead room
 for s in things thing cutout rooms videos videos-empty; do WAIT=8 shoot "$s" "$s"; done
 # the camera, with the example clip standing in for a real room
 for s in camera camera-hint camera-picked camera-dance camera-sharks camera-snow camera-fit camera-allsizes camera-balloon camera-cutout camera-film; do
-  WAIT=9 shoot "$s" "$s"
+  WAIT=12 shoot "$s" "$s"
 done
 WAIT=8 shoot studio studio
 WAIT=8 shoot studio-edit studio-edit

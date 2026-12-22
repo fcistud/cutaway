@@ -193,7 +193,12 @@ final class CameraModel: ObservableObject {
             know(c)
             if mode == .fit { measureGaps() }
         }
-        stage.tick(Float(dt), camera: now.camera, film: recording ? now.film : nil)
+        if let until = ScreenshotMode.moment, phase == .ready {
+            while played < until { stage.tick(1 / 30, camera: now.camera, film: nil); played += 1 / 30 }
+            stage.tick(0, camera: now.camera, film: nil)
+        } else {
+            stage.tick(Float(dt), camera: now.camera, film: recording ? now.film : nil)
+        }
         if recording, let t = now.film {
             if abs(t - seconds) > 0.09 { seconds = t }
             if t >= c.maxSeconds - 0.05 { stopFilm() }
@@ -201,6 +206,8 @@ final class CameraModel: ObservableObject {
         eye = now.camera
     }
     private var eye = matrix_identity_float4x4
+    /// Seconds of the scene that have gone by, when it stops for its picture.
+    private var played: Float = 0
 
     /// The walls and furniture found so far.
     private func know(_ c: LiveCamera) {

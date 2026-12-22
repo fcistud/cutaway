@@ -205,6 +205,8 @@ struct StageSpace {
                 var hidden: Float = behind(p) ? 9 : 0
                 for s in blocks where s.centre.y - floorY > 0.25 && b.lift < s.centre.y - floorY && Rect(s).enters(you, p) != nil { hidden += 1.1 }
                 for (i, t) in turns.enumerated() {
+                    // head-on, a long animal is only a face: that's for when nothing else fits
+                    let liked = Float(i) * 0.06 + (t == 0 && i > 0 ? 0.5 : 0)
                     let yaw = facing + t
                     let ahead = SIMD2<Float>(sin(yaw), cos(yaw)), side = SIMD2<Float>(cos(yaw), -sin(yaw))
                     // how far a part of it would stick out of the picture; what's nearer looks bigger, so it sticks out sooner
@@ -212,7 +214,7 @@ struct StageSpace {
                     // nobody minds a tail that leaves the picture, but the head has to be in it
                     let over = out(p + ahead * (b.halfLength * 1.12)) * 4 + out(p - ahead * (b.halfLength * 0.8)) * 0.7
                         + max(out(p + side * b.halfWidth), out(p - side * b.halfWidth))
-                    let score = overlap(b, at: p, yaw: yaw, tail: 0.85) * 4 + hidden + over + simd_length(p - ideal) * 0.4 + Float(i) * 0.06
+                    let score = overlap(b, at: p, yaw: yaw, tail: 0.85) * 4 + hidden + over + simd_length(p - ideal) * 0.4 + liked
                     if score < best?.0 ?? .greatestFiniteMagnitude { best = (score, p, yaw) }
                 }
             }
