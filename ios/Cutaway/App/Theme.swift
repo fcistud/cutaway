@@ -112,6 +112,19 @@ private struct TapeLabelStyle: LabelStyle {
     }
 }
 
+/// The other way on, under a big button: just words, but as easy to hit.
+struct PlainWordsStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Theme.pen)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
 /// The small buttons on a sheet: square, outlined, in the same lettering.
 struct SheetButtonStyle: ButtonStyle {
     var on = false

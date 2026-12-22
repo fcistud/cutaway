@@ -139,6 +139,7 @@ struct RootView: View {
         case .none: break
         case .tab(let t): tab = t
         case .camera(let start): camera(start)
+        case .tracing: scan(.trace)
         case .cutout: cutting = true
         case .thing(let id): tab = .things; ScreenshotMode.openThing = id
         case .video: tab = .videos

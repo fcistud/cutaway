@@ -139,6 +139,31 @@ final class TraceSession: NSObject, ObservableObject, ARSCNViewDelegate {
 
     func pause() { sceneView.session.pause() }
 
+    /// Only in the Simulator, which has no camera to measure with: a room half measured, for a picture of this screen.
+    func pretend(_ at: Step) {
+        floorFound = true
+        aiming = true
+        step = at
+        switch at {
+        case .corners:
+            cornerCount = 3
+            liveLength = 3.42
+            liveError = 0.02
+        case .height:
+            cornerCount = 4
+            floorArea = 14.2
+            squared = true
+            liveHeight = 2.41
+            closureText = "Back at the first corner within 2 cm, so there was hardly any drift."
+        case .openings:
+            cornerCount = 4
+            openingCount = 1
+            openingStarted = true
+            liveHeight = 2.02
+            summary = "1 door"
+        }
+    }
+
     // MARK: actions (main thread)
 
     func addCorner() {
@@ -594,7 +619,8 @@ struct TraceARView: UIViewRepresentable {
     func updateUIView(_ uiView: ARSCNView, context: Context) {}
 }
 
-/// The tracing screen: a tape-measure readout up top, one big button below.
+/// The tracing screen, laid out like the camera: a strip of tape with the length on it up top, and a sheet of paper
+/// with what to do next below.
 struct TraceScanView: View {
     @StateObject var session = TraceSession()
     @AppStorage("units") var unitsRaw = UnitSystem.localDefault.rawValue
@@ -611,41 +637,46 @@ struct TraceScanView: View {
 
     var body: some View {
         ZStack {
-            TraceARView(session: session).ignoresSafeArea()
-            if session.floorFound {
-                Image(systemName: "plus").font(.system(size: 18, weight: .light)).foregroundStyle(.white.opacity(0.8))
-                    .accessibilityHidden(true)
-            }
-            VStack(spacing: 12) {
-                HStack {
-                    Button("Cancel", action: onCancel).buttonStyle(.bordered).tint(.white)
-                    Spacer()
-                    if session.cornerCount > 0 || session.step != .corners {
-                        Button { session.undo() } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
-                            .buttonStyle(.bordered).tint(.white)
+            TraceARView(session: session)
+                .overlay {
+                    // the middle of the whole picture, which is where the ring is
+                    if session.floorFound {
+                        Image(systemName: "plus").font(.system(size: 18, weight: .light)).foregroundStyle(.white.opacity(0.8))
+                            .accessibilityHidden(true)
                     }
                 }
+                .ignoresSafeArea()
+            VStack(spacing: 0) {
+                HStack {
+                    FinderButton(symbol: "xmark", label: "Cancel", action: onCancel).accessibilityIdentifier("trace.cancel")
+                    Spacer()
+                    if session.cornerCount > 0 || session.step != .corners {
+                        FinderButton(symbol: "arrow.uturn.backward", label: "Undo") { session.undo() }
+                    }
+                }
+                .padding(.horizontal, 12)
                 if let reading = readout {
-                    VStack(spacing: 0) {
-                        Text(reading.text)
-                            .font(Theme.numbers(44, relativeTo: .largeTitle)).monospacedDigit()
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(reading.text).font(Theme.numbers(46, relativeTo: .largeTitle)).monospacedDigit()
                         if session.step == .corners, let e = session.liveError {
-                            Text(Fmt.error(e, units)).font(Theme.heading(17)).monospacedDigit()
+                            Text(Fmt.error(e, units)).font(Theme.heading(21)).monospacedDigit()
                         }
                     }
-                    .padding(.horizontal, 18).padding(.vertical, 4)
-                    .background(Theme.tape).foregroundStyle(Theme.ink)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.ink, lineWidth: 2))
+                    .lineLimit(1)
+                    .foregroundStyle(Theme.ink)
+                    .padding(.horizontal, 18)
+                    .background(TornTape().fill(Theme.tape))
+                    .padding(.top, 10)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(spokenReadout(reading.spoken))
                 }
-                Spacer()
+                Spacer(minLength: 0)
                 panel
             }
-            .padding()
         }
-        .onAppear { session.start() }
+        .background(Color.black.ignoresSafeArea())
+        .statusBarHidden(true)
+        .onAppear { if let s = ScreenshotMode.tracing { session.pretend(s) } else { session.start() } }
         .onDisappear { session.pause() }
     }
 
@@ -672,8 +703,8 @@ struct TraceScanView: View {
     @ViewBuilder private var panel: some View {
         VStack(alignment: .leading, spacing: 12) {
             steps
-            Text(instruction).font(.headline)
-            if let notice = session.notice { Text(notice).font(.subheadline).foregroundStyle(.secondary) }
+            Text(instruction).font(Theme.heading(22, relativeTo: .headline)).fixedSize(horizontal: false, vertical: true)
+            if let notice = session.notice { Text(notice).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
             switch session.step {
             case .corners:
                 if session.aiming, session.tracking, let e = session.liveError, e > Accuracy.weakTap {
@@ -687,7 +718,7 @@ struct TraceScanView: View {
                 }
                 .buttonStyle(TapeButtonStyle()).disabled(!session.aiming || !session.tracking)
                 if session.cornerCount >= 3 && !session.nearStart {
-                    Button("Close the room without coming back") { session.closeRoom() }.frame(maxWidth: .infinity)
+                    Button("Close the room without coming back") { session.closeRoom() }.buttonStyle(PlainWordsStyle())
                 }
             case .height:
                 if let closed = session.closureText {
@@ -716,22 +747,18 @@ struct TraceScanView: View {
                         Spacer()
                         Text(Fmt.length(session.height, units)).font(Theme.numbers(28)).monospacedDigit()
                     }
-                    Slider(value: $session.height, in: 1.9...4.5, step: units == .imperial ? 0.0254 : 0.01)
-                        .accessibilityLabel("Ceiling height")
-                        .accessibilityValue(Fmt.length(session.height, units))
+                    TapeDial(value: $session.height, range: 1.9...4.5, units: units, pointsPerMetre: 420, name: "Ceiling height")
+                        .frame(height: 56).overlay(Rectangle().strokeBorder(Theme.ink, lineWidth: 1.5))
                     Button("Next: doors and windows") { session.useTypedHeight() }.buttonStyle(TapeButtonStyle())
                 } else {
                     Button("Set ceiling height") { session.setHeightFromAim() }
                         .buttonStyle(TapeButtonStyle())
                         .disabled(!(session.liveHeight.map { $0 > 1.5 && $0 < 6 } ?? false))
-                    HStack {
+                    VStack(spacing: 0) {
                         Button("Can't see the top? Set it by hand") { typing = true }
-                        if session.squared {
-                            Spacer()
-                            Button("Keep corners as tapped") { session.keepCornersAsTapped() }
-                        }
+                        if session.squared { Button("Keep the corners as I tapped them") { session.keepCornersAsTapped() } }
                     }
-                    .font(.footnote)
+                    .buttonStyle(PlainWordsStyle())
                 }
             case .openings:
                 if !session.summary.isEmpty {
@@ -742,12 +769,14 @@ struct TraceScanView: View {
                 Button(session.openingCount == 0 ? "No doors or windows, save" : "Save room") {
                     onDone(session.makeRoom(name: ""))
                 }
-                .frame(maxWidth: .infinity)
+                .buttonStyle(PlainWordsStyle())
             }
         }
-        .padding(16)
-        .background(.regularMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 18))
+        .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .foregroundStyle(Theme.pen)
+        .background(Theme.paper.ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { Rectangle().fill(Theme.pen).frame(height: 1.5) }
     }
 
     /// The three stages, in order, with the current one marked like a strip of tape.

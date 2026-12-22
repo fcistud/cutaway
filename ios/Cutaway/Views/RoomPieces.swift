@@ -194,15 +194,25 @@ struct ScanFlowView: View {
                     .ignoresSafeArea()
                 VStack {
                     HStack {
-                        Button("Cancel") { onFinish(nil) }.buttonStyle(.bordered).tint(.white)
+                        FinderButton(symbol: "xmark", label: "Cancel") { onFinish(nil) }
                         Spacer()
                         if !stopRequested {
-                            Button("Done") { stopRequested = true }.buttonStyle(.borderedProminent).tint(Theme.ink)
+                            Button { stopRequested = true } label: {
+                                Text("Done").font(Theme.heading(20, relativeTo: .headline)).foregroundStyle(Theme.ink)
+                                    .padding(.horizontal, 16).frame(minHeight: 44).background(Theme.tape)
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
                     Spacer()
                     if stopRequested && captured == nil && failure == nil {
-                        ProgressView("Building your room").padding().background(.regularMaterial).clipShape(RoundedRectangle(cornerRadius: 12))
+                        HStack(spacing: 12) {
+                            ProgressView().tint(Theme.pen)
+                            Text("Building your room").font(Theme.heading(20, relativeTo: .headline)).foregroundStyle(Theme.pen)
+                        }
+                        .padding(.horizontal, 18).padding(.vertical, 14)
+                        .background(Theme.paper)
+                        .overlay(Rectangle().strokeBorder(Theme.pen, lineWidth: 1.5))
                     }
                 }
                 .padding()
@@ -245,7 +255,7 @@ struct NameRoomSheet: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack {
                             ForEach(ideas, id: \.self) { idea in
-                                Button(idea) { name = idea }.buttonStyle(.bordered).tint(.primary)
+                                Button(idea) { name = idea }.buttonStyle(SheetButtonStyle(on: name == idea))
                             }
                         }
                     }

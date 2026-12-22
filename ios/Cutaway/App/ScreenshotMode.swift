@@ -133,7 +133,7 @@ enum ScreenshotMode {
     static var openSizes: String?
 
     enum Destination {
-        case none, tab(AppTab), camera(CameraStart), cutout, thing(String), video
+        case none, tab(AppTab), camera(CameraStart), tracing, cutout, thing(String), video
         case room(UUID, RoomDetailView.Tab), paint(UUID), fit(UUID), sheet(UUID, String), settings, importing(Room)
     }
 
@@ -142,6 +142,16 @@ enum ScreenshotMode {
     static var openVideo: Bool?
     /// A cutout that's already been made, for the "How big?" screen.
     static var exampleCutout: Cutout? { screen == "cutout" ? Cutouts.shared.all.first?.with(.balloon) : nil }
+
+    /// Measuring by corners, at one of its steps.
+    static var tracing: TraceSession.Step? {
+        switch screen {
+        case "trace": return .corners
+        case "trace-height": return .height
+        case "trace-doors": return .openings
+        default: return nil
+        }
+    }
 
     /// How far into a scene the camera's pictures are taken: at a moment that shows it well, however slow the computer
     /// is. nil while filming, which has to run.
@@ -198,6 +208,7 @@ enum ScreenshotMode {
         case "thing": return .thing("trex")
         case "cutout": return .cutout
         case "camera", "camera-hint", "camera-picked", "camera-film": return .camera(.open)
+        case "trace", "trace-height", "trace-doors": return .tracing
         case "camera-dance": return .camera(.scene("dance"))
         case "camera-sharks": return .camera(.scene("sharks"))
         case "camera-snow": return .camera(.scene("snow"))

@@ -35,6 +35,7 @@ for s in things thing cutout rooms videos videos-empty; do WAIT=8 shoot "$s" "$s
 for s in camera camera-hint camera-picked camera-dance camera-sharks camera-snow camera-fit camera-allsizes camera-balloon camera-cutout camera-film; do
   WAIT=12 shoot "$s" "$s"
 done
+for s in trace trace-height trace-doors; do WAIT=8 shoot "$s" "$s"; done
 WAIT=8 shoot studio studio
 WAIT=8 shoot studio-edit studio-edit
 for s in room3d decorate plan comparebeds sizes numbers paint fit library tape compare overlay settings import empty card report report2; do
