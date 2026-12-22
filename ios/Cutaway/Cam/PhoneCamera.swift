@@ -91,7 +91,7 @@ final class PhoneCamera: NSObject, LiveCamera {
             return y
         }
         // a plain or shiny floor can take a while to be sure of
-        if guess == nil, let s = started, f.timestamp - s > PhoneCamera.patience, arView.bounds.width > 0,
+        if guess == nil, case .normal = f.camera.trackingState, let s = started, f.timestamp - s > PhoneCamera.patience, arView.bounds.width > 0,
            let q = arView.raycastQuery(from: CGPoint(x: arView.bounds.midX, y: arView.bounds.height * 0.7), allowing: .estimatedPlane, alignment: .horizontal),
            let hit = arView.session.raycast(q).first, eye - hit.worldTransform.columns.3.y > 0.6 {
             guess = hit.worldTransform.columns.3.y
