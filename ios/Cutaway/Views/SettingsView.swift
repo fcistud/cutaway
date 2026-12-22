@@ -70,6 +70,7 @@ struct SettingsView: View {
                 Button("Delete everything I've made", role: .destructive) { confirmWipe = true }
             }
         }
+        .onDesk()
         .navigationTitle("Settings")
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         .confirmationDialog("Delete every room, video and cutout?", isPresented: $confirmWipe, titleVisibility: .visible) {

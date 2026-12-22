@@ -114,8 +114,8 @@ final class LiveStage: ObservableObject {
     private func enter() {
         for w in waiting where w.at <= clock {
             let p = w.part
-            add(p.model, at: w.frame.place(SIMD2<Float>(p.x, p.y)), lift: p.lift, yaw: w.frame.facing + p.turn * .pi / 180, size: p.size,
-                script: p.script.map(w.frame.place))
+            add(p.model, at: w.frame.place(SIMD2<Float>(p.x, p.y)), lift: p.lift.map(w.frame.lift), yaw: w.frame.facing + p.turn * .pi / 180,
+                size: (p.size ?? StageModels.usualSize(p.model)) * w.frame.scale, script: p.script.map(w.frame.place))
         }
         waiting.removeAll { $0.at <= clock }
     }

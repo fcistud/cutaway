@@ -19,6 +19,7 @@ struct CompareView: View {
                     picker
                 }
             }
+            .onDesk()
             .navigationTitle("Compare measurements")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {

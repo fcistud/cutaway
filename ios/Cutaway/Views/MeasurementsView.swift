@@ -282,6 +282,7 @@ struct CalculatorsView: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
+        .onDesk()
         .navigationTitle("Paint and flooring")
     }
 

@@ -297,7 +297,7 @@ enum CutoutModels {
         return holder
     }
 
-    /// Thick card with your picture on the front, brown on the back, and two feet.
+    /// Thick card with your picture on the front, brown on the back, propped up from behind like a figure in a shop.
     static func standee(_ m: MaskMesh, _ image: UIImage, aspect: Float) -> SCNNode {
         let half: Float = 0.006
         let flat = m.points.map { SIMD3<Float>(($0.x - 0.5) * aspect, 1 - $0.y, 0) }
@@ -342,16 +342,48 @@ enum CutoutModels {
             g.materials = [edge]
             holder.addChildNode(SCNNode(geometry: g))
         }
-        let spread = min(0.3, aspect * 0.24)
-        for x in [-spread, spread] {
-            let foot = SCNBox(width: 0.012, height: 0.09, length: 0.24, chamferRadius: 0)
-            foot.materials = [card(kraft)]
-            let f = SCNNode(geometry: foot)
-            f.simdPosition = SIMD3<Float>(x, 0.045, -0.03)
-            f.castsShadow = true
-            holder.addChildNode(f)
+        // the strut is glued where there's most card above it, so that it hides behind the picture
+        let (x, top) = spine(m, aspect: aspect)
+        let reach = top * 0.42, w: Float = 0.006
+        let corners = [SIMD3<Float>(x, top, -half), SIMD3<Float>(x, 0, -half), SIMD3<Float>(x, 0, -half - reach)]
+        var sp: [SIMD3<Float>] = [], sn: [SIMD3<Float>] = [], st: [UInt32] = []
+        for side in [Float(-1), 1] {
+            let i = UInt32(sp.count)
+            sp += corners.map { $0 + SIMD3<Float>(w * side, 0, 0) }
+            sn += [SIMD3<Float>](repeating: SIMD3<Float>(side, 0, 0), count: 3)
+            st += side > 0 ? [i, i + 1, i + 2] : [i, i + 2, i + 1]
         }
+        let i = UInt32(sp.count), slope = simd_normalize(SIMD3<Float>(0, reach, -top))
+        sp += [corners[0] + SIMD3<Float>(-w, 0, 0), corners[0] + SIMD3<Float>(w, 0, 0), corners[2] + SIMD3<Float>(w, 0, 0), corners[2] + SIMD3<Float>(-w, 0, 0)]
+        sn += [slope, slope, slope, slope]
+        st += [i, i + 1, i + 2, i, i + 2, i + 3]
+        let strut = SCNGeometry(sources: [source(sp, .vertex), source(sn, .normal)], elements: [element(st)])
+        let brown = card(kraft)
+        brown.isDoubleSided = true
+        strut.materials = [brown]
+        let s = SCNNode(geometry: strut)
+        s.castsShadow = true
+        holder.addChildNode(s)
         return holder
+    }
+
+    /// The upright line with the most card on it (near the middle if there's a choice), and how high up it the card
+    /// still reaches: where a strut can be glued on without showing.
+    static func spine(_ m: MaskMesh, aspect: Float) -> (x: Float, top: Float) {
+        let bins = 24
+        var area = [Float](repeating: 0, count: bins), high = [Float](repeating: 0, count: bins)
+        for t in stride(from: 0, to: m.triangles.count, by: 3) {
+            let a = m.points[Int(m.triangles[t])], b = m.points[Int(m.triangles[t + 1])], c = m.points[Int(m.triangles[t + 2])]
+            let mid = (a + b + c) / 3, size = abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / 2
+            let i = max(0, min(bins - 1, Int(mid.x * Float(bins))))
+            area[i] += size
+            high[i] = max(high[i], 1 - mid.y)
+        }
+        let best = area.indices.max { u, v in
+            func worth(_ i: Int) -> Float { area[i] * (1 - 0.6 * abs((Float(i) + 0.5) / Float(bins) - 0.5)) }
+            return worth(u) < worth(v)
+        } ?? bins / 2
+        return ((((Float(best) + 0.5) / Float(bins)) - 0.5) * aspect, max(0.2, min(0.72, high[best] * 0.8)))
     }
 
     /// The mesh already follows the outline; the thin see-through fringe left on it is drawn white, not blended.

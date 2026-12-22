@@ -200,6 +200,31 @@ final class StageTests: XCTestCase {
         }
     }
 
+    /// Phones are held upright: what isn't near the middle isn't in the picture.
+    func testScenesFitAnUprightPicture() {
+        for s in StageSetup.all {
+            for p in s.parts {
+                // where it ends up: the last place it goes, or where it starts
+                var x = p.x, y = p.y, round: Float = 0
+                for c in p.script {
+                    switch c {
+                    case .go(let to, _): x = to.x; y = to.y
+                    case .mind(.circle(let c, let r, _)), .mind(.wander(let c, let r)): x = c.x; y = c.y; round = r
+                    default: break
+                    }
+                }
+                XCTAssertLessThanOrEqual(abs(x) + round * 0.7, 0.37 * (s.distance + y) + 0.03, "\(p.model) leaves the picture in \(s.id)")
+                XCTAssertGreaterThan(s.distance + y - round, 0.9, "\(p.model) comes too close in \(s.id)")
+            }
+        }
+        // in a small room it's all closer, and smaller to match
+        let s = StageSetup.all[1], big = StageFrame(s, from: .zero, looking: SIMD2<Float>(0, -1), room: 9), small = StageFrame(s, from: .zero, looking: SIMD2<Float>(0, -1), room: 2.6)
+        XCTAssertEqual(big.scale, 1); XCTAssertEqual(-big.middle.y, s.distance, accuracy: 1e-4)
+        XCTAssertEqual(-small.middle.y, 1.7, accuracy: 1e-4); XCTAssertEqual(small.scale, 1.7 / s.distance, accuracy: 1e-4)
+        let a = big.place(SIMD2<Float>(0.5, 0.3)), b = small.place(SIMD2<Float>(0.5, 0.3))
+        XCTAssertEqual(a.x / -a.y, b.x / -b.y, accuracy: 1e-4, "the same place in the picture")
+    }
+
     // MARK: cutouts
 
     private func disc(_ n: Int) -> [Float] {

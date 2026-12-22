@@ -68,16 +68,19 @@ struct FitPanel: View {
          "trees": "Trees", "dining": "Dining tables", "coffee": "Coffee tables"][c.id] ?? c.name
     }
 
+    /// The few names that are too long for the strip.
+    static func short(_ o: SizeOption) -> String { ["Two-and-a-half-seat": "2½-seat sofa"][o.name] ?? o.name }
+
     /// The strip: one size a hand's width, on a tape that stops at each.
     private var sizes: some View {
         GeometryReader { g in
-            let cell: CGFloat = 132
+            let cell: CGFloat = 144
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 0) {
                     ForEach(model.options) { o in
                         let on = o.id == model.option?.id
                         VStack(spacing: 0) {
-                            Text(o.name).font(Theme.numbers(21, relativeTo: .headline)).lineLimit(1).minimumScaleFactor(0.6)
+                            Text(FitPanel.short(o)).font(Theme.numbers(21, relativeTo: .headline)).lineLimit(1).minimumScaleFactor(0.7)
                             Text(o.nominal ?? floor(o)).font(Theme.heading(16, relativeTo: .subheadline)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).opacity(0.75)
                         }
                         .foregroundStyle(Theme.ink)
@@ -137,8 +140,8 @@ struct FitPanel: View {
 
     private func foot(_ t: String, _ symbol: String, _ on: Bool) -> some View {
         VStack(spacing: 2) {
-            Image(systemName: symbol).font(.system(size: 16, weight: .semibold))
-            Text(t).font(Theme.heading(14, relativeTo: .caption)).lineLimit(1).minimumScaleFactor(0.7)
+            Image(systemName: symbol).font(.system(size: 16, weight: .semibold)).frame(height: 20)
+            Text(t).font(Theme.heading(15, relativeTo: .caption)).lineLimit(1).minimumScaleFactor(0.8)
         }
         .foregroundStyle(on ? Theme.tape : .white.opacity(0.85))
         .frame(maxWidth: .infinity, minHeight: 48)

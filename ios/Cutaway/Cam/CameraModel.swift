@@ -300,9 +300,7 @@ final class CameraModel: ObservableObject {
 
     func play(_ s: StageSetup) {
         guard phase == .ready else { return }
-        // a small room brings the stage closer
-        let room = stage.space.ahead(of: you, looking)
-        stage.start(s, frame: StageFrame(middle: you + looking * max(1.3, min(s.distance, room - 0.9)), looking: looking))
+        stage.start(s, frame: StageFrame(s, from: you, looking: looking, room: stage.space.ahead(of: you, looking)))
         nextHint()
     }
 
@@ -485,7 +483,7 @@ final class CameraModel: ObservableObject {
 
     /// The size most people are thinking of, to start from.
     static func usual(_ list: [SizeOption]) -> SizeOption {
-        let common = ["Queen", "160 × 200", "Double", ScreenshotMode.on ? "Two-seat sofa" : "Three-seat sofa", "55-inch", "55 inch"]
+        let common = ["Queen", "160 × 200", "Double", ScreenshotMode.on ? "Armchair" : "Three-seat sofa", "55-inch", "55 inch"]
         for c in common { if let o = list.first(where: { $0.name.hasPrefix(c) }) { return o } }
         return list[list.count / 2]
     }

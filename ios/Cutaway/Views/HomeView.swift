@@ -48,26 +48,26 @@ struct HomeView: View {
     /// The example clip with a T. rex walking through it, drawn live.
     private var hero: some View {
         Button { openCamera(.open) } label: {
-            HeroVideoView()
-                .frame(height: 372)
-                .overlay(alignment: .topLeading) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        TapeLabel(text: "Put a T. rex in your room.", size: 30)
-                        TapeLabel(text: "Or anything else.", size: 30).offset(x: 12, y: -3)
+            VStack(spacing: 0) {
+                HeroVideoView()
+                    .frame(height: UIScreen.main.bounds.height > 800 ? 346 : 290)
+                    .overlay(alignment: .topLeading) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            TapeLabel(text: "Put a T. rex in your room.", size: 30)
+                            TapeLabel(text: "Or anything else.", size: 30).offset(x: 12, y: -3)
+                        }
+                        .padding(.leading, -4).padding(.top, 14)
                     }
-                    .padding(.leading, -4).padding(.top, 16)
+                Rectangle().fill(Theme.ink).frame(height: 2)
+                HStack(spacing: 9) {
+                    Image(systemName: "camera.fill").font(.system(size: 18, weight: .semibold))
+                    Text("Open the camera").font(Theme.heading(23, relativeTo: .headline))
                 }
-                .overlay(alignment: .bottom) {
-                    HStack {
-                        Image(systemName: "camera.fill")
-                        Text("Open the camera")
-                    }
-                    .font(.headline).foregroundStyle(Theme.ink)
-                    .frame(maxWidth: .infinity, minHeight: 54)
-                    .background(Theme.tape)
-                    .overlay(alignment: .top) { Rectangle().fill(Theme.ink).frame(height: 2) }
-                }
-                .contentShape(Rectangle())
+                .foregroundStyle(Theme.ink)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .background(Theme.tape)
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(SheetPressStyle())
         .sheetBorder(2)

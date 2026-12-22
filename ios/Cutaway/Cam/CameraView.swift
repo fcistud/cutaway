@@ -410,12 +410,11 @@ struct TrayItem<Picture: View>: View {
             VStack(spacing: 3) {
                 picture().frame(width: wide ? 104 : 74, height: 74)
                 Text(name)
-                    .font(Theme.heading(14, relativeTo: .caption))
+                    .font(Theme.heading(15, relativeTo: .caption))
                     .foregroundStyle(on ? Theme.ink : .white)
-                    .lineLimit(1).minimumScaleFactor(0.75)
+                    .lineLimit(1).fixedSize()
                     .padding(.horizontal, 6).padding(.vertical, 2)
                     .background(on ? Theme.tape : Theme.ink.opacity(0.62))
-                    .frame(maxWidth: wide ? 112 : 80)
             }
             .contentShape(Rectangle())
         }
@@ -436,8 +435,8 @@ struct TrayMore: View {
             VStack(spacing: 3) {
                 Image(systemName: symbol).font(.system(size: 24, weight: .semibold)).foregroundStyle(Theme.ink)
                     .frame(width: 58, height: 58).background(Theme.tape).padding(8)
-                Text(name).font(Theme.heading(14, relativeTo: .caption)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
-                    .padding(.horizontal, 6).padding(.vertical, 2).background(Theme.ink.opacity(0.62)).frame(maxWidth: 84)
+                Text(name).font(Theme.heading(15, relativeTo: .caption)).foregroundStyle(.white).lineLimit(1).fixedSize()
+                    .padding(.horizontal, 6).padding(.vertical, 2).background(Theme.ink.opacity(0.62))
             }
             .contentShape(Rectangle())
         }

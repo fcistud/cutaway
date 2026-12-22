@@ -81,24 +81,59 @@ enum Theme {
     }
 }
 
-/// The big yellow button: tape fill, graphite text and outline. Not prominent: paper with a pen outline.
+/// The big yellow button: a length of tape with a graphite outline. Not prominent: paper with a pen outline.
 struct TapeButtonStyle: ButtonStyle {
     var prominent = true
     var height: CGFloat = 52
     @Environment(\.isEnabled) var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        return configuration.label
-            .font(.headline)
+        configuration.label
+            .font(Theme.heading(22, relativeTo: .headline))
+            .labelStyle(TapeLabelStyle())
+            .lineLimit(1).minimumScaleFactor(0.75)
             .foregroundStyle(prominent ? Theme.ink : Theme.pen)
             .frame(maxWidth: .infinity, minHeight: height)
             .padding(.horizontal, 14)
-            .background(shape.fill(prominent ? (configuration.isPressed ? Theme.tapeDeep : Theme.tape)
-                                            : (configuration.isPressed ? Theme.desk : Theme.paper)))
-            .overlay(shape.strokeBorder(prominent ? Theme.ink : Theme.pen, lineWidth: prominent ? 2 : 1.5))
+            .background(prominent ? (configuration.isPressed ? Theme.tapeDeep : Theme.tape) : (configuration.isPressed ? Theme.desk : Theme.paper))
+            .overlay(Rectangle().strokeBorder(prominent ? Theme.ink : Theme.pen, lineWidth: prominent ? 2 : 1.5))
+            .contentShape(Rectangle())
             .opacity(isEnabled ? 1 : 0.45)
     }
+}
+
+/// A symbol and words that sit level with each other in the condensed lettering.
+private struct TapeLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 9) {
+            configuration.icon.font(.system(size: 18, weight: .semibold))
+            configuration.title
+        }
+    }
+}
+
+/// The small buttons on a sheet: square, outlined, in the same lettering.
+struct SheetButtonStyle: ButtonStyle {
+    var on = false
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Theme.heading(18, relativeTo: .subheadline))
+            .imageScale(.medium)
+            .lineLimit(1)
+            .foregroundStyle(on ? Theme.ink : Theme.pen)
+            .padding(.horizontal, 12).frame(minWidth: 44, minHeight: 40)
+            .background(on ? Theme.tape : (configuration.isPressed ? Theme.desk : Theme.paper))
+            .overlay(Rectangle().strokeBorder(on ? Theme.ink : Theme.pen, lineWidth: 1.5))
+            .contentShape(Rectangle())
+            .opacity(isEnabled ? 1 : 0.45)
+    }
+}
+
+extension View {
+    /// Lists and forms lie on the same grey as every other screen, not the system's own.
+    func onDesk() -> some View { scrollContentBackground(.hidden).background(Theme.desk) }
 }
 
 /// Tapping a drawing: it dims a little, like pressing on paper.

@@ -253,12 +253,14 @@ struct RoomDetailView: View {
                     }
                 } label: { Label("Save as a file", systemImage: "doc") }
             } label: {
-                Label("Share", systemImage: "square.and.arrow.up")
-                    .font(.headline)
-                    .foregroundStyle(Theme.pen)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.paper))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.pen, lineWidth: 1.5))
+                HStack(spacing: 9) {
+                    Image(systemName: "square.and.arrow.up").font(.system(size: 18, weight: .semibold))
+                    Text("Share").font(Theme.heading(22, relativeTo: .headline))
+                }
+                .foregroundStyle(Theme.pen)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(Theme.paper)
+                .overlay(Rectangle().strokeBorder(Theme.pen, lineWidth: 1.5))
             }
             .tint(Theme.pen)
             .accessibilityIdentifier("room.share")

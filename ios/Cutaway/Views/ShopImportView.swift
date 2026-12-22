@@ -64,6 +64,7 @@ struct ShopImportView: View {
                     Section { Text(p).foregroundStyle(.secondary) }
                 }
             }
+            .onDesk()
             .navigationTitle("From a shop")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
@@ -404,6 +405,7 @@ struct ProductConfirmView: View {
                 }
             }
         }
+        .onDesk()
         .navigationTitle("Check the size")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

@@ -34,13 +34,17 @@ final class ShotScene: StageScene {
         people.castsShadow = false
         scene.rootNode.addChildNode(people)
 
-        // the spot a walking thing is going to
-        let flag = SCNCone(topRadius: 0, bottomRadius: 0.09, height: 0.22)
+        // the spot a walking thing is going to: a cross of tape on the floor, as actors have
         let tape = SCNMaterial(); tape.lightingModel = .constant; tape.diffuse.contents = Theme.uiTape
-        flag.materials = [tape]
-        target.geometry = flag
+        for turn in [Float.pi / 4, -Float.pi / 4] {
+            let strip = SCNBox(width: 0.34, height: 0.004, length: 0.055, chamferRadius: 0)
+            strip.materials = [tape]
+            let n = SCNNode(geometry: strip)
+            n.simdEulerAngles = SIMD3<Float>(0, turn, 0)
+            n.castsShadow = false
+            target.addChildNode(n)
+        }
         target.isHidden = true
-        target.castsShadow = false
         scene.rootNode.addChildNode(target)
     }
 
@@ -76,7 +80,7 @@ final class ShotScene: StageScene {
         if chosen == nil { hideCorners() }
         if let c = chosen, c.moves, let tx = c.toX, let tz = c.toZ {
             target.isHidden = false
-            target.simdPosition = SIMD3<Float>(tx, floorY + 0.11, tz)
+            target.simdPosition = SIMD3<Float>(tx, floorY + 0.006, tz)
         } else { target.isHidden = true }
     }
 

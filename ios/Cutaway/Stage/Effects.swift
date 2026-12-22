@@ -55,9 +55,11 @@ final class EffectsLayer {
                 filter(UIColor(red: 0.90, green: 0.95, blue: 1, alpha: 1))
             case .underwater:
                 add(drift: .underwater)
-                // water swallows red first, then hangs in front of everything
-                filter(UIColor(red: 0.36, green: 0.76, blue: 0.90, alpha: 1))
-                haze(UIColor(red: 0, green: 0.38, blue: 0.55, alpha: 1), 0.16)
+                // water swallows red first, and more of it the further you look: the room goes deep blue, and what
+                // swims in front of it keeps most of its own colours
+                filter(UIColor(red: 0.45, green: 0.80, blue: 0.91, alpha: 1), behind: true)
+                filter(UIColor(red: 0.80, green: 0.95, blue: 0.99, alpha: 1))
+                haze(UIColor(red: 0, green: 0.38, blue: 0.55, alpha: 1), 0.12)
             case .disco:
                 // the lights go down
                 filter(UIColor(red: 0.72, green: 0.66, blue: 0.86, alpha: 1))
@@ -82,10 +84,12 @@ final class EffectsLayer {
         }
     }
 
-    /// Coloured glass in front of the camera: it takes light away from everything behind it.
-    private func filter(_ c: UIColor) {
+    /// Coloured glass in front of the camera: it takes light away from everything behind it. `behind` the things on the
+    /// stage, it colours only the room.
+    private func filter(_ c: UIColor, behind: Bool = false) {
         let m = veil(c)
         m.blendMode = .multiply
+        if behind { veils.last?.renderingOrder = -8 }
     }
 
     /// Mist in front of the camera: it lies over everything behind it.

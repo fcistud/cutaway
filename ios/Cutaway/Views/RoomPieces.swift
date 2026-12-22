@@ -256,6 +256,7 @@ struct NameRoomSheet: View {
                     if !room.items.isEmpty { LabeledContent("Furniture", value: "\(room.items.count)") }
                 }
             }
+            .onDesk()
             .navigationTitle("Room saved on this iPhone")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Save", action: save) } }

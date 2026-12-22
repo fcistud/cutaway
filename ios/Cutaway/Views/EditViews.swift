@@ -62,6 +62,7 @@ struct ItemEditor: View {
                     }
                 }
             }
+            .onDesk()
             .navigationTitle(item.planned ? "Edit planned item" : "Edit scanned item")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -128,6 +129,7 @@ struct RoomEditor: View {
                     Text("Doors and windows are taken off the wall area for paint and wallpaper.")
                 }
             }
+            .onDesk()
             .navigationTitle("Edit room")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -210,6 +212,7 @@ struct OpeningEditor: View {
                 LengthField(title: "Centre from wall start", metres: marked(\.offset), units: units)
             } footer: { Text("Sizes you type are marked estimated.") }
         }
+        .onDesk()
         .navigationTitle(opening.kind.title)
         .navigationBarTitleDisplayMode(.inline)
     }

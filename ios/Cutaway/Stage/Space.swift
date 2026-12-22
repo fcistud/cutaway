@@ -188,9 +188,12 @@ struct StageSpace {
                 for (i, t) in turns.enumerated() {
                     let yaw = facing + t
                     let ahead = SIMD2<Float>(sin(yaw), cos(yaw)), side = SIMD2<Float>(cos(yaw), -sin(yaw))
-                    let wide = abs(simd_dot(ahead, right)) * b.halfLength + abs(simd_dot(side, right)) * b.halfWidth
-                    let over = max(0, abs(simd_dot(p - you, right)) + wide - simd_dot(p - you, looking) * half)
-                    let score = simd_length(push(b, at: p, yaw: yaw, tail: 0.85)) * 4 + hidden + over * 0.9 + simd_length(p - ideal) * 0.4 + Float(i) * 0.06
+                    // how far a part of it would stick out of the picture; what's nearer looks bigger, so it sticks out sooner
+                    func out(_ q: SIMD2<Float>) -> Float { max(0, abs(simd_dot(q - you, right)) - max(0, simd_dot(q - you, looking) - 0.15) * half * 0.86) }
+                    // nobody minds a tail that leaves the picture, but the head has to be in it
+                    let over = out(p + ahead * b.halfLength) * 4 + out(p - ahead * (b.halfLength * 0.8)) * 0.7
+                        + max(out(p + side * b.halfWidth), out(p - side * b.halfWidth))
+                    let score = simd_length(push(b, at: p, yaw: yaw, tail: 0.85)) * 4 + hidden + over + simd_length(p - ideal) * 0.4 + Float(i) * 0.06
                     if score < best?.0 ?? .greatestFiniteMagnitude { best = (score, p, yaw) }
                 }
             }

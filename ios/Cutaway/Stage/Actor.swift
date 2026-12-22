@@ -238,7 +238,8 @@ final class StageActor {
         case .stay, .dance: break
         case .go(let p, let r): goal = p; run = r
         case .follow:
-            let stop = 1.0 + length * 0.5
+            // near, but far enough off to be in the picture, feet and all
+            let stop = 1.45 + length * 0.5
             var away = at - world.you
             let d = simd_length(away)
             away = d > 0.05 ? away / d : world.looking

@@ -101,6 +101,7 @@ struct FitSheet: View {
                     }
                 } header: { Text("From the 3D library") }
             }
+            .onDesk()
             .navigationTitle("Will it fit?")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: String.self) { id in
@@ -219,6 +220,7 @@ struct SizeListView: View {
                 }
             } footer: { Text(category.note + " Drawn to one scale.") }
         }
+        .onDesk()
         .navigationTitle(category.name)
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -357,11 +359,9 @@ struct ItemPanel: View {
                         Button(action: onEdit) { Label("Size", systemImage: "ruler") }
                     }
                     Spacer()
-                    Button(role: .destructive) { remove() } label: { Label("Remove", systemImage: "trash") }
-                        .labelStyle(.iconOnly)
+                    Button(role: .destructive) { remove() } label: { Label("Remove", systemImage: "trash").labelStyle(.iconOnly) }
                 }
-                .buttonStyle(.bordered)
-                .tint(Theme.pen)
+                .buttonStyle(SheetButtonStyle())
                 .labelStyle(.titleAndIcon)
             } else {
                 Text("Scanned furniture stays where it was measured. Add a copy to try it somewhere else.")
@@ -374,8 +374,7 @@ struct ItemPanel: View {
                     r.items.append(copy)
                     onChange(r)
                 } label: { Label("Add a copy I can move", systemImage: "plus.square.on.square") }
-                .buttonStyle(.bordered)
-                .tint(Theme.pen)
+                .buttonStyle(SheetButtonStyle())
                 Button(action: onEdit) { Label("Wrong size or name? Edit it", systemImage: "pencil") }
                     .font(.footnote)
             }
