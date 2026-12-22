@@ -30,6 +30,18 @@ enum ScreenshotMode {
         return args[i + 1]
     }
 
+    /// For the tests that tap through the app: a clean slate, with or without the welcome screen.
+    static func resetForTests() {
+        let args = ProcessInfo.processInfo.arguments
+        guard args.contains("-uitest") else { return }
+        let d = UserDefaults.standard
+        for k in ["lead", "camera.hints", "camera.quiet", "camera.voice", "goodMoments"] { d.removeObject(forKey: k) }
+        d.set(!args.contains("-first-launch"), forKey: "onboarded")
+        d.set(Date().timeIntervalSince1970, forKey: "lastReviewAsk")
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.removeItem(at: docs.appendingPathComponent("Shots", isDirectory: true))
+    }
+
     /// Settings as a new user has them, before any view reads them.
     static func resetSettings() {
         guard let screen = screen else { return }

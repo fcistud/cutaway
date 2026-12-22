@@ -87,7 +87,7 @@ targets:
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
         SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
     scheme:
-      testTargets: [CutawayTests]
+      testTargets: [CutawayTests, CutawayUITests]
 
   # Checks the app against the Python references in tools/ (see tools/make_swift_tests.py).
   CutawayTests:
@@ -102,3 +102,16 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.fcistud.cutaway.tests
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/Cutaway.app/Cutaway
         BUNDLE_LOADER: $(TEST_HOST)
+
+  # Taps through the app in the Simulator, with the example clip standing in for the camera.
+  CutawayUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [CutawayUITests]
+    dependencies:
+      - target: Cutaway
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.fcistud.cutaway.uitests
+        TEST_TARGET_NAME: Cutaway

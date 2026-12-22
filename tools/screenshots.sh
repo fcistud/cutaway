@@ -24,22 +24,26 @@ shoot() {   # shoot <file name> <screen> [more launch arguments]
   echo "took $name"
 }
 
-WAIT=12 shoot warmup home          # the first launch is slow
+WAIT=14 shoot warmup home          # the first launch is slow, and draws every sticker once
+WAIT=10 shoot warmup things
 rm -f "$OUT/warmup.png"
-# the video version (this build's default) and the room version (-lead room) open differently
 WAIT=8 shoot onboarding onboarding
 WAIT=8 shoot home home
-WAIT=8 shoot onboarding-room onboarding -lead room
-shoot home-room home -lead room
-WAIT=14 shoot shot shot                 # the example clip with a T. rex, in the editor
+WAIT=8 shoot home-room home -lead room
+for s in things thing cutout rooms videos videos-empty; do WAIT=8 shoot "$s" "$s"; done
+# the camera, with the example clip standing in for a real room
+for s in camera camera-hint camera-picked camera-dance camera-sharks camera-snow camera-fit camera-allsizes camera-balloon camera-cutout camera-film; do
+  WAIT=9 shoot "$s" "$s"
+done
+WAIT=8 shoot studio studio
+WAIT=8 shoot studio-edit studio-edit
 for s in room3d decorate plan comparebeds sizes numbers paint fit library tape compare overlay settings import empty card report report2; do
   shoot "$s" "$s"
 done
 WAIT=25 shoot video video               # the video is made first, which takes a while in the Simulator
 shoot imperial-plan plan -screenshotUnits imperial
-shoot imperial-sizes sizes -screenshotUnits imperial
+WAIT=9 shoot imperial-camera-fit camera-fit -screenshotUnits imperial
 
 xcrun simctl ui "$SIM" appearance dark
-for s in onboarding home room3d comparebeds numbers fit; do shoot "dark-$s" "$s"; done
-WAIT=14 shoot dark-shot shot
+for s in onboarding home things rooms videos room3d numbers fit; do WAIT=7 shoot "dark-$s" "$s"; done
 xcrun simctl ui "$SIM" appearance light

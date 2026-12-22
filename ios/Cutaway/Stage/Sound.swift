@@ -1,3 +1,4 @@
+import Accelerate
 import AVFoundation
 
 /// A sound at a moment of a video.
@@ -149,22 +150,42 @@ enum SoundMix {
             guard !s.isEmpty, at < n else { continue }
             let pan = max(-1, min(1, c.pan)) * 0.6
             let gl = c.gain * level * (1 - max(0, pan)), gr = c.gain * level * (1 + min(0, pan))
-            for i in max(0, -at)..<max(max(0, -at), min(s.count, n - at)) { l[at + i] += s[i] * gl; r[at + i] += s[i] * gr }
+            SoundMix.add(s, from: max(0, -at), to: &l, at: max(0, at), gain: gl)
+            SoundMix.add(s, from: max(0, -at), to: &r, at: max(0, at), gain: gr)
         }
         for name in loops {
             let s = SoundBank.samples(name)
             guard !s.isEmpty else { continue }
             let g = level * 0.8
-            for i in 0..<n { let v = s[i % s.count] * g; l[i] += v; r[i] += v }
+            var at = 0
+            while at < n { SoundMix.add(s, from: 0, to: &l, at: at, gain: g); SoundMix.add(s, from: 0, to: &r, at: at, gain: g); at += s.count }
         }
-        if let v = voice { for i in 0..<min(n, v.count) { l[i] += v[i]; r[i] += v[i] } }
+        if let v = voice { SoundMix.add(v, from: 0, to: &l, at: 0, gain: 1); SoundMix.add(v, from: 0, to: &r, at: 0, gain: 1) }
         // the last fraction of a second fades, and peaks are rounded off rather than clipped
         let tail = min(n, Int(0.25 * SoundBank.rate))
-        for i in 0..<n {
-            let f = i > n - tail ? Float(n - i) / Float(tail) : 1
-            l[i] = soft(l[i] * f); r[i] = soft(r[i] * f)
-        }
+        for i in (n - tail)..<n { let f = Float(n - i) / Float(tail); l[i] *= f; r[i] *= f }
+        round(&l); round(&r)
         return (l, r)
+    }
+
+    /// Adds a sound, louder or quieter, into a longer one.
+    private static func add(_ s: [Float], from: Int, to out: inout [Float], at: Int, gain: Float) {
+        let k = min(s.count - from, out.count - at)
+        guard k > 0 else { return }
+        var g = gain
+        s.withUnsafeBufferPointer { a in
+            out.withUnsafeMutableBufferPointer { b in
+                vDSP_vsma(a.baseAddress! + from, 1, &g, b.baseAddress! + at, 1, b.baseAddress! + at, 1, vDSP_Length(k))
+            }
+        }
+    }
+
+    /// Rounds off anything too loud. Most sounds never get there, so they're left alone in one go.
+    private static func round(_ x: inout [Float]) {
+        var top: Float = 0
+        vDSP_maxmgv(x, 1, &top, vDSP_Length(x.count))
+        guard top >= 0.8 else { return }
+        x.withUnsafeMutableBufferPointer { b in for i in b.indices where abs(b[i]) >= 0.8 { b[i] = soft(b[i]) } }
     }
 
     static func soft(_ x: Float) -> Float { abs(x) < 0.8 ? x : (x > 0 ? 1 : -1) * (0.8 + 0.2 * tanh((abs(x) - 0.8) / 0.2)) }

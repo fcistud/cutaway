@@ -5,6 +5,7 @@ struct CutawayApp: App {
     @StateObject var store = RoomStore()
 
     init() {
+        ScreenshotMode.resetForTests()
         ScreenshotMode.resetSettings()
         Theme.styleNavigationBars()
     }
