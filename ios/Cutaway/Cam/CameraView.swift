@@ -337,7 +337,7 @@ struct FinderIcon: View {
             .font(.system(size: 18, weight: .semibold))
             .foregroundStyle(.white)
             .frame(width: 44, height: 44)
-            .background(Theme.ink.opacity(0.62))
+            .background(Theme.ink.opacity(0.62), ignoresSafeAreaEdges: [])
             .contentShape(Rectangle())
     }
 }

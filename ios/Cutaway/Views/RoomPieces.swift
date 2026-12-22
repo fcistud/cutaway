@@ -199,7 +199,7 @@ struct ScanFlowView: View {
                         if !stopRequested {
                             Button { stopRequested = true } label: {
                                 Text("Done").font(Theme.heading(20, relativeTo: .headline)).foregroundStyle(Theme.ink)
-                                    .padding(.horizontal, 16).frame(minHeight: 44).background(Theme.tape)
+                                    .padding(.horizontal, 16).frame(minHeight: 44).background(Theme.tape, ignoresSafeAreaEdges: [])
                             }
                             .buttonStyle(.plain)
                         }

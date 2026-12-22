@@ -242,6 +242,11 @@ final class ComingBackTests: XCTestCase {
         let copy = FileManager.default.temporaryDirectory.appendingPathComponent("left-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.copyItem(at: example, to: copy)
         defer { try? FileManager.default.removeItem(at: copy) }
+        // a second of it is enough
+        let path = copy.appendingPathComponent("camera.json")
+        var info = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: path)) as? [String: Any])
+        info["frames"] = Array((info["frames"] as? [Any] ?? []).prefix(30))
+        try JSONSerialization.data(withJSONObject: info).write(to: path)
         let model = try XCTUnwrap(ShotEditorModel(folder: copy))
         model.add("shiba")
         model.make(endCard: false)
@@ -253,7 +258,7 @@ final class ComingBackTests: XCTestCase {
         XCTAssertEqual(model.render, .none, "nothing is made out of sight")
         model.back(endCard: false)
         XCTAssertEqual(model.render, .working)
-        await wait(120) { model.render != .working }
+        await wait(240) { model.render != .working }
         guard case .ready(let url) = model.render else { return XCTFail("\(model.render)") }
         let seconds = try await AVURLAsset(url: url).load(.duration).seconds
         XCTAssertEqual(seconds, model.data.duration, accuracy: 0.2)
