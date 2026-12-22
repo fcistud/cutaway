@@ -189,7 +189,7 @@ private struct CameraScreen: View {
     }
 
     private var scenesTray: some View {
-        tray {
+        tray(showing: stage.setup) {
             ForEach(StageSetup.all) { s in
                 TrayItem(name: s.title, wide: true, on: stage.setup == s.id) { StickerPile(models: Array(s.cover.prefix(2))) } action: { model.play(s) }
                     .accessibilityIdentifier("scene.\(s.id)")
@@ -206,9 +206,17 @@ private struct CameraScreen: View {
         }
     }
 
-    private func tray<C: View>(@ViewBuilder _ content: () -> C) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(alignment: .top, spacing: 6) { content() }.padding(.horizontal, 12)
+    /// A strip of things to tap. A scene started from Home can be a long way along it, so the strip goes to the one that's on.
+    private func tray<C: View>(showing id: String? = nil, @ViewBuilder _ content: () -> C) -> some View {
+        let items = content()
+        return ScrollViewReader { reader in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 6) { items }.padding(.horizontal, 12)
+            }
+            .onAppear { if let id { reader.scrollTo(id, anchor: .center) } }
+            .onChange(of: id) { _, now in
+                if let now { withAnimation(.easeOut(duration: 0.25)) { reader.scrollTo(now, anchor: .center) } }
+            }
         }
     }
 
