@@ -1,4 +1,5 @@
 import CoreImage
+import ImageIO
 import SceneKit
 import SwiftUI
 import UIKit
@@ -128,6 +129,15 @@ enum CutoutMaker {
 
 /// White-edged pictures, like stickers cut from a sheet: how Cutaway shows everything you can put in a room.
 enum Sticker {
+    /// Opens a photo no bigger than it's needed. Whole, a 48-megapixel one takes 200 MB, beside a camera that's running.
+    static func open(_ data: Data, longest: CGFloat) -> UIImage? {
+        let small: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+                                      kCGImageSourceThumbnailMaxPixelSize: longest, kCGImageSourceShouldCacheImmediately: true]
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, small as CFDictionary) else { return UIImage(data: data) }
+        return UIImage(cgImage: cg)
+    }
+
     /// Redraws a picture the right way up, no bigger than `longest` pixels.
     static func upright(_ image: UIImage, longest: CGFloat) -> UIImage? {
         let w = image.size.width * image.scale, h = image.size.height * image.scale

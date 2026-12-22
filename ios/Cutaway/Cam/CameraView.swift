@@ -85,7 +85,7 @@ private struct CameraScreen: View {
             LibrarySheet(funFirst: true) { model.add($0.id) }.tint(Theme.accent)
         }
         .sheet(isPresented: $cutting) {
-            CutoutSheet { c in model.add(c.model) }.tint(Theme.accent)
+            CutoutSheet(onDone: { model.add($0.model) }, onCamera: { $0 ? model.pause() : model.resume() }).tint(Theme.accent)
         }
         .sheet(isPresented: $ownSize) {
             OwnSizeSheet(units: units) { model.choose(own: $0) }.tint(Theme.accent)

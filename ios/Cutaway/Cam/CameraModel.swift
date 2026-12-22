@@ -101,6 +101,8 @@ final class CameraModel: ObservableObject {
     /// Where you were, and which way you were looking, when the camera last stopped.
     private var left: (you: SIMD2<Float>, looking: SIMD2<Float>)?
     private var failed: CFTimeInterval = 0
+    /// What was asked for while the floor was being found.
+    private var later: [(CameraModel) -> Void] = []
 
     init(start: CameraStart = .open) {
         self.start = start
@@ -219,6 +221,7 @@ final class CameraModel: ObservableObject {
         pause()
         stage.sound.stop()
         stage.clear()
+        later = []
         camera = nil
         if microphone { StageSound.session(microphone: false) }
     }
@@ -284,6 +287,11 @@ final class CameraModel: ObservableObject {
         stage.scene.face(looking)
         know(c)
         UINotificationFeedbackGenerator().notificationOccurred(.success)
+        defer {
+            let asked = later
+            later = []
+            asked.forEach { $0(self) }
+        }
         guard !greeted else { regroup(); nextHint(); return }
         greeted = true
         switch start {
@@ -371,7 +379,7 @@ final class CameraModel: ObservableObject {
     }
 
     func add(_ model: String) {
-        guard phase == .ready else { return }
+        guard phase == .ready else { later.append { $0.add(model) }; return }
         let s = spot(for: model)
         stage.add(model, at: s.at, lift: s.up > 0 ? s.up + StageModels.usualLift(model) : nil, yaw: s.yaw)
         nextHint()
@@ -604,7 +612,7 @@ final class CameraModel: ObservableObject {
     }
 
     private func set(_ t: TapedSize) {
-        guard phase == .ready else { return }
+        guard phase == .ready else { later.append { $0.set(t) }; return }
         if let id = taped, stage.actor(id) != nil { stage.swap(id, model: t.model); measureGaps(); return }
         let s = taping(t)
         taped = stage.add(t.model, at: s.at, lift: 0, yaw: s.yaw, entrance: .there)

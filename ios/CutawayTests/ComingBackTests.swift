@@ -140,6 +140,37 @@ final class ComingBackTests: XCTestCase {
         model.close()
     }
 
+    /// Chosen in a sheet while the floor was still being found: it comes in when there's somewhere to stand.
+    @MainActor
+    func testWhatYouChoseMeanwhileComesIn() async throws {
+        let model = CameraModel(start: .thing("crab")), camera = Wanderer()
+        model.begin(camera)
+        await wait(10) { model.phase == .ready }
+        model.pause()
+        camera.floorY = nil
+        model.resume()
+        model.add("shiba")
+        model.add("bunny")
+        await wait(0.3)
+        XCTAssertEqual(model.stage.cast.map(\.model), ["crab"])
+        camera.floorY = -1.4
+        await wait(10) { model.phase == .ready }
+        XCTAssertEqual(model.stage.cast.map(\.model), ["crab", "shiba", "bunny"])
+        model.close()
+    }
+
+    /// A big photo is opened small, the right way up.
+    func testBigPhotosOpenSmall() throws {
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1
+        let big = UIGraphicsImageRenderer(size: CGSize(width: 3000, height: 1500), format: f).image { c in
+            UIColor.red.setFill(); c.fill(CGRect(x: 0, y: 0, width: 1500, height: 1500))
+        }
+        let data = try XCTUnwrap(UIImage(cgImage: big.cgImage!, scale: 1, orientation: .right).jpegData(compressionQuality: 0.8))
+        let small = try XCTUnwrap(Sticker.open(data, longest: 1600))
+        XCTAssertEqual(small.size.width, 800, accuracy: 1); XCTAssertEqual(small.size.height, 1600, accuracy: 1)
+        XCTAssertNil(Sticker.open(Data("not a picture".utf8), longest: 1600))
+    }
+
     @MainActor
     func testTheCameraStaysOffUnderAVideo() async throws {
         let model = CameraModel(start: .thing("crab")), camera = Wanderer()

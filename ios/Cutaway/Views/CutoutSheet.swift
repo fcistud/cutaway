@@ -6,6 +6,8 @@ struct CutoutSheet: View {
     /// What the button at the end does: "Put it in my room" unless said otherwise.
     var button = "Put it in my room"
     var onDone: (Cutout) -> Void
+    /// Taking a photo needs the camera to itself: true as that starts, false once it's over.
+    var onCamera: (Bool) -> Void = { _ in }
     @Environment(\.dismiss) private var dismiss
     @AppStorage("units") private var unitsRaw = UnitSystem.localDefault.rawValue
     @State private var picked: PhotosPickerItem?
@@ -28,6 +30,7 @@ struct CutoutSheet: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
         .onChange(of: picked) { _, item in if let i = item { load(i) } }
+        .onChange(of: camera) { _, on in onCamera(on) }
         .fullScreenCover(isPresented: $camera) { PhotoCamera { image in camera = false; if let i = image { cut(i) } }.ignoresSafeArea() }
         .onDisappear { if let c = made, !kept { Cutouts.shared.delete(c) } }
         .onAppear { if let c = ScreenshotMode.exampleCutout { made = c; kept = true } }
@@ -93,7 +96,7 @@ struct CutoutSheet: View {
         working = true
         problem = nil
         Task {
-            if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) { cut(image) } else {
+            if let data = try? await item.loadTransferable(type: Data.self), let image = Sticker.open(data, longest: 1600) { cut(image) } else {
                 working = false
                 problem = "That picture couldn't be opened. Try another one."
             }
