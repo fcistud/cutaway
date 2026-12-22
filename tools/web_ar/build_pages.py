@@ -50,6 +50,16 @@ def feet(m):
 
 def size(it): return it['size'][2] or it['size'][1]
 def way(it): return 'tall' if it['size'][2] else 'long'
+# how the ones that don't walk get about
+MOVES = {'bee': 'flies', 'wasp': 'flies', 'spaceship': 'flies', 'planet-giant': 'floats', 'planet-blue': 'floats', 'heart': 'floats', 'star': 'floats',
+         'snake': 'slithers', 'crab': 'scuttles', 'chest': 'hops', 'rover': 'drives'}
+
+
+def moves(id):
+    if ITEMS[id].get('floats') and ITEMS[id]['category'] == 'sea': return 'swims'
+    return MOVES.get(id, 'walks')
+
+
 def a(name): return ('an ' if name[0] in 'AEIOU' else 'a ') + (name if name in ('T. rex', 'Shiba Inu') or name[0:1].isdigit() else name[0].lower() + name[1:])
 
 
@@ -183,7 +193,7 @@ def page(id):
     <div class="wrap ar-app">
       <div>
         <h2>Make a video of it</h2>
-        <p>In Cutaway, a free app for iPhone, {e(a(name))} walks where you tap and follows you about, and people can walk in front of it. You get a finished video with its sounds in it, to share anywhere.</p>
+        <p>In Cutaway, a free app for iPhone, {e(a(name))} {moves(id)} where you tap and follows you about, and people can walk in front of it. You get a finished video with its sounds in it, to share anywhere.</p>
         <p><a class="btn" data-get href="../../index.html">See the app</a></p>
       </div>
     </div>
