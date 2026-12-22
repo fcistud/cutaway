@@ -188,14 +188,21 @@ enum ShotExporter {
         var index = 0
 
         func append(_ image: CIImage) async throws {
-            while !input.isReadyForMoreMediaData { try? await Task.sleep(nanoseconds: 2_000_000) }
+            while !input.isReadyForMoreMediaData {
+                try Task.checkCancellation()
+                // a writer that has stopped is never ready again
+                guard writer.status == .writing else { throw writer.error ?? Failure(errorDescription: "The video was interrupted.") }
+                try? await Task.sleep(nanoseconds: 2_000_000)
+            }
             try Task.checkCancellation()
             guard let pool = adaptor.pixelBufferPool else { throw Failure(errorDescription: "Out of memory for the video.") }
             var made: CVPixelBuffer?
             CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &made)
             guard let buffer = made else { throw Failure(errorDescription: "Out of memory for the video.") }
             ci.render(image, to: buffer, bounds: CGRect(origin: .zero, size: out), colorSpace: CGColorSpaceCreateDeviceRGB())
-            adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(index), timescale: CMTimeScale(fps)))
+            guard adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(index), timescale: CMTimeScale(fps))) else {
+                throw writer.error ?? Failure(errorDescription: "The video was interrupted.")
+            }
             index += 1
             progress(Double(index) / Double(total))
         }

@@ -32,15 +32,28 @@ protocol LiveCamera: AnyObject {
     var walls: [StageWall] { get }
     var hasMicrophone: Bool { get }
     var maxSeconds: Double { get }
+    /// It's showing how to move the phone, so nothing else needs to.
+    var coaching: Bool { get }
+    /// Told when it has lost its place: a call took the camera, or something went wrong (then there's an error).
+    var onLost: ((Error?) -> Void)? { get set }
 
     func start(microphone: Bool)
     func stop()
+    /// Starts again after `stop`. False if the phone may have moved since, so that the floor has to be found again.
+    func resume(microphone: Bool) -> Bool
+    /// The floor has been found and things are standing on it.
+    func settled()
     func now() -> LiveMoment?
     func ray(through p: CGPoint) -> StageRay?
     func startFilming(in folder: URL, name: String, units: UnitSystem)
     /// Finishes the recording. Gives the folder it was saved in.
     func stopFilming(floorY: Float, done: @escaping (Result<URL, Error>) -> Void)
     func photo() -> UIImage?
+}
+
+extension LiveCamera {
+    var coaching: Bool { false }
+    func settled() {}
 }
 
 /// The example clip standing in for a camera: in the Simulator, when the camera isn't allowed, and for trying things
@@ -56,6 +69,7 @@ final class ClipCamera: NSObject, LiveCamera {
     private var filming = false
     private var target: (folder: URL, name: String, units: UnitSystem)?
     private var ended: NSObjectProtocol?
+    var onLost: ((Error?) -> Void)?
 
     var view: UIView { stageView }
     var floorY: Float? { data.floorY }
@@ -125,6 +139,8 @@ final class ClipCamera: NSObject, LiveCamera {
         } else { player.play() }
     }
     func stop() { player.pause() }
+    /// A clip is always where it was.
+    func resume(microphone: Bool) -> Bool { start(microphone: microphone); return true }
 
     /// When the picture that's showing was filmed.
     private var time: Double {

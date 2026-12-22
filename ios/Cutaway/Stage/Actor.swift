@@ -15,6 +15,18 @@ enum Mind: Equatable {
     case dance
 }
 
+extension Mind {
+    /// The same intention with its places moved.
+    func moved(_ to: (SIMD2<Float>) -> SIMD2<Float>) -> Mind {
+        switch self {
+        case .go(let p, let run): return .go(to(p), run: run)
+        case .wander(let c, let r): return .wander(to(c), r)
+        case .circle(let c, let r, let way): return .circle(to(c), r, way)
+        case .stay, .follow, .dance: return self
+        }
+    }
+}
+
 /// A line of a scene's script: what a thing does, one after another.
 enum Cue: Equatable {
     case go(SIMD2<Float>, run: Bool)
@@ -438,6 +450,29 @@ final class StageActor {
     func place(at p: SIMD2<Float>, lift l: Float? = nil) {
         at = p
         if let l = l { lift = l }
+        speed = 0
+        settle()
+    }
+
+    /// The room has new coordinates: it goes where it is in those, and so does everywhere it was going.
+    func carry(turn: Float, _ to: (SIMD2<Float>) -> SIMD2<Float>) {
+        at = to(at)
+        yaw = Heading.wrap(yaw + turn)
+        mind = mind.moved(to)
+        script = script.map { c in
+            switch c {
+            case .go(let p, let run): return .go(to(p), run: run)
+            case .mind(let m): return .mind(m.moved(to))
+            case .act, .wait: return c
+            }
+        }
+        target = target.map(to)
+        route = []
+        sent = nil
+        squeezing = false
+        stuck = 0
+        // the table it stood on hasn't been found again
+        if !floats { lift = 0 }
         speed = 0
         settle()
     }

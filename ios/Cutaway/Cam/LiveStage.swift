@@ -140,6 +140,28 @@ final class LiveStage: ObservableObject {
         scene.show(id, b.pose)
     }
 
+    /// The camera had to find its place again, so the room has new coordinates. Everything goes back in front of you,
+    /// arranged as it was: the middle of it straight ahead, about as far off as before.
+    func regroup(from you: SIMD2<Float>, looking was: SIMD2<Float>, to here: SIMD2<Float>, looking now: SIMD2<Float>) {
+        guard !isEmpty else { scene.effects.centre = here + now * 2; return }
+        let places = actors.values.map(\.at) + waiting.map { $0.frame.place(SIMD2<Float>($0.part.x, $0.part.y)) }
+        let mid = places.reduce(SIMD2<Float>(0, 0), +) / Float(places.count)
+        let off = mid - you, far = simd_length(off)
+        let before = far > 0.3 ? off / far : was
+        let turn = Heading.wrap(atan2(now.x, now.y) - atan2(before.x, before.y)), c = cos(turn), s = sin(turn)
+        let rotate: (SIMD2<Float>) -> SIMD2<Float> = { SIMD2<Float>($0.x * c + $0.y * s, $0.y * c - $0.x * s) }
+        let ahead = here + now * min(9, max(1.4, far))
+        let to: (SIMD2<Float>) -> SIMD2<Float> = { ahead + rotate($0 - mid) }
+        waiting = waiting.map { w in
+            (at: w.at, part: w.part, frame: StageFrame(middle: to(w.frame.middle), looking: rotate(w.frame.looking), scale: w.frame.scale))
+        }
+        scene.effects.centre = to(scene.effects.centre)
+        for a in actors.values {
+            a.carry(turn: turn, to)
+            scene.show(a.id, a.pose)
+        }
+    }
+
     // MARK: being told things
 
     /// Tapped: it does its trick.

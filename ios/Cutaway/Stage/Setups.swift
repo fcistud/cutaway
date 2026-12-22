@@ -153,11 +153,10 @@ struct StageFrame {
     func lift(_ h: Float) -> Float { h > 0 ? 1.25 + (h - 1.25) * scale : h }
 
     func place(_ m: Mind) -> Mind {
-        switch m {
-        case .go(let p, let run): return .go(place(p), run: run)
-        case .wander(let c, let r): return .wander(place(c), r * scale)
-        case .circle(let c, let r, let way): return .circle(place(c), r * scale, way)
-        case .stay, .follow, .dance: return m
+        switch m.moved(place) {
+        case .wander(let c, let r): return .wander(c, r * scale)
+        case .circle(let c, let r, let way): return .circle(c, r * scale, way)
+        case let other: return other
         }
     }
 

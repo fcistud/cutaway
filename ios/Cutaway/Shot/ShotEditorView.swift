@@ -100,6 +100,7 @@ struct StudioView: View {
     @State private var notice: String?
     @State private var deleting = false
     @Environment(\.requestReview) private var requestReview
+    @Environment(\.scenePhase) private var phase
 
     init(model: ShotEditorModel, fresh: Bool = false, startEditing: Bool = false, onEnd: @escaping (End) -> Void) {
         _model = StateObject(wrappedValue: model)
@@ -122,8 +123,12 @@ struct StudioView: View {
             Button("Delete video", role: .destructive, action: delete)
         } message: { Text("It can't be brought back. Copies you saved to Photos stay there.") }
         .onAppear(perform: begin)
-        .onDisappear { model.close(); store.reloadShots() }
-        .onChange(of: model.render) { _, now in finish(now) }
+        .onDisappear { model.close(); store.reloadShots(); StayAwake.set(false, for: "video") }
+        .onChange(of: model.render) { _, now in
+            StayAwake.set(now == .working, for: "video")
+            finish(now)
+        }
+        .onChange(of: phase) { _, now in if now == .active { model.back(endCard: watermark) } else if now == .background { model.leave() } }
         .onChange(of: watermark) { _, _ in model.unmake() }
     }
 
@@ -347,10 +352,16 @@ struct StudioView: View {
     }
 
     private func shared() { ReviewAsk.good(requestReview) }
-    private func leave() { model.close(); onEnd(.kept) }
+    private func leave() { close(); onEnd(.kept) }
+
+    private func close() {
+        model.close()
+        // sounds keep to the silent switch again; the camera asks for the microphone itself, if it's on
+        StageSound.session(microphone: false)
+    }
 
     private func delete() {
-        model.close()
+        close()
         if let s = store.shots.first(where: { $0.folder.lastPathComponent == model.folder.lastPathComponent }) { store.delete(s) }
         else { try? FileManager.default.removeItem(at: model.folder) }
         onEnd(.deleted)

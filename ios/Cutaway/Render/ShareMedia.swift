@@ -60,7 +60,11 @@ enum ShareMedia {
             RoomScene.place(built, aspect: Float(W) / Float(H), azimuth: Float(-135 + 360 * t), elevation: 50)
             RoomScene.updateFade(built, camera: built.camera.simdPosition, instant: true)
             let image = renderer.snapshot(atTime: Double(i) / 30, with: CGSize(width: W, height: H), antialiasingMode: .multisampling4X)
-            while !input.isReadyForMoreMediaData { Thread.sleep(forTimeInterval: 0.005) }
+            while !input.isReadyForMoreMediaData {
+                // a writer that has stopped, because the app was left, is never ready again
+                guard writer.status == .writing else { throw writer.error ?? (CocoaError(.fileWriteUnknown) as Error) }
+                Thread.sleep(forTimeInterval: 0.005)
+            }
             guard let pool = adaptor.pixelBufferPool else { break }
             var pb: CVPixelBuffer?
             CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &pb)

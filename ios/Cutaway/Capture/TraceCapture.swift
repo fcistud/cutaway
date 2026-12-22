@@ -563,6 +563,9 @@ final class TraceSession: NSObject, ObservableObject, ARSCNViewDelegate {
         }
     }
 
+    /// After a call or another app, the corners already tapped are only right once it knows where it is again.
+    func sessionShouldAttemptRelocalization(_ session: ARSession) -> Bool { true }
+
     func session(_ session: ARSession, cameraDidChangeTrackingState camera: ARCamera) {
         var steady = false
         if case .normal = camera.trackingState { steady = true }
@@ -576,7 +579,8 @@ final class TraceSession: NSObject, ObservableObject, ARSCNViewDelegate {
             switch reason {
             case .excessiveMotion: message = "Slow down a little."
             case .insufficientFeatures: message = "Point at something with more detail, and turn on a light."
-            case .initializing, .relocalizing: message = "Hold on, finding your place."
+            case .initializing: message = "Hold on, finding your place."
+            case .relocalizing: message = "Point at the last corner you measured, so it finds its place again."
             @unknown default: message = "Move slowly."
             }
         }

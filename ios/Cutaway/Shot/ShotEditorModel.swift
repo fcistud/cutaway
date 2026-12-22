@@ -244,7 +244,25 @@ final class ShotEditorModel: NSObject, ObservableObject, Identifiable {
     }
 
     /// The end card was turned on or off: what's been made no longer matches.
-    func unmake() { job?.cancel(); job = nil; render = .none; saved = false }
+    func unmake() { job?.cancel(); job = nil; render = .none; saved = false; unfinished = false }
+
+    /// The app has gone out of sight. iPhones don't let apps draw then, so a video that's being made stops here…
+    func leave() {
+        pause()
+        guard case .working = render else { return }
+        job?.cancel()
+        job = nil
+        render = .none
+        unfinished = true
+    }
+
+    /// …and is made from the start when you're back.
+    func back(endCard: Bool) {
+        guard unfinished else { return }
+        unfinished = false
+        make(endCard: endCard)
+    }
+    private var unfinished = false
 
     func saveToPhotos(_ url: URL) async -> Bool {
         let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)

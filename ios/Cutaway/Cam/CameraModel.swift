@@ -1,3 +1,4 @@
+import ARKit
 import AVFoundation
 import SwiftUI
 import UIKit
@@ -70,6 +71,8 @@ final class CameraModel: ObservableObject {
     @Published private(set) var microphone = false
     @Published private(set) var usingExample = false
     @Published private(set) var flash = false
+    /// Finding the floor is taking a while, and Apple's own coaching isn't on screen to say so.
+    @Published private(set) var nudging = false
 
     // "Will it fit?"
     @Published var category = "beds"
@@ -92,7 +95,12 @@ final class CameraModel: ObservableObject {
     private var touches: StageTouches?
     private var done: Set<Hint>
     private var opened = false
-    private var slow = 0
+    private var ticks = 0
+    /// When it started looking for the floor.
+    private var since: CFTimeInterval = 0
+    /// Where you were, and which way you were looking, when the camera last stopped.
+    private var left: (you: SIMD2<Float>, looking: SIMD2<Float>)?
+    private var failed: CFTimeInterval = 0
 
     init(start: CameraStart = .open) {
         self.start = start
@@ -141,12 +149,15 @@ final class CameraModel: ObservableObject {
         begin(c)
     }
 
-    private func begin(_ c: LiveCamera) {
+    func begin(_ c: LiveCamera) {
         camera = c
         phase = .looking
+        since = CACurrentMediaTime()
         touches = StageTouches(view: c.view, model: self)
+        c.onLost = { [weak self] e in self?.lost(e) }
         c.start(microphone: microphone)
         startClock()
+        StayAwake.set(true, for: "camera")
     }
 
     private func startClock() {
@@ -156,16 +167,52 @@ final class CameraModel: ObservableObject {
 
     func pause() {
         if recording { cancelFilm() }
+        if phase == .ready { left = (you, looking) }
         pulse?.stop(); pulse = nil
         camera?.stop()
         stage.sound.pause()
+        StayAwake.set(false, for: "camera")
     }
 
+    /// Back at the camera: everything's still here, and stands in front of you again as soon as there's a floor.
     func resume() {
-        guard camera != nil, pulse == nil else { return }
-        camera?.start(microphone: microphone)
+        // not underneath a video that's open
+        guard let c = camera, pulse == nil, review == nil else { return }
+        StageSound.session(microphone: microphone)
+        if !c.resume(microphone: microphone) {
+            phase = .looking
+            since = CACurrentMediaTime()
+            hint = nil
+            stage.scene.away = true
+        }
         stage.sound.resume()
         startClock()
+        StayAwake.set(true, for: "camera")
+    }
+
+    /// The app has gone out of sight. A film being made stops here and is kept, as the iPhone's own camera does.
+    func leave() {
+        guard recording else { pause(); return }
+        var task = UIBackgroundTaskIdentifier.invalid
+        let end = {
+            guard task != .invalid else { return }
+            UIApplication.shared.endBackgroundTask(task)
+            task = .invalid
+        }
+        task = UIApplication.shared.beginBackgroundTask(expirationHandler: end)
+        stopFilm(then: end)
+    }
+
+    /// A call or another app had the camera, or it failed: start it again, and put everything back.
+    private func lost(_ error: Error?) {
+        guard pulse != nil else { return }
+        if let e = error {
+            if (e as? ARError)?.code == .cameraUnauthorized { pause(); phase = .refused; return }
+            // once in a while; a camera that can't start at all would only fail again
+            guard CACurrentMediaTime() - failed > 4 else { return }
+            failed = CACurrentMediaTime()
+        } else if phase != .ready { return }        // already starting again
+        if recording { stopFilm() } else { pause(); resume() }
     }
 
     func close() {
@@ -173,12 +220,16 @@ final class CameraModel: ObservableObject {
         stage.sound.stop()
         stage.clear()
         camera = nil
+        if microphone { StageSound.session(microphone: false) }
     }
 
     // MARK: every frame
 
     private func tick(_ l: CADisplayLink) {
-        guard let c = camera, let now = c.now() else { return }
+        guard let c = camera else { return }
+        let slow = phase == .looking && !c.coaching && CACurrentMediaTime() - since > 1.2
+        if slow != nudging { nudging = slow }
+        guard let now = c.now() else { return }
         let dt = last > 0 ? l.timestamp - last : 1.0 / 60
         last = l.timestamp
         if let y = c.floorY {
@@ -188,8 +239,9 @@ final class CameraModel: ObservableObject {
             if phase != .ready { floorFound() }
         }
         stage.scene.light(lumens: now.lumens, kelvin: now.kelvin)
-        slow += 1
-        if slow % 20 == 1 {
+        guard phase == .ready else { return }
+        ticks += 1
+        if ticks % 20 == 1 {
             know(c)
             if mode == .fit { measureGaps() }
         }
@@ -226,10 +278,13 @@ final class CameraModel: ObservableObject {
         guard let c = camera, let now = c.now() else { return }
         eye = now.camera
         phase = .ready
+        nudging = false
+        c.settled()
+        stage.scene.away = false
         stage.scene.face(looking)
         know(c)
         UINotificationFeedbackGenerator().notificationOccurred(.success)
-        guard !greeted else { return }
+        guard !greeted else { regroup(); nextHint(); return }
         greeted = true
         switch start {
         case .open: add("trex")
@@ -240,6 +295,17 @@ final class CameraModel: ObservableObject {
         }
         nextHint()
         if ScreenshotMode.on { arrange() }
+    }
+
+    /// Everything back in front of you, now that the floor has been found again.
+    private func regroup() {
+        guard let was = left else { return }
+        left = nil
+        // a size is taped out afresh, against the walls as they're found this time
+        let size = tapedSize
+        if let id = taped { stage.remove(id); taped = nil }
+        stage.regroup(from: was.you, looking: was.looking, to: you, looking: looking)
+        if let t = size { set(t) }
     }
 
     /// Only in the Simulator, for App Store pictures.
@@ -406,8 +472,8 @@ final class CameraModel: ObservableObject {
         c.startFilming(in: store.shotsDir, name: "Video \(store.shots.count + 1)", units: UnitSystem(rawValue: UserDefaults.standard.string(forKey: "units") ?? "") ?? .localDefault)
     }
 
-    func stopFilm() {
-        guard recording, let c = camera else { return }
+    func stopFilm(then: (() -> Void)? = nil) {
+        guard recording, let c = camera else { then?(); return }
         recording = false
         saving = true
         stage.showsCorners = true
@@ -415,6 +481,7 @@ final class CameraModel: ObservableObject {
         UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
         let take = stage.endFilm()
         c.stopFilming(floorY: stage.scene.floorY) { [weak self] result in
+            defer { then?() }
             guard let self = self else { return }
             self.saving = false
             switch result {
@@ -426,6 +493,7 @@ final class CameraModel: ObservableObject {
                 if self.review == nil { self.problem = "The video didn't save. Try again."; self.resume() }
             case .failure:
                 self.problem = "The video didn't save. Check there's room on your iPhone, then try again."
+                if UIApplication.shared.applicationState == .background { self.pause() }
             }
         }
     }

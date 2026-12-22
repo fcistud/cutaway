@@ -210,6 +210,7 @@ struct ScanFlowView: View {
                 TraceScanView(onDone: { captured = $0 }, onCancel: { onFinish(nil) })
             }
         }
+        .staysAwake(for: "measuring")
         .sheet(item: $captured) { room in
             NameRoomSheet(room: room, suggested: store.nextRoomName()) { saved in
                 store.save(saved)

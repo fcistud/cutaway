@@ -103,10 +103,15 @@ class StageScene {
     private let corners = TapeCorners()
     private var shelves: [SCNNode] = []
     private let world = SCNNode()
+    /// Everything that's been put in.
+    private let crowd = SCNNode()
+    /// Out of sight, while the camera finds its place.
+    var away = false { didSet { crowd.isHidden = away; effects.node.isHidden = away } }
 
     init() {
         scene.background.contents = nil
         scene.rootNode.addChildNode(world)
+        scene.rootNode.addChildNode(crowd)
 
         // the floor shows shadows and nothing else
         floor.geometry = StageScene.shadowCatcher(30, 30)
@@ -132,7 +137,7 @@ class StageScene {
         light(lumens: 1000, kelvin: 6500)
 
         corners.isHidden = true
-        scene.rootNode.addChildNode(corners)
+        crowd.addChildNode(corners)
         scene.rootNode.addChildNode(effects.node)
         moveFloor()
     }
@@ -223,13 +228,13 @@ class StageScene {
         scale.addChildNode(built.holder)
         hinge.addChildNode(scale)
         wrapper.addChildNode(hinge)
-        scene.rootNode.addChildNode(wrapper)
+        crowd.addChildNode(wrapper)
         let contact = SCNNode(geometry: StageScene.contactPlane)
         contact.eulerAngles.x = -.pi / 2
         contact.castsShadow = false
         contact.renderingOrder = -1
         contact.isHidden = model.hasPrefix("tape:")
-        scene.rootNode.addChildNode(contact)
+        crowd.addChildNode(contact)
         props[id] = Prop(wrapper: wrapper, hinge: hinge, scale: scale, built: built, contact: contact, model: model)
         return built.shape
     }

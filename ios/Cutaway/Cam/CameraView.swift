@@ -52,6 +52,7 @@ private struct CameraScreen: View {
                     .overlay { if model.flash { Color.white } }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(stage.cast.isEmpty ? "Camera picture" : "Camera picture with " + stage.cast.map(\.name).joined(separator: ", "))
+                    .accessibilityValue(model.phase == .looking ? "Looking for the floor. Point at it and move slowly." : "")
                     .accessibilityIdentifier("camera.picture")
                 if model.phase == .refused { refused.padding(.top, edge.top).background(Theme.paper) } else {
                     VStack(spacing: 0) {
@@ -79,7 +80,7 @@ private struct CameraScreen: View {
         .preferredColorScheme(.dark)
         .onAppear { model.open(store) }
         .onDisappear { model.pause() }
-        .onChange(of: phase) { _, now in if now == .active { model.resume() } else if now == .background { model.pause() } }
+        .onChange(of: phase) { _, now in if now == .active { model.resume() } else if now == .background { model.leave() } }
         .sheet(isPresented: $library) {
             LibrarySheet(funFirst: true) { model.add($0.id) }.tint(Theme.accent)
         }
@@ -149,7 +150,7 @@ private struct CameraScreen: View {
 
     @ViewBuilder private var middle: some View {
         if model.phase == .looking {
-            TapeLabel(text: "Point at the floor and move slowly", size: 20).padding(.bottom, 24)
+            if model.nudging { TapeLabel(text: "Point at the floor and move slowly", size: 20).padding(.bottom, 24) }
         } else if let h = model.hint, !model.recording {
             TapeLabel(text: h.text, size: 20)
                 .padding(.bottom, 14)

@@ -12,7 +12,8 @@ final class PhoneCamera: NSObject, LiveCamera {
     private let arView = ARSCNView(frame: .zero)
     private let film = ARFilm()
     private let finder = SurfaceFinder()
-    private var filmFolder: URL?
+    private let coach = ARCoachingOverlayView()
+    var onLost: ((Error?) -> Void)?
 
     var view: UIView { arView }
     var stageView: SCNView { arView }
@@ -32,7 +33,7 @@ final class PhoneCamera: NSObject, LiveCamera {
         arView.session.delegate = film
         arView.session.delegateQueue = film.queue
         film.session = arView.session
-        let coach = ARCoachingOverlayView()
+        film.lost = { [weak self] e in DispatchQueue.main.async { self?.onLost?(e) } }
         coach.session = arView.session
         coach.goal = .horizontalPlane
         coach.activatesAutomatically = true
@@ -42,7 +43,21 @@ final class PhoneCamera: NSObject, LiveCamera {
                                      coach.leadingAnchor.constraint(equalTo: arView.leadingAnchor), coach.trailingAnchor.constraint(equalTo: arView.trailingAnchor)])
     }
 
-    func start(microphone: Bool) {
+    func start(microphone: Bool) { run(microphone, afresh: started == nil) }
+
+    func stop() { arView.session.pause() }
+
+    /// Starts from nothing. The phone has moved since, and ARKit would put everything back where it was beside the
+    /// phone, not where it was in the room.
+    func resume(microphone: Bool) -> Bool {
+        run(microphone, afresh: true)
+        return false
+    }
+
+    /// When it last started from nothing, by the clock its pictures are timed with.
+    private var started: TimeInterval?
+
+    private func run(_ microphone: Bool, afresh: Bool) {
         hasMicrophone = microphone
         let c = ARWorldTrackingConfiguration()
         c.planeDetection = [.horizontal, .vertical]
@@ -52,23 +67,45 @@ final class PhoneCamera: NSObject, LiveCamera {
         if ARWorldTrackingConfiguration.supportsFrameSemantics(.personSegmentationWithDepth) { c.frameSemantics.insert(.personSegmentationWithDepth) }
         // with LiDAR, so can the furniture
         if ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh) { c.sceneReconstruction = .mesh }
-        arView.session.run(c)
+        guard afresh else { arView.session.run(c); return }
+        finder.forget()
+        guess = nil
+        started = CACurrentMediaTime()
+        var options: ARSession.RunOptions = [.resetTracking, .removeExistingAnchors]
+        if c.sceneReconstruction == .mesh { options.insert(.resetSceneReconstruction) }
+        arView.session.run(c, options: options)
     }
-
-    func stop() { arView.session.pause() }
 
     // MARK: the room
 
     private var guess: Float?
+    /// How long to wait for the floor itself before the best guess at it will do.
+    private static let patience: TimeInterval = 2.5
 
     var floorY: Float? {
-        if let y = finder.floor(below: arView.session.currentFrame?.camera.transform.columns.3.y) { return y }
-        // before a plane has been found, the first guess at one is enough to start with
-        if guess == nil, arView.bounds.width > 0, let q = arView.raycastQuery(from: CGPoint(x: arView.bounds.midX, y: arView.bounds.height * 0.7), allowing: .estimatedPlane, alignment: .horizontal),
-           let hit = arView.session.raycast(q).first, let me = arView.session.currentFrame?.camera.transform.columns.3.y, me - hit.worldTransform.columns.3.y > 0.6 {
+        guard let f = arView.session.currentFrame else { return nil }
+        let eye = f.camera.transform.columns.3.y
+        if let y = finder.floor(below: eye) {
+            // from now on Apple's coaching only comes back if the camera loses its place
+            if !coach.activatesAutomatically { coach.activatesAutomatically = true }
+            return y
+        }
+        // a plain or shiny floor can take a while to be sure of
+        if guess == nil, let s = started, f.timestamp - s > PhoneCamera.patience, arView.bounds.width > 0,
+           let q = arView.raycastQuery(from: CGPoint(x: arView.bounds.midX, y: arView.bounds.height * 0.7), allowing: .estimatedPlane, alignment: .horizontal),
+           let hit = arView.session.raycast(q).first, eye - hit.worldTransform.columns.3.y > 0.6 {
             guess = hit.worldTransform.columns.3.y
         }
         return guess
+    }
+
+    var coaching: Bool { coach.isActive }
+
+    /// Something is about to drop in, so the coaching gets out of its way.
+    func settled() {
+        guard coach.isActive else { return }
+        coach.activatesAutomatically = false
+        coach.setActive(false, animated: true)
     }
 
     var shelves: [StageShelf] { finder.shelves(above: floorY) }
@@ -114,6 +151,8 @@ final class SurfaceFinder: NSObject, ARSCNViewDelegate {
     private let lock = NSLock()
     private var flat: [UUID: Plane] = [:]
     private var upright: [UUID: StageWall] = [:]
+
+    func forget() { lock.lock(); flat = [:]; upright = [:]; lock.unlock() }
 
     private func note(_ a: ARAnchor) {
         guard let p = a as? ARPlaneAnchor else { return }
@@ -204,6 +243,8 @@ final class ARFilm: NSObject, ARSessionDelegate {
     static let fps = 30.0
     let queue = DispatchQueue(label: "cutaway.film", qos: .userInitiated)
     weak var session: ARSession?
+    /// Told when the camera has been away, or has failed.
+    var lost: ((Error?) -> Void)?
 
     private let ci = CIContext(options: [.cacheIntermediates: false])
     private let lock = NSLock()
@@ -275,6 +316,9 @@ final class ARFilm: NSObject, ARSessionDelegate {
         index += 1
     }
 
+    func sessionInterruptionEnded(_ session: ARSession) { lost?(nil) }
+    func session(_ session: ARSession, didFailWithError error: Error) { lost?(error) }
+
     func session(_ session: ARSession, didOutputAudioSampleBuffer sample: CMSampleBuffer) {
         guard writer != nil, let input = sound, input.isReadyForMoreMediaData else { return }
         let at = CMSampleBufferGetPresentationTimeStamp(sample).seconds - start
@@ -288,17 +332,19 @@ final class ARFilm: NSObject, ARSessionDelegate {
         if let s = moved { input.append(s) }
     }
 
+    /// Which way up the phone is, from how far the camera's own two axes point up. Pointed straight down, neither says
+    /// much, so upright, as the screen is, wins unless another way is clearly right.
+    static func held(upX: Float, upY: Float) -> (String, CGImagePropertyOrientation) {
+        let ways: [(Float, String, CGImagePropertyOrientation)] = [
+            (0.2 - upX, "portrait", .right), (upY, "landscapeRight", .up), (-upY, "landscapeLeft", .down), (upX - 0.1, "portraitUpsideDown", .left),
+        ]
+        let best = ways.max { $0.0 < $1.0 }!
+        return (best.1, best.2)
+    }
+
     private func begin(_ order: Order, _ frame: ARFrame) throws {
-        // which way up is the phone? compare the camera's axes with gravity
         let t = frame.camera.transform
-        let upX = t.columns.0.y, upY = t.columns.1.y
-        if abs(upY) >= abs(upX) {
-            orientation = upY >= 0 ? "landscapeRight" : "landscapeLeft"
-            turn = upY >= 0 ? .up : .down
-        } else {
-            orientation = upX < 0 ? "portrait" : "portraitUpsideDown"
-            turn = upX < 0 ? .right : .left
-        }
+        (orientation, turn) = ARFilm.held(upX: t.columns.0.y, upY: t.columns.1.y)
         sensor = frame.camera.imageResolution
         let tall = orientation.hasPrefix("portrait")
         let w = Int(tall ? sensor.height : sensor.width), h = Int(tall ? sensor.width : sensor.height)
