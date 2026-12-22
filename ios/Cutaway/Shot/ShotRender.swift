@@ -141,7 +141,10 @@ enum ShotExporter {
         let asset = AVURLAsset(url: data.video)
         guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw Failure(errorDescription: "The video has no picture.") }
         let reader = try AVAssetReader(asset: asset)
-        let output = AVAssetReaderTrackOutput(track: track, outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA, kCVPixelBufferMetalCompatibilityKey as String: true,
+            kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any](),
+        ])
         output.alwaysCopiesSampleData = false
         reader.add(output)
 
@@ -168,14 +171,14 @@ enum ShotExporter {
         let shot = ShotScene(data: data)
         shot.set(take.things)
         shot.effects.set(take.effects)
-        shot.scene.background.contents = UIColor.clear
+        guard let backdrop = Backdrop(scene: shot.scene) else { throw Failure(errorDescription: "This iPhone can't draw 3D here.") }
         let renderer = SCNRenderer(device: device, options: nil)
         renderer.scene = shot.scene
         renderer.pointOfView = shot.camera
         renderer.autoenablesDefaultLighting = false
         let ci = CIContext(mtlDevice: device)
         let crop = crop(for: data.size)
-        let scale = out.width / crop.width
+        backdrop.frame(crop, of: data.size)
         let fps = data.fps
         let total = data.frames.count + (endCard ? Int(fps) : 0)
         var index = 0
@@ -196,22 +199,14 @@ enum ShotExporter {
         while let sample = output.copyNextSampleBuffer() {
             guard let pixels = CMSampleBufferGetImageBuffer(sample) else { continue }
             let t = Double(index) / fps
-            // the video, cropped and scaled to the output size; CIImage's y runs up, so crop from the bottom
-            var frame = CIImage(cvPixelBuffer: pixels)
-            let h = frame.extent.height
-            frame = frame.cropped(to: CGRect(x: crop.minX, y: h - crop.maxY, width: crop.width, height: crop.height))
-                .transformed(by: CGAffineTransform(translationX: -crop.minX, y: -(h - crop.maxY)))
-                .transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-            let overlay: UIImage = autoreleasepool {
+            let whole: UIImage = autoreleasepool {
+                backdrop.show(pixels, at: t)
                 shot.update(time: t, size: out, crop: crop, showHelpers: false)
                 renderer.sceneTime = t
                 return renderer.snapshot(atTime: t, with: out, antialiasingMode: .multisampling4X)
             }
-            if let cg = overlay.cgImage {
-                let layer = CIImage(cgImage: cg).transformed(by: CGAffineTransform(scaleX: out.width / CGFloat(cg.width), y: out.height / CGFloat(cg.height)))
-                frame = layer.composited(over: frame)
-            }
-            try await append(frame)
+            guard let cg = whole.cgImage else { throw Failure(errorDescription: "Out of memory for the video.") }
+            try await append(CIImage(cgImage: cg).transformed(by: CGAffineTransform(scaleX: out.width / CGFloat(cg.width), y: out.height / CGFloat(cg.height))))
             if index >= data.frames.count { break }
         }
         if endCard, let card = EndCard.image(size: out) {

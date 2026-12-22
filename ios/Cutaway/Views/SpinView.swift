@@ -92,8 +92,8 @@ final class SpinStage: UIView {
         person.isHidden = !compare
         person.simdPosition = SIMD3<Float>(-(round + 0.55), 0.85, -round * 0.3)
         // the controls sit over the top corners, so the middle of the view is what has to hold it
-        let tall = max(h + a.lift, compare ? 1.75 : 0), wide = compare ? round * 2 + 1.25 : round * 2.15
-        let across = max(tall * 1.2, wide * (bounds.width > 0 ? Float(bounds.height / bounds.width) : 1) * 1.08)
+        let tall = max(h + a.lift, compare ? 1.75 : 0), wide = compare ? round * 2 + 1.05 : round * 2.1
+        let across = max(tall * 1.2, wide * (bounds.width > 0 ? Float(bounds.height / bounds.width) : 1) * 1.02)
         let d = across / 2 / tan(17 * .pi / 180)
         let mid = SIMD3<Float>(compare ? -0.42 : 0, tall * 0.48, 0)
         eye.simdPosition = mid + SIMD3<Float>(0, 0.22 * d, d)

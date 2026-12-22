@@ -39,34 +39,28 @@ final class EffectsLayer {
     private var ball: SCNNode?
     private var spots: SCNNode?
     private var lamps: [SCNNode] = []
-    private var veil: SCNNode?
+    private var veils: [SCNNode] = []
 
     func set(_ effects: [StageEffect]) {
         guard effects != on else { return }
         on = effects
         node.childNodes.forEach { $0.removeFromParentNode() }
-        drifts = [:]; ball = nil; spots = nil; lamps = []; veil = nil
+        drifts = [:]; ball = nil; spots = nil; lamps = []; veils = []
         for e in effects {
             switch e {
-            case .snow, .bubbles, .confetti:
+            case .bubbles, .confetti:
                 add(drift: e)
+            case .snow:
+                add(drift: e)
+                filter(UIColor(red: 0.90, green: 0.95, blue: 1, alpha: 1))
             case .underwater:
                 add(drift: .underwater)
-                let plane = SCNPlane(width: 1, height: 1)
-                let m = SCNMaterial()
-                m.lightingModel = .constant
-                m.diffuse.contents = UIColor(red: 0.02, green: 0.36, blue: 0.55, alpha: 1)
-                m.transparency = 0.34
-                m.readsFromDepthBuffer = false
-                m.writesToDepthBuffer = false
-                m.isDoubleSided = true
-                plane.materials = [m]
-                let v = SCNNode(geometry: plane)
-                v.renderingOrder = 1000
-                v.castsShadow = false
-                node.addChildNode(v)
-                veil = v
+                // water swallows red first, then hangs in front of everything
+                filter(UIColor(red: 0.36, green: 0.76, blue: 0.90, alpha: 1))
+                haze(UIColor(red: 0, green: 0.38, blue: 0.55, alpha: 1), 0.16)
             case .disco:
+                // the lights go down
+                filter(UIColor(red: 0.72, green: 0.66, blue: 0.86, alpha: 1))
                 let b = DiscoBall.node()
                 node.addChildNode(b)
                 ball = b
@@ -88,6 +82,35 @@ final class EffectsLayer {
         }
     }
 
+    /// Coloured glass in front of the camera: it takes light away from everything behind it.
+    private func filter(_ c: UIColor) {
+        let m = veil(c)
+        m.blendMode = .multiply
+    }
+
+    /// Mist in front of the camera: it lies over everything behind it.
+    private func haze(_ c: UIColor, _ much: CGFloat) {
+        let m = veil(c)
+        m.transparency = much
+    }
+
+    private func veil(_ c: UIColor) -> SCNMaterial {
+        let plane = SCNPlane(width: 1, height: 1)
+        let m = SCNMaterial()
+        m.lightingModel = .constant
+        m.diffuse.contents = c
+        m.readsFromDepthBuffer = false
+        m.writesToDepthBuffer = false
+        m.isDoubleSided = true
+        plane.materials = [m]
+        let v = SCNNode(geometry: plane)
+        v.renderingOrder = 1000 + veils.count
+        v.castsShadow = false
+        node.addChildNode(v)
+        veils.append(v)
+        return m
+    }
+
     private func add(drift e: StageEffect) {
         let n = SCNNode()
         n.castsShadow = false
@@ -104,9 +127,9 @@ final class EffectsLayer {
         for (e, n) in drifts {
             n.geometry = Drift.geometry(e, time: t, centre: SIMD3<Float>(centre.x, floorY, centre.y), right: right, up: up)
         }
-        if let v = veil {
+        for (i, v) in veils.enumerated() {
             var m = matrix_identity_float4x4
-            m.columns.3 = SIMD4<Float>(0, 0, -0.12, 1)
+            m.columns.3 = SIMD4<Float>(0, 0, -0.12 - 0.001 * Float(i), 1)
             v.simdTransform = camera * m
         }
         if let b = ball {
@@ -120,7 +143,7 @@ final class EffectsLayer {
             l.simdPosition = SIMD3<Float>(centre.x + sin(a) * 1.8, floorY + 1.7, centre.y + cos(a) * 1.8)
             let beat = Int(floor(t * 2)) + i * 2
             l.light?.color = Drift.party[((beat % Drift.party.count) + Drift.party.count) % Drift.party.count]
-            l.light?.intensity = 620 * CGFloat(0.65 + 0.35 * abs(cos(.pi * t * 2)))
+            l.light?.intensity = 900 * CGFloat(0.65 + 0.35 * abs(cos(.pi * t * 2)))
         }
     }
 }

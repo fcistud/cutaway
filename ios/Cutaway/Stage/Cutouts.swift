@@ -280,7 +280,7 @@ enum CutoutModels {
         skin.specular.contents = UIColor(white: 0.55, alpha: 1)
         skin.shininess = 0.55
         skin.transparencyMode = .default
-        g.materials = [opaque(skin)]
+        g.materials = [opaque(skin, ownLight: 0.35)]
         let holder = SCNNode()
         let body = SCNNode(geometry: g)
         body.castsShadow = true
@@ -323,7 +323,7 @@ enum CutoutModels {
         print.lightingModel = .lambert
         print.diffuse.contents = image
         let holder = SCNNode()
-        holder.addChildNode(face(half, SIMD3<Float>(0, 0, 1), front, opaque(print)))
+        holder.addChildNode(face(half, SIMD3<Float>(0, 0, 1), front, opaque(print, ownLight: 0.55)))
         holder.addChildNode(face(-half, SIMD3<Float>(0, 0, -1), back, card(kraft)))
         // the cut edge
         var p: [SIMD3<Float>] = [], n: [SIMD3<Float>] = [], t: [UInt32] = []
@@ -355,10 +355,13 @@ enum CutoutModels {
     }
 
     /// The mesh already follows the outline; the thin see-through fringe left on it is drawn white, not blended.
-    private static func opaque(_ m: SCNMaterial) -> SCNMaterial {
+    /// A photo has its own light in it, so only part of the room's is added: `ownLight` is how much it keeps.
+    private static func opaque(_ m: SCNMaterial, ownLight: Float) -> SCNMaterial {
         m.shaderModifiers = [.surface: """
         #pragma body
-        _surface.diffuse = float4(mix(float3(1.0), _surface.diffuse.rgb / max(_surface.diffuse.a, 0.001), step(0.5, _surface.diffuse.a)), 1.0);
+        float3 skin = mix(float3(1.0), _surface.diffuse.rgb / max(_surface.diffuse.a, 0.001), step(0.5, _surface.diffuse.a));
+        _surface.diffuse = float4(skin * \(1 - ownLight), 1.0);
+        _surface.emission = float4(skin * \(ownLight * 0.85), 1.0);
         """]
         m.blendMode = .replace
         return m

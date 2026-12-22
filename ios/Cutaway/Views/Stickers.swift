@@ -33,6 +33,26 @@ struct StickerView: View {
     }
 }
 
+/// A symbol cut out as a sticker, for things there's no model of.
+struct SymbolSticker: View {
+    var symbol: String
+
+    var body: some View {
+        ZStack {
+            ForEach(0..<12, id: \.self) { i in
+                let a = Double(i) / 12 * 2 * .pi
+                drawing.foregroundStyle(.white).offset(x: cos(a) * 3.5, y: sin(a) * 3.5)
+            }
+            drawing.foregroundStyle(Theme.ink)
+        }
+        .compositingGroup()
+        .shadow(color: .black.opacity(0.28), radius: 1.5, y: 1.5)
+        .accessibilityHidden(true)
+    }
+
+    private var drawing: some View { Image(systemName: symbol).resizable().scaledToFit().fontWeight(.medium) }
+}
+
 /// A few stickers overlapping, as if stuck down in a hurry: for scenes.
 struct StickerPile: View {
     var models: [String]

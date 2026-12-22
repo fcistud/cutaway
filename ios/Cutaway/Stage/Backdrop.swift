@@ -5,10 +5,10 @@ import SceneKit
 
 /// A film drawn as the back of the stage, so the picture and whatever is standing in it are always of the same moment.
 /// (A player's own layer and a 3D view each keep their own time: when the camera turns, things slide about on the floor.)
-@MainActor
+/// The finished video is drawn the same way, so it looks as the preview did, shadows, water and all.
 final class Backdrop {
     private let scene: SCNScene
-    private let player: AVPlayer
+    private let player: AVPlayer?
     private let output = AVPlayerItemVideoOutput(pixelBufferAttributes: [
         kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
         kCVPixelBufferMetalCompatibilityKey as String: true,
@@ -22,7 +22,8 @@ final class Backdrop {
     /// When the picture that's showing was filmed, once there is one.
     private(set) var time: Double?
 
-    init?(player: AVPlayer, scene: SCNScene) {
+    /// - Parameter player: whose pictures `advance` puts up; without one, `show` them yourself.
+    init?(player: AVPlayer? = nil, scene: SCNScene) {
         var made: CVMetalTextureCache?
         guard let device = MTLCreateSystemDefaultDevice(), CVMetalTextureCacheCreate(kCFAllocatorDefault, nil, device, nil, &made) == kCVReturnSuccess, let c = made else { return nil }
         cache = c
@@ -38,7 +39,7 @@ final class Backdrop {
     /// Puts up the player's newest picture. True if it changed.
     @discardableResult
     func advance() -> Bool {
-        guard let now = player.currentItem else { return false }
+        guard let now = player?.currentItem else { return false }
         if now !== item {
             if let old = item, old.outputs.contains(output) { old.remove(output) }
             now.add(output)
@@ -62,6 +63,21 @@ final class Backdrop {
         scene.background.contents = texture
         time = max(0, t)
         return true
+    }
+
+    /// Puts up a still picture.
+    @discardableResult
+    func show(_ still: CGImage, at t: Double) -> Bool {
+        var made: CVPixelBuffer?
+        CVPixelBufferCreate(kCFAllocatorDefault, still.width, still.height, kCVPixelFormatType_32BGRA,
+                            [kCVPixelBufferMetalCompatibilityKey: true, kCVPixelBufferIOSurfacePropertiesKey: [String: Any]()] as CFDictionary, &made)
+        guard let b = made else { return false }
+        CVPixelBufferLockBaseAddress(b, [])
+        let c = CGContext(data: CVPixelBufferGetBaseAddress(b), width: still.width, height: still.height, bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(b),
+                          space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
+        c?.draw(still, in: CGRect(x: 0, y: 0, width: still.width, height: still.height))
+        CVPixelBufferUnlockBaseAddress(b, [])
+        return c != nil && show(b, at: t)
     }
 
     /// Shows only the part `crop` of a picture `size` pixels big, filling the view.

@@ -143,6 +143,8 @@ final class ClipCamera: NSObject, LiveCamera {
     func now() -> LiveMoment? {
         backdrop?.advance()
         let t = time
+        // App Store pictures wait for the moment they show
+        if ScreenshotMode.on, ScreenshotMode.screen != "camera-film", abs(t - ExampleShot.still) > 0.1 { return nil }
         guard backdrop == nil || backdrop?.time != nil, let f = data.frame(at: t), view.bounds.width > 0 else { return nil }
         let size = view.bounds.size, c = crop
         backdrop?.frame(c, of: data.size)

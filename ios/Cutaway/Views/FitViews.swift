@@ -136,6 +136,7 @@ struct CategoryTile: View {
 
     /// The model that stands for it: the one its sizes are shown with.
     private var picture: String? {
+        if category.id == "kids" { return "bed-bunk" }
         let o = category.options(for: .local).first ?? category.options.first
         return category.model ?? o.flatMap { Library.model(for: category.kind, width: $0.w, depth: $0.d, height: $0.h) }
     }
@@ -145,7 +146,7 @@ struct CategoryTile: View {
         VStack(alignment: .leading, spacing: 0) {
             Group {
                 if let m = picture { StickerView(model: m).padding(8) } else {
-                    Image(systemName: category.symbol).font(.system(size: 30, weight: .medium)).foregroundStyle(Theme.pen)
+                    SymbolSticker(symbol: category.symbol).padding(16)
                 }
             }
             .frame(maxWidth: .infinity).frame(height: 92)

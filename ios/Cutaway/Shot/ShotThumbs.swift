@@ -46,19 +46,14 @@ final class ShotThumbs {
         let shot = ShotScene(data: d)
         shot.set(take.things)
         shot.effects.set(take.effects)
-        shot.scene.background.contents = UIColor.clear
+        guard let back = Backdrop(scene: shot.scene), back.show(still, at: t) else { return nil }
+        back.frame(crop, of: d.size)
         let r = SCNRenderer(device: device, options: nil)
         r.scene = shot.scene
         r.pointOfView = shot.camera
         r.autoenablesDefaultLighting = false
         shot.update(time: t, size: size, crop: crop, showHelpers: false)
-        let overlay = r.snapshot(atTime: t, with: size, antialiasingMode: .multisampling4X)
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1
-        let k = size.width / crop.width
-        return UIGraphicsImageRenderer(size: size, format: f).image { _ in
-            UIImage(cgImage: still).draw(in: CGRect(x: -crop.minX * k, y: -crop.minY * k, width: d.size.width * k, height: d.size.height * k))
-            overlay.draw(in: CGRect(origin: .zero, size: size))
-        }
+        return r.snapshot(atTime: t, with: size, antialiasingMode: .multisampling4X)
     }
 }
 
