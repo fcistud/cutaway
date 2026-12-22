@@ -6,6 +6,11 @@ library.json from this list. Sizes are width x depth x height in metres, front f
 
 fit:  stretch  - furniture: scaled to the exact width, depth and height asked for
       uniform  - lamps, plants, animals: scaled evenly, by height (or by length for fish)
+anims: what the app calls each animation (stand, walk, run, act, jump, wave, eat) and its name in the original file
+act / voice / feet: the button's label and the sounds (tools/sounds) it and its footsteps make
+trick: what a thing without that animation does when tapped (hop, spin, flip, grow)
+real: the real animal's height (length for sea life) in metres; without: nodes left out; trims: seconds of a clip to keep;
+brighten: how much lighter to make its colours
 """
 
 PACKS = [
@@ -16,6 +21,10 @@ PACKS = [
     {"id": "animals", "name": "Ultimate Animated Animal Pack", "by": "Quaternius", "url": "https://quaternius.com/packs/ultimateanimatedanimals.html"},
     {"id": "fish", "name": "Animated Cute Fish Pack", "by": "Quaternius", "url": "https://quaternius.com/packs/cutefish.html"},
     {"id": "mechs", "name": "Animated Mech Pack", "by": "Quaternius", "url": "https://quaternius.com/packs/animatedmech.html"},
+    {"id": "space", "name": "Ultimate Space Kit", "by": "Quaternius", "url": "https://quaternius.com/packs/ultimatespacekit.html"},
+    {"id": "enemies", "name": "Easy Enemy Pack", "by": "Quaternius", "url": "https://quaternius.com/packs/easyenemy.html"},
+    {"id": "platformer", "name": "Platformer Game Kit", "by": "Quaternius", "url": "https://quaternius.com/packs/ultimateplatformer.html"},
+    {"id": "sealife", "name": "Animated Fish Pack", "by": "Quaternius", "url": "https://quaternius.com/packs/animatedfish.html"},
 ]
 
 SHOWCASE = "/home/claude/trebeljahr/quaternius-showcase/public/glb"      # github.com/trebeljahr/quaternius-showcase
@@ -28,12 +37,17 @@ SOURCES = {
     "animals": SHOWCASE + "/animals_pack",
     "fish": SHOWCASE + "/cute_fish_pack",
     "mechs": SHOWCASE + "/mech_pack",
+    "space": SHOWCASE + "/ultimate_space_pack",
+    "enemies": SHOWCASE + "/easy_enemies_pack",
+    "platformer": SHOWCASE + "/platformer_game_pack",
+    "sealife": SHOWCASE + "/fish_pack",
 }
 
 CATEGORIES = [
     ("beds", "Beds"), ("sofas", "Sofas and chairs"), ("tables", "Tables and desks"), ("storage", "Storage"),
     ("kitchen", "Kitchen and laundry"), ("bathroom", "Bathroom"), ("lights", "Lights"), ("decor", "Plants and rugs"),
     ("holiday", "Christmas"), ("dinosaurs", "Dinosaurs"), ("animals", "Animals"), ("sea", "Sea life"), ("robots", "Robots"),
+    ("space", "Space"), ("bugs", "Creepy-crawlies"), ("characters", "Characters"),
 ]
 
 
@@ -41,32 +55,52 @@ def f(id, name, cat, pack, file, size, kind, fit="stretch", **extra):
     return dict(id=id, name=name, category=cat, pack=pack, source=file, size=size, kind=kind, fit=fit, **extra)
 
 
-def dino(id, name, file, h, prefix, real, stride):
-    """Room-sized (h, about what a room takes), with the real animal's height for the editor's Real size button.
-    stride: the height its walk and run speeds (0.9 and 3.0 m/s) look right at, so its feet don't slide."""
-    k = h / stride
+def dino(id, name, file, h, prefix, real, act, voice, feet, fact, **extra):
+    """Room-sized (h, about what a room takes), with the real animal's height for the Real size button."""
     return f(id, name, "dinosaurs", "dinosaurs", file, [0, 0, h], "box", "uniform",
-             anims={"stand": f"Armature|{prefix}_Idle", "walk": f"Armature|{prefix}_Walk", "run": f"Armature|{prefix}_Run",
-                    "act": f"Armature|{prefix}_Attack", "jump": f"Armature|{prefix}_Jump"}, act="Roar",
-             speeds=[round(0.9 * k, 3), round(3.0 * k, 3)], real=real)
+             anims={"stand": f"{prefix}_Idle", "walk": f"{prefix}_Walk", "run": f"{prefix}_Run", "act": f"{prefix}_Attack", "jump": f"{prefix}_Jump"},
+             act=act, voice=voice, feet=feet, real=real, fact=fact, brighten=1.6, **extra)
 
 
-def animal(id, name, file, h, act="Eating", act_name="Eat"):
+def animal(id, name, file, h, act_name, clip, voice, feet="step-hoof", fact=None, **extra):
     return f(id, name, "animals", "animals", file, [0, 0, h], "box", "uniform",
-             anims={"stand": "AnimalArmature|Idle", "walk": "AnimalArmature|Walk", "run": "AnimalArmature|Gallop",
-                    "act": f"AnimalArmature|{act}", "jump": "AnimalArmature|Gallop_Jump"}, act=act_name, speeds=[1.0, 4.0])
+             anims={"stand": "Idle", "walk": "Walk", "run": "Gallop", "act": clip, "jump": "Gallop_Jump", "eat": "Eating"},
+             act=act_name, voice=voice, feet=feet, **({"fact": fact} if fact else {}), **extra)
 
 
-def fish(id, name, file, length):
-    return f(id, name, "sea", "fish", file, [0, length, 0], "box", "uniform", floats=1.1,
-             anims={"stand": "Fish_Armature|Swimming_Normal", "walk": "Fish_Armature|Swimming_Normal",
-                    "run": "Fish_Armature|Swimming_Fast", "act": "Fish_Armature|Attack"}, act="Snap", speeds=[0.5, 1.6])
+def fish(id, name, file, length, fact=None, **extra):
+    return f(id, name, "sea", "fish", file, [0, length, 0], "box", "uniform", floats=extra.pop("floats", 1.1),
+             anims={"stand": "Swimming_Normal", "walk": "Swimming_Normal", "run": "Swimming_Fast", "act": "Attack"},
+             act="Snap", voice="bubbles", speeds=[0.5, 1.6], **({"fact": fact} if fact else {}), **extra)
+
+
+def swimmer(id, name, file, length, real, voice, fact, floats=1.4):
+    """Sea animals with one swimming animation: tapped, they turn a somersault."""
+    return f(id, name, "sea", "sealife", file, [0, length, 0], "box", "uniform", floats=floats, real=real,
+             anims={"stand": "Swim", "walk": "Swim"}, act="Flip", trick="flip", voice=voice, speeds=[0.7, 1.8], fact=fact)
 
 
 def mech(id, name, file, h):
     return f(id, name, "robots", "mechs", file, [0, 0, h], "box", "uniform",
              anims={"stand": "Idle", "walk": "Walk", "run": "Run", "act": "Dance", "jump": "Jump", "wave": "Hello"},
-             act="Dance", speeds=[1.0, 2.6])
+             act="Dance", voice="robot", feet="step-metal", dances=True)
+
+
+def pilot(id, name, who, h=1.7):
+    return f(id, name, "robots", "space", f"Mech_{who}-transformed.glb", [0, 0, h], "box", "uniform",
+             anims={"stand": "Idle", "walk": "Walk", "run": "Run", "act": "Dance", "jump": "Jump", "wave": "Hello"},
+             act="Dance", voice="robot", feet="step-metal", dances=True)
+
+
+def astronaut(id, name, who, h=1.3):
+    return f(id, name, "space", "space", f"Astronaut_{who}-transformed.glb", [0, 0, h], "box", "uniform",
+             anims={"stand": "Idle", "walk": "Walk", "run": "Run", "act": "Wave", "jump": "Jump"},
+             act="Wave", voice="radio", feet="step-boot", without=["Pistol"])
+
+
+def bug(id, name, file, h, prefix, act, voice, real, clips, fact, **extra):
+    return f(id, name, "bugs", "enemies", file, [0, 0, h], "box", "uniform",
+             anims={k: f"{prefix}_{v}" for k, v in clips.items()}, act=act, voice=voice, real=real, fact=fact, **extra)
 
 
 ITEMS = [
@@ -133,34 +167,84 @@ ITEMS = [
     f("christmas-tree", "Christmas tree", "holiday", "holiday", "Christmas Tree.blend", [0, 0, 1.8], "box", "uniform"),
     f("snowman", "Snowman", "holiday", "holiday", "Snowman.blend", [0, 0, 1.2], "box", "uniform"),
     # dinosaurs: room-sized by default (a real T. rex is 4 m at the hip); "Real size" in the app scales them up
-    dino("trex", "T. rex", "Trex.glb", 1.5, "TRex", 4.0, 2.3),
-    dino("raptor", "Velociraptor", "Velociraptor.glb", 1.0, "Velociraptor", 0.5, 1.1),
-    dino("triceratops", "Triceratops", "Triceratops.glb", 1.3, "Triceratops", 3.0, 1.6),
-    dino("stegosaurus", "Stegosaurus", "Stegosaurus.glb", 1.4, "Stegosaurus", 4.0, 1.9),
-    dino("brachio", "Apatosaurus", "Apatosaurus.glb", 2.2, "Apatosaurus", 9.0, 2.4),
-    dino("parasaur", "Parasaurolophus", "Parasaurolophus.glb", 1.6, "Parasaurolophus", 4.8, 2.2),
+    dino("trex", "T. rex", "Trex.glb", 1.5, "TRex", 4.0, "Roar", "roar", "step-huge",
+         "About 12 m long and 4 m tall at the hip. It lived at the very end of the age of dinosaurs, 68 to 66 million years ago."),
+    dino("raptor", "Velociraptor", "Velociraptor.glb", 1.0, "Velociraptor", 0.5, "Screech", "screech", "step-paw",
+         "The real one was about the size of a turkey and had feathers. The films made it bigger.", trims={"walk": 1.1667}),
+    dino("triceratops", "Triceratops", "Triceratops.glb", 1.3, "Triceratops", 3.0, "Bellow", "bellow", "step-huge",
+         "8 to 9 m long, with a skull longer than most people are tall."),
+    dino("stegosaurus", "Stegosaurus", "Stegosaurus.glb", 1.4, "Stegosaurus", 4.0, "Bellow", "bellow", "step-huge",
+         "Up to 9 m long. It lived about 80 million years before T. rex, so the two never met."),
+    dino("brachio", "Apatosaurus", "Apatosaurus.glb", 2.2, "Apatosaurus", 9.0, "Call", "longcall", "step-huge",
+         "Around 21 m from nose to tail: about two buses parked end to end."),
+    dino("parasaur", "Parasaurolophus", "Parasaurolophus.glb", 1.6, "Parasaurolophus", 4.8, "Call", "longcall", "step-huge",
+         "Its long hollow crest probably worked like a trombone, giving it a deep call."),
     # animals at about their real size
-    animal("horse", "Horse", "Horse.glb", 2.0, "Attack_Kick", "Kick"),
-    animal("cow", "Cow", "Cow.glb", 1.6),
-    animal("bull", "Bull", "Bull.glb", 1.7, "Attack_Headbutt", "Charge"),
-    animal("alpaca", "Alpaca", "Alpaca.glb", 1.8),
-    animal("deer", "Deer", "Deer.glb", 1.5),
-    animal("stag", "Stag", "Stag.glb", 2.0),
-    animal("donkey", "Donkey", "Donkey.glb", 1.4),
-    animal("fox", "Fox", "Fox.glb", 0.55),
-    animal("wolf", "Wolf", "Wolf.glb", 0.85, "Attack", "Snap"),
-    animal("husky", "Husky", "Husky.glb", 0.7),
-    animal("shiba", "Shiba Inu", "ShibaInu.glb", 0.55),
+    animal("horse", "Horse", "Horse.glb", 2.0, "Kick", "Attack_Kick", "neigh", tags=["pony"]),
+    animal("cow", "Cow", "Cow.glb", 1.6, "Moo", "Attack_Headbutt", "moo", tags=["farm"]),
+    animal("bull", "Bull", "Bull.glb", 1.7, "Charge", "Attack_Headbutt", "moo", tags=["farm"]),
+    animal("alpaca", "Alpaca", "Alpaca.glb", 1.8, "Bleat", "Attack_Headbutt", "bleat", tags=["llama"]),
+    animal("deer", "Deer", "Deer.glb", 1.5, "Snort", "Attack_Kick", "snort"),
+    animal("stag", "Stag", "Stag.glb", 2.0, "Snort", "Attack_Headbutt", "snort", tags=["deer", "reindeer"]),
+    animal("donkey", "Donkey", "Donkey.glb", 1.4, "Bray", "Attack_Kick", "bray", tags=["farm"]),
+    animal("fox", "Fox", "Fox.glb", 0.55, "Yip", "Attack", "yip", "step-paw"),
+    animal("wolf", "Wolf", "Wolf.glb", 0.85, "Growl", "Attack", "growl", "step-paw"),
+    animal("husky", "Husky", "Husky.glb", 0.7, "Bark", "Attack", "bark", "step-paw", tags=["dog", "puppy"]),
+    animal("shiba", "Shiba Inu", "ShibaInu.glb", 0.55, "Bark", "Attack", "yip", "step-paw", tags=["dog", "puppy"]),
     # sea life, floating at head height
-    fish("shark", "Shark", "Shark.glb", 1.6),
+    swimmer("whale", "Whale", "Whale.glb", 2.6, 14.0, "whale", "A humpback whale grows to about 14 m, and its song carries for many kilometres.", 1.6),
+    swimmer("great-white", "Great white shark", "Shark.glb", 2.2, 4.5, "splash", "Usually 3.5 to 5 m long. It has been around for longer than people have."),
+    swimmer("dolphin", "Dolphin", "Dolphin.glb", 1.6, 2.8, "dolphin", "Bottlenose dolphins are 2 to 4 m long, and each has its own whistle, a bit like a name."),
+    swimmer("manta", "Manta ray", "Manta_ray.glb", 1.8, 5.0, "bubbles", "The giant manta's wings can span 7 m. It eats plankton."),
+    fish("shark", "Baby shark", "Shark.glb", 1.2),
     fish("swordfish", "Swordfish", "Swordfish.glb", 1.3),
-    fish("clownfish", "Clownfish", "Clownfish.glb", 0.35),
+    fish("clownfish", "Clownfish", "Clownfish.glb", 0.35, real=0.1, fact="About 10 cm long. It lives among an anemone's stinging tentacles, which don't hurt it."),
     fish("goldfish", "Goldfish", "Goldfish.glb", 0.3),
     fish("koi", "Koi", "Koi.glb", 0.45),
     fish("blue-tang", "Blue tang", "BlueTang.glb", 0.35),
     fish("puffer", "Pufferfish", "Puffer.glb", 0.35),
-    fish("anglerfish", "Anglerfish", "Anglerfish.glb", 0.45),
+    fish("anglerfish", "Anglerfish", "Anglerfish.glb", 0.45, fact="The light on its head is a lure: it glows thanks to bacteria that live inside."),
+    fish("blobfish", "Blobfish", "Blobfish.glb", 0.45, fact="It only looks like a blob out of the deep. Down there, the pressure keeps it fish-shaped."),
+    fish("piranha", "Piranha", "Piranha.glb", 0.35),
     # robots
     mech("robot-leela", "Dancing robot", "Leela.glb", 2.1),
     mech("robot-stan", "Big robot", "Stan.glb", 2.4),
+    pilot("mech-panda", "Red panda in a robot", "RaeTheRedPanda"),
+    pilot("mech-frog", "Frog in a robot", "FinnTheFrog"),
+    pilot("mech-flamingo", "Flamingo in a robot", "FernandoTheFlamingo"),
+    pilot("mech-bee", "Bee in a robot", "BarbaraTheBee"),
+    # space
+    astronaut("astro-panda", "Red panda astronaut", "RaeTheRedPanda"),
+    astronaut("astro-frog", "Frog astronaut", "FinnTheFrog"),
+    astronaut("astro-flamingo", "Flamingo astronaut", "FernandoTheFlamingo"),
+    astronaut("astro-bee", "Bee astronaut", "BarbaraTheBee"),
+    f("rover", "Moon rover", "space", "space", "Rover_1-transformed.glb", [0, 0, 1.5], "box", "uniform", trick="hop", voice="radio", act="Hop"),
+    f("spaceship", "Spaceship", "space", "space", "Spaceship_BarbaraTheBee-transformed.glb", [0, 0, 1.0], "box", "uniform", floats=0.9, trick="flip", voice="whoosh", act="Loop"),
+    f("planet-giant", "Striped planet", "space", "space", "Planet_6-transformed.glb", [0, 0, 0.8], "box", "uniform", floats=1.2, trick="spin", voice="whoosh", act="Spin"),
+    f("planet-blue", "Little blue planet", "space", "space", "Planet_1-transformed.glb", [0, 0, 0.5], "box", "uniform", floats=1.4, trick="spin", voice="whoosh", act="Spin"),
+    # creepy-crawlies, giant by default; "Real size" makes them tiny
+    bug("spider", "Giant spider", "Spider.glb", 0.5, "Spider", "Rear up", "skitter", 0.01, {"stand": "Idle", "walk": "Walk", "act": "Attack", "jump": "Jump"},
+        "A real one like this is about 3 cm across, legs and all. Real size makes it that small.", feet="step-paw", tags=["prank"]),
+    bug("frog", "Giant frog", "Frog.glb", 0.5, "Frog", "Croak", "croak", 0.04, {"stand": "Idle", "walk": "Jump", "act": "Attack"},
+        "Red-eyed tree frogs are 4 to 7 cm long. Real size makes this one fit in your hand.", feet="step-paw", speeds=[0.9, 1.6]),
+    bug("snake", "Snake", "Snake.glb", 0.45, "Snake", "Hiss", "hiss", 0.15, {"stand": "Idle", "walk": "Walk", "act": "Attack", "jump": "Jump"},
+        "It smells with its tongue: each flick carries scents to the roof of its mouth.", speeds=[0.4, 0.8]),
+    bug("rat", "Rat", "Rat.glb", 0.3, "Rat", "Squeak", "squeak", 0.1, {"stand": "Idle", "walk": "Walk", "run": "Run", "act": "Attack", "jump": "Jump"},
+        "Rats laugh when they're tickled, at a pitch too high for us to hear.", feet="step-paw", tags=["mouse", "prank"]),
+    bug("wasp", "Giant wasp", "Wasp.glb", 0.35, "Wasp", "Buzz", "buzz", 0.008, {"stand": "Flying", "walk": "Flying", "act": "Attack"},
+        "A common wasp is about 15 mm long.", floats=1.3, speeds=[0.9, 1.8]),
+    f("bee", "Bumblebee", "bugs", "platformer", "Bee.glb", [0, 0, 0.35], "box", "uniform", floats=1.2, real=0.012,
+      anims={"stand": "Flying", "walk": "Flying", "act": "Bite_Front"}, act="Buzz", voice="buzz", speeds=[0.8, 1.6]),
+    f("crab", "Crab", "bugs", "platformer", "Crab.glb", [0, 0, 0.4], "box", "uniform", real=0.06, dances=True, brighten=2.4,
+      anims={"stand": "Idle", "walk": "Walk", "act": "Dance", "jump": "Jump"}, act="Dance", voice="clack", feet="step-paw", speeds=[0.5, 1.0]),
+    # characters
+    f("bunny", "Blue bunny", "characters", "platformer", "Character.glb", [0, 0, 1.0], "box", "uniform",
+      anims={"stand": "Idle", "walk": "Walk", "run": "Run", "act": "Wave", "jump": "Jump"}, act="Wave", voice="squeaky", feet="step-paw", tags=["rabbit"]),
+    f("goblin", "Goblin", "characters", "platformer", "Enemy.glb", [0, 0, 0.8], "box", "uniform", dances=True, brighten=1.7,
+      anims={"stand": "Idle", "walk": "Walk", "act": "Dance", "jump": "Jump"}, act="Dance", voice="growl", feet="step-paw", speeds=[0.6, 1.2], tags=["monster"]),
+    f("skull", "Dancing skull", "characters", "platformer", "Skull.glb", [0, 0, 0.7], "box", "uniform", dances=True, brighten=1.5,
+      anims={"stand": "Idle", "walk": "Walk", "act": "Dance", "jump": "Jump"}, act="Dance", voice="bones", feet="step-paw", speeds=[0.6, 1.2], tags=["halloween", "skeleton"]),
+    f("heart", "Big heart", "characters", "platformer", "Heart.glb", [0, 0, 0.8], "box", "uniform", floats=0.9, trick="grow", voice="pop", act="Beat", brighten=2.6),
+    f("star", "Gold star", "characters", "platformer", "Star.glb", [0, 0, 0.7], "box", "uniform", floats=1.0, trick="spin", voice="done", act="Spin", brighten=1.4),
+    f("chest", "Treasure chest", "characters", "platformer", "Chest.glb", [0, 0, 0.8], "box", "uniform", trick="hop", voice="boing", act="Hop"),
 ]

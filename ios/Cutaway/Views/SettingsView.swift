@@ -18,7 +18,7 @@ struct SettingsView: View {
                     ForEach(UnitSystem.allCases) { Text($0.title).tag($0.rawValue) }
                 }
                 Toggle("Add \"Made with Cutaway\" to pictures and videos", isOn: $watermark)
-                Picker("First screen", selection: Binding(get: { Lead.current(leadRaw).rawValue }, set: { leadRaw = $0 })) {
+                Picker("Home starts with", selection: Binding(get: { Lead.current(leadRaw).rawValue }, set: { leadRaw = $0 })) {
                     ForEach(Lead.allCases) { Text($0.title).tag($0.rawValue) }
                 }
             } footer: { Text("Turning the credit off is free, like everything else. Leaving it on, a one-second card at the end of videos, helps other people find the app.") }
@@ -29,14 +29,14 @@ struct SettingsView: View {
 
             Section {
                 ShareLink(item: AppConfig.appStoreID.isEmpty ? AppConfig.websiteLink(from: "friend") : AppConfig.appStoreURL(campaign: "friend"),
-                          message: Text("Cutaway puts anything in a video of your room, and checks what fits. Free, no ads.")) {
+                          message: Text("Cutaway puts anything in your room: a T. rex, your cat four metres tall, the bed you're thinking of buying. Free, no ads.")) {
                     Label("Tell a friend about Cutaway", systemImage: "heart")
                 }
                 Button { requestReview() } label: { Label("Rate Cutaway", systemImage: "star") }
             } header: { Text("Help Cutaway grow") }
 
             Section {
-                Label("Your rooms and videos stay on this iPhone", systemImage: "iphone")
+                Label("Your rooms, photos and videos stay on this iPhone", systemImage: "iphone")
                 Label("No account, no ads, no tracking", systemImage: "hand.raised")
                 Link(destination: AppConfig.privacyURL) { Label("Privacy policy", systemImage: "lock") }
                 Link(destination: AppConfig.supportURL) { Label("Help and contact", systemImage: "questionmark.circle") }
@@ -53,7 +53,12 @@ struct SettingsView: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("3D models by Quaternius")
-                    Text("Furniture, animals, dinosaurs, fish and robots, given to the public domain (CC0). The example clip is blender-anything's made-up night room.")
+                    Text("Furniture, animals, dinosaurs, sea life, robots and astronauts, given to the public domain (CC0). The example clip is blender-anything's made-up night room.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Sounds")
+                    Text("Animal recordings by people who gave them to the public domain (CC0), and effects by Kenney. The dinosaurs are slowed-down lions, elephants and cows. The tunes were made for Cutaway.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 NavigationLink("Open-source licences") { NoticesView() }
@@ -62,13 +67,13 @@ struct SettingsView: View {
             } header: { Text("About") }
 
             Section {
-                Button("Delete all rooms and videos", role: .destructive) { confirmWipe = true }
+                Button("Delete everything I've made", role: .destructive) { confirmWipe = true }
             }
         }
         .navigationTitle("Settings")
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-        .confirmationDialog("Delete every room and video?", isPresented: $confirmWipe, titleVisibility: .visible) {
-            Button("Delete everything", role: .destructive) { store.deleteEverything(); Products.shared.deleteEverything() }
+        .confirmationDialog("Delete every room, video and cutout?", isPresented: $confirmWipe, titleVisibility: .visible) {
+            Button("Delete everything", role: .destructive) { store.deleteEverything(); Products.shared.deleteEverything(); Cutouts.shared.deleteEverything() }
         } message: { Text("They're only stored on this iPhone, so they can't be brought back.") }
     }
 }

@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "packs": [
   {
    "id": "interior",
@@ -42,6 +42,30 @@
    "name": "Animated Mech Pack",
    "by": "Quaternius",
    "url": "https://quaternius.com/packs/animatedmech.html"
+  },
+  {
+   "id": "space",
+   "name": "Ultimate Space Kit",
+   "by": "Quaternius",
+   "url": "https://quaternius.com/packs/ultimatespacekit.html"
+  },
+  {
+   "id": "enemies",
+   "name": "Easy Enemy Pack",
+   "by": "Quaternius",
+   "url": "https://quaternius.com/packs/easyenemy.html"
+  },
+  {
+   "id": "platformer",
+   "name": "Platformer Game Kit",
+   "by": "Quaternius",
+   "url": "https://quaternius.com/packs/ultimateplatformer.html"
+  },
+  {
+   "id": "sealife",
+   "name": "Animated Fish Pack",
+   "by": "Quaternius",
+   "url": "https://quaternius.com/packs/animatedfish.html"
   }
  ],
  "categories": [
@@ -96,6 +120,18 @@
   {
    "id": "robots",
    "name": "Robots"
+  },
+  {
+   "id": "space",
+   "name": "Space"
+  },
+  {
+   "id": "bugs",
+   "name": "Creepy-crawlies"
+  },
+  {
+   "id": "characters",
+   "name": "Characters"
   }
  ],
  "items": [
@@ -1127,18 +1163,31 @@
     14.398
    ],
    "act": "Roar",
-   "speeds": [
-    0.587,
-    1.957
-   ],
+   "real": 4.0,
+   "voice": "roar",
+   "feet": "step-huge",
+   "fact": "About 12 m long and 4 m tall at the hip. It lived at the very end of the age of dinosaurs, 68 to 66 million years ago.",
    "anims": {
-    "stand": "Armature|TRex_Idle",
-    "walk": "Armature|TRex_Walk",
-    "run": "Armature|TRex_Run",
-    "act": "Armature|TRex_Attack",
-    "jump": "Armature|TRex_Jump"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump"
    },
-   "real": 4.0
+   "speeds": [
+    1.058,
+    2.812
+   ],
+   "steps": {
+    "walk": [
+     0.446,
+     0.964
+    ],
+    "run": [
+     0.436,
+     0.891
+    ]
+   }
   },
   {
    "id": "raptor",
@@ -1158,19 +1207,32 @@
     13.6067,
     5.8892
    ],
-   "act": "Roar",
-   "speeds": [
-    0.818,
-    2.727
-   ],
+   "act": "Screech",
+   "real": 0.5,
+   "voice": "screech",
+   "feet": "step-paw",
+   "fact": "The real one was about the size of a turkey and had feathers. The films made it bigger.",
    "anims": {
-    "stand": "Armature|Velociraptor_Idle",
-    "walk": "Armature|Velociraptor_Walk",
-    "run": "Armature|Velociraptor_Run",
-    "act": "Armature|Velociraptor_Attack",
-    "jump": "Armature|Velociraptor_Jump"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump"
    },
-   "real": 0.5
+   "speeds": [
+    0.65,
+    3.035
+   ],
+   "steps": {
+    "walk": [
+     0.443,
+     0.957
+    ],
+    "run": [
+     0.485,
+     0.909
+    ]
+   }
   },
   {
    "id": "triceratops",
@@ -1187,22 +1249,36 @@
    "file": "triceratops.glb",
    "shape": [
     5.8484,
-    20.9581,
+    20.9579,
     9.7532
    ],
-   "act": "Roar",
-   "speeds": [
-    0.731,
-    2.438
-   ],
+   "act": "Bellow",
+   "real": 3.0,
+   "voice": "bellow",
+   "feet": "step-huge",
+   "fact": "8 to 9 m long, with a skull longer than most people are tall.",
    "anims": {
-    "stand": "Armature|Triceratops_Idle",
-    "walk": "Armature|Triceratops_Walk",
-    "run": "Armature|Triceratops_Run",
-    "act": "Armature|Triceratops_Attack",
-    "jump": "Armature|Triceratops_Jump"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump"
    },
-   "real": 3.0
+   "speeds": [
+    0.221,
+    1.691
+   ],
+   "steps": {
+    "walk": [
+     0.457,
+     0.92
+    ],
+    "run": [
+     0.083,
+     0.562,
+     0.938
+    ]
+   }
   },
   {
    "id": "stegosaurus",
@@ -1222,19 +1298,33 @@
     20.6072,
     13.1662
    ],
-   "act": "Roar",
-   "speeds": [
-    0.663,
-    2.211
-   ],
+   "act": "Bellow",
+   "real": 4.0,
+   "voice": "bellow",
+   "feet": "step-huge",
+   "fact": "Up to 9 m long. It lived about 80 million years before T. rex, so the two never met.",
    "anims": {
-    "stand": "Armature|Stegosaurus_Idle",
-    "walk": "Armature|Stegosaurus_Walk",
-    "run": "Armature|Stegosaurus_Run",
-    "act": "Armature|Stegosaurus_Attack",
-    "jump": "Armature|Stegosaurus_Jump"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump"
    },
-   "real": 4.0
+   "speeds": [
+    0.175,
+    1.374
+   ],
+   "steps": {
+    "walk": [
+     0.457,
+     0.943
+    ],
+    "run": [
+     0.083,
+     0.583,
+     0.938
+    ]
+   }
   },
   {
    "id": "brachio",
@@ -1254,19 +1344,33 @@
     41.6961,
     18.9389
    ],
-   "act": "Roar",
-   "speeds": [
-    0.825,
-    2.75
-   ],
+   "act": "Call",
+   "real": 9.0,
+   "voice": "longcall",
+   "feet": "step-huge",
+   "fact": "Around 21 m from nose to tail: about two buses parked end to end.",
    "anims": {
-    "stand": "Armature|Apatosaurus_Idle",
-    "walk": "Armature|Apatosaurus_Walk",
-    "run": "Armature|Apatosaurus_Run",
-    "act": "Armature|Apatosaurus_Attack",
-    "jump": "Armature|Apatosaurus_Jump"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump"
    },
-   "real": 9.0
+   "speeds": [
+    0.113,
+    1.282
+   ],
+   "steps": {
+    "walk": [
+     0.454,
+     0.942
+    ],
+    "run": [
+     0.057,
+     0.58,
+     0.943
+    ]
+   }
   },
   {
    "id": "parasaur",
@@ -1286,19 +1390,32 @@
     12.7885,
     6.5397
    ],
-   "act": "Roar",
-   "speeds": [
-    0.655,
-    2.182
-   ],
+   "act": "Call",
+   "real": 4.8,
+   "voice": "longcall",
+   "feet": "step-huge",
+   "fact": "Its long hollow crest probably worked like a trombone, giving it a deep call.",
    "anims": {
-    "stand": "Armature|Parasaurolophus_Idle",
-    "walk": "Armature|Parasaurolophus_Walk",
-    "run": "Armature|Parasaurolophus_Run",
-    "act": "Armature|Parasaurolophus_Attack",
-    "jump": "Armature|Parasaurolophus_Jump"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump"
    },
-   "real": 4.8
+   "speeds": [
+    0.937,
+    4.373
+   ],
+   "steps": {
+    "walk": [
+     0.443,
+     0.957
+    ],
+    "run": [
+     0.485,
+     0.909
+    ]
+   }
   },
   {
    "id": "horse",
@@ -1315,20 +1432,40 @@
    "file": "horse.glb",
    "shape": [
     1.9021,
-    5.7049,
-    5.7508
+    5.6575,
+    5.8012
    ],
    "act": "Kick",
-   "speeds": [
-    1.0,
-    4.0
+   "voice": "neigh",
+   "feet": "step-hoof",
+   "tags": [
+    "pony"
    ],
    "anims": {
-    "stand": "AnimalArmature|Idle",
-    "walk": "AnimalArmature|Walk",
-    "run": "AnimalArmature|Gallop",
-    "act": "AnimalArmature|Attack_Kick",
-    "jump": "AnimalArmature|Gallop_Jump"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump",
+    "eat": "eat"
+   },
+   "speeds": [
+    0.847,
+    3.675
+   ],
+   "steps": {
+    "walk": [
+     0.214,
+     0.4,
+     0.729,
+     0.943
+    ],
+    "run": [
+     0.343,
+     0.514,
+     0.771,
+     0.971
+    ]
    }
   },
   {
@@ -1349,17 +1486,37 @@
     8.0286,
     5.5381
    ],
-   "act": "Eat",
-   "speeds": [
-    1.0,
-    4.0
+   "act": "Moo",
+   "voice": "moo",
+   "feet": "step-hoof",
+   "tags": [
+    "farm"
    ],
    "anims": {
-    "stand": "AnimalArmature|Idle",
-    "walk": "AnimalArmature|Walk",
-    "run": "AnimalArmature|Gallop",
-    "act": "AnimalArmature|Eating",
-    "jump": "AnimalArmature|Gallop_Jump"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump",
+    "eat": "eat"
+   },
+   "speeds": [
+    0.709,
+    3.08
+   ],
+   "steps": {
+    "walk": [
+     0.214,
+     0.4,
+     0.729,
+     0.943
+    ],
+    "run": [
+     0.343,
+     0.514,
+     0.771,
+     0.971
+    ]
    }
   },
   {
@@ -1381,16 +1538,36 @@
     5.5381
    ],
    "act": "Charge",
-   "speeds": [
-    1.0,
-    4.0
+   "voice": "moo",
+   "feet": "step-hoof",
+   "tags": [
+    "farm"
    ],
    "anims": {
-    "stand": "AnimalArmature|Idle",
-    "walk": "AnimalArmature|Walk",
-    "run": "AnimalArmature|Gallop",
-    "act": "AnimalArmature|Attack_Headbutt",
-    "jump": "AnimalArmature|Gallop_Jump"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump",
+    "eat": "eat"
+   },
+   "speeds": [
+    0.754,
+    3.272
+   ],
+   "steps": {
+    "walk": [
+     0.214,
+     0.4,
+     0.729,
+     0.943
+    ],
+    "run": [
+     0.343,
+     0.514,
+     0.771,
+     0.971
+    ]
    }
   },
   {
@@ -1411,17 +1588,37 @@
     4.3941,
     6.3846
    ],
-   "act": "Eat",
-   "speeds": [
-    1.0,
-    4.0
+   "act": "Bleat",
+   "voice": "bleat",
+   "feet": "step-hoof",
+   "tags": [
+    "llama"
    ],
    "anims": {
-    "stand": "AnimalArmature|Idle",
-    "walk": "AnimalArmature|Walk",
-    "run": "AnimalArmature|Gallop",
-    "act": "AnimalArmature|Eating",
-    "jump": "AnimalArmature|Gallop_Jump"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump",
+    "eat": "eat"
+   },
+   "speeds": [
+    0.564,
+    2.835
+   ],
+   "steps": {
+    "walk": [
+     0.227,
+     0.398,
+     0.727,
+     0.943
+    ],
+    "run": [
+     0.35,
+     0.5,
+     0.8,
+     0.975
+    ]
    }
   },
   {
@@ -1439,20 +1636,37 @@
    "file": "deer.glb",
    "shape": [
     1.9021,
-    4.4981,
-    5.2389
+    4.3726,
+    5.2677
    ],
-   "act": "Eat",
-   "speeds": [
-    1.0,
-    4.0
-   ],
+   "act": "Snort",
+   "voice": "snort",
+   "feet": "step-hoof",
    "anims": {
-    "stand": "AnimalArmature|Idle",
-    "walk": "AnimalArmature|Walk",
-    "run": "AnimalArmature|Gallop",
-    "act": "AnimalArmature|Eating",
-    "jump": "AnimalArmature|Gallop_Jump"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump",
+    "eat": "eat"
+   },
+   "speeds": [
+    0.699,
+    3.377
+   ],
+   "steps": {
+    "walk": [
+     0.229,
+     0.4,
+     0.729,
+     0.943
+    ],
+    "run": [
+     0.0,
+     0.367,
+     0.533,
+     0.833
+    ]
    }
   },
   {
@@ -1473,17 +1687,38 @@
     4.9462,
     6.7384
    ],
-   "act": "Eat",
-   "speeds": [
-    1.0,
-    4.0
+   "act": "Snort",
+   "voice": "snort",
+   "feet": "step-hoof",
+   "tags": [
+    "deer",
+    "reindeer"
    ],
    "anims": {
-    "stand": "AnimalArmature|Idle",
-    "walk": "AnimalArmature|Walk",
-    "run": "AnimalArmature|Gallop",
-    "act": "AnimalArmature|Eating",
-    "jump": "AnimalArmature|Gallop_Jump"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump",
+    "eat": "eat"
+   },
+   "speeds": [
+    0.729,
+    3.52
+   ],
+   "steps": {
+    "walk": [
+     0.229,
+     0.4,
+     0.743,
+     0.943
+    ],
+    "run": [
+     0.0,
+     0.367,
+     0.533,
+     0.833
+    ]
    }
   },
   {
@@ -1501,20 +1736,40 @@
    "file": "donkey.glb",
    "shape": [
     1.9021,
-    4.7086,
-    4.8547
+    4.667,
+    4.9382
    ],
-   "act": "Eat",
-   "speeds": [
-    1.0,
-    4.0
+   "act": "Bray",
+   "voice": "bray",
+   "feet": "step-hoof",
+   "tags": [
+    "farm"
    ],
    "anims": {
-    "stand": "AnimalArmature|Idle",
-    "walk": "AnimalArmature|Walk",
-    "run": "AnimalArmature|Gallop",
-    "act": "AnimalArmature|Eating",
-    "jump": "AnimalArmature|Gallop_Jump"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump",
+    "eat": "eat"
+   },
+   "speeds": [
+    0.696,
+    3.362
+   ],
+   "steps": {
+    "walk": [
+     0.229,
+     0.4,
+     0.729,
+     0.943
+    ],
+    "run": [
+     0.0,
+     0.367,
+     0.533,
+     0.833
+    ]
    }
   },
   {
@@ -1532,20 +1787,37 @@
    "file": "fox.glb",
    "shape": [
     1.9021,
-    5.586,
-    3.6229
+    5.5859,
+    3.6232
    ],
-   "act": "Eat",
-   "speeds": [
-    1.0,
-    4.0
-   ],
+   "act": "Yip",
+   "voice": "yip",
+   "feet": "step-paw",
    "anims": {
-    "stand": "AnimalArmature|Idle",
-    "walk": "AnimalArmature|Walk",
-    "run": "AnimalArmature|Gallop",
-    "act": "AnimalArmature|Eating",
-    "jump": "AnimalArmature|Gallop_Jump"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump",
+    "eat": "eat"
+   },
+   "speeds": [
+    0.319,
+    1.235
+   ],
+   "steps": {
+    "walk": [
+     0.29,
+     0.516,
+     0.806,
+     0.984
+    ],
+    "run": [
+     0.0,
+     0.152,
+     0.424,
+     0.545
+    ]
    }
   },
   {
@@ -1563,20 +1835,37 @@
    "file": "wolf.glb",
    "shape": [
     1.9021,
-    5.2602,
-    3.6185
+    5.2601,
+    3.6187
    ],
-   "act": "Snap",
-   "speeds": [
-    1.0,
-    4.0
-   ],
+   "act": "Growl",
+   "voice": "growl",
+   "feet": "step-paw",
    "anims": {
-    "stand": "AnimalArmature|Idle",
-    "walk": "AnimalArmature|Walk",
-    "run": "AnimalArmature|Gallop",
-    "act": "AnimalArmature|Attack",
-    "jump": "AnimalArmature|Gallop_Jump"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump",
+    "eat": "eat"
+   },
+   "speeds": [
+    0.493,
+    1.911
+   ],
+   "steps": {
+    "walk": [
+     0.29,
+     0.516,
+     0.806,
+     0.984
+    ],
+    "run": [
+     0.0,
+     0.152,
+     0.424,
+     0.545
+    ]
    }
   },
   {
@@ -1595,19 +1884,40 @@
    "shape": [
     1.9021,
     3.9156,
-    4.1357
+    4.136
    ],
-   "act": "Eat",
-   "speeds": [
-    1.0,
-    4.0
+   "act": "Bark",
+   "voice": "bark",
+   "feet": "step-paw",
+   "tags": [
+    "dog",
+    "puppy"
    ],
    "anims": {
-    "stand": "AnimalArmature|Idle",
-    "walk": "AnimalArmature|Walk",
-    "run": "AnimalArmature|Gallop",
-    "act": "AnimalArmature|Eating",
-    "jump": "AnimalArmature|Gallop_Jump"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump",
+    "eat": "eat"
+   },
+   "speeds": [
+    0.356,
+    1.219
+   ],
+   "steps": {
+    "walk": [
+     0.29,
+     0.516,
+     0.806,
+     0.984
+    ],
+    "run": [
+     0.0,
+     0.152,
+     0.394,
+     0.515
+    ]
    }
   },
   {
@@ -1626,28 +1936,181 @@
    "shape": [
     1.9021,
     4.1852,
-    4.0434
+    4.0437
    ],
-   "act": "Eat",
-   "speeds": [
-    1.0,
-    4.0
+   "act": "Bark",
+   "voice": "yip",
+   "feet": "step-paw",
+   "tags": [
+    "dog",
+    "puppy"
    ],
    "anims": {
-    "stand": "AnimalArmature|Idle",
-    "walk": "AnimalArmature|Walk",
-    "run": "AnimalArmature|Gallop",
-    "act": "AnimalArmature|Eating",
-    "jump": "AnimalArmature|Gallop_Jump"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump",
+    "eat": "eat"
+   },
+   "speeds": [
+    0.286,
+    0.979
+   ],
+   "steps": {
+    "walk": [
+     0.29,
+     0.516,
+     0.806,
+     0.984
+    ],
+    "run": [
+     0.0,
+     0.152,
+     0.394,
+     0.515
+    ]
    }
   },
   {
-   "id": "shark",
-   "name": "Shark",
+   "id": "whale",
+   "name": "Whale",
+   "category": "sea",
+   "size": [
+    0,
+    2.6,
+    0
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "sealife",
+   "file": "whale.glb",
+   "shape": [
+    4.0607,
+    10.1478,
+    3.2511
+   ],
+   "floats": 1.6,
+   "act": "Flip",
+   "speeds": [
+    0.7,
+    1.8
+   ],
+   "real": 14.0,
+   "voice": "whale",
+   "trick": "flip",
+   "fact": "A humpback whale grows to about 14 m, and its song carries for many kilometres.",
+   "anims": {
+    "stand": "stand",
+    "walk": "walk"
+   }
+  },
+  {
+   "id": "great-white",
+   "name": "Great white shark",
+   "category": "sea",
+   "size": [
+    0,
+    2.2,
+    0
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "sealife",
+   "file": "great-white.glb",
+   "shape": [
+    5.9202,
+    15.8505,
+    5.1979
+   ],
+   "floats": 1.4,
+   "act": "Flip",
+   "speeds": [
+    0.7,
+    1.8
+   ],
+   "real": 4.5,
+   "voice": "splash",
+   "trick": "flip",
+   "fact": "Usually 3.5 to 5 m long. It has been around for longer than people have.",
+   "anims": {
+    "stand": "stand",
+    "walk": "walk"
+   }
+  },
+  {
+   "id": "dolphin",
+   "name": "Dolphin",
    "category": "sea",
    "size": [
     0,
     1.6,
+    0
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "sealife",
+   "file": "dolphin.glb",
+   "shape": [
+    3.288,
+    9.2304,
+    3.1335
+   ],
+   "floats": 1.4,
+   "act": "Flip",
+   "speeds": [
+    0.7,
+    1.8
+   ],
+   "real": 2.8,
+   "voice": "dolphin",
+   "trick": "flip",
+   "fact": "Bottlenose dolphins are 2 to 4 m long, and each has its own whistle, a bit like a name.",
+   "anims": {
+    "stand": "stand",
+    "walk": "walk"
+   }
+  },
+  {
+   "id": "manta",
+   "name": "Manta ray",
+   "category": "sea",
+   "size": [
+    0,
+    1.8,
+    0
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "sealife",
+   "file": "manta.glb",
+   "shape": [
+    8.3869,
+    11.7041,
+    2.0
+   ],
+   "floats": 1.4,
+   "act": "Flip",
+   "speeds": [
+    0.7,
+    1.8
+   ],
+   "real": 5.0,
+   "voice": "bubbles",
+   "trick": "flip",
+   "fact": "The giant manta's wings can span 7 m. It eats plankton.",
+   "anims": {
+    "stand": "stand",
+    "walk": "walk"
+   }
+  },
+  {
+   "id": "shark",
+   "name": "Baby shark",
+   "category": "sea",
+   "size": [
+    0,
+    1.2,
     0
    ],
    "kind": "box",
@@ -1665,11 +2128,12 @@
     0.5,
     1.6
    ],
+   "voice": "bubbles",
    "anims": {
-    "stand": "Fish_Armature|Swimming_Normal",
-    "walk": "Fish_Armature|Swimming_Normal",
-    "run": "Fish_Armature|Swimming_Fast",
-    "act": "Fish_Armature|Attack"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act"
    }
   },
   {
@@ -1696,11 +2160,12 @@
     0.5,
     1.6
    ],
+   "voice": "bubbles",
    "anims": {
-    "stand": "Fish_Armature|Swimming_Normal",
-    "walk": "Fish_Armature|Swimming_Normal",
-    "run": "Fish_Armature|Swimming_Fast",
-    "act": "Fish_Armature|Attack"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act"
    }
   },
   {
@@ -1727,11 +2192,14 @@
     0.5,
     1.6
    ],
+   "real": 0.1,
+   "voice": "bubbles",
+   "fact": "About 10 cm long. It lives among an anemone's stinging tentacles, which don't hurt it.",
    "anims": {
-    "stand": "Fish_Armature|Swimming_Normal",
-    "walk": "Fish_Armature|Swimming_Normal",
-    "run": "Fish_Armature|Swimming_Fast",
-    "act": "Fish_Armature|Attack"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act"
    }
   },
   {
@@ -1758,11 +2226,12 @@
     0.5,
     1.6
    ],
+   "voice": "bubbles",
    "anims": {
-    "stand": "Fish_Armature|Swimming_Normal",
-    "walk": "Fish_Armature|Swimming_Normal",
-    "run": "Fish_Armature|Swimming_Fast",
-    "act": "Fish_Armature|Attack"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act"
    }
   },
   {
@@ -1789,11 +2258,12 @@
     0.5,
     1.6
    ],
+   "voice": "bubbles",
    "anims": {
-    "stand": "Fish_Armature|Swimming_Normal",
-    "walk": "Fish_Armature|Swimming_Normal",
-    "run": "Fish_Armature|Swimming_Fast",
-    "act": "Fish_Armature|Attack"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act"
    }
   },
   {
@@ -1820,11 +2290,12 @@
     0.5,
     1.6
    ],
+   "voice": "bubbles",
    "anims": {
-    "stand": "Fish_Armature|Swimming_Normal",
-    "walk": "Fish_Armature|Swimming_Normal",
-    "run": "Fish_Armature|Swimming_Fast",
-    "act": "Fish_Armature|Attack"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act"
    }
   },
   {
@@ -1851,11 +2322,12 @@
     0.5,
     1.6
    ],
+   "voice": "bubbles",
    "anims": {
-    "stand": "Fish_Armature|Swimming_Normal",
-    "walk": "Fish_Armature|Swimming_Normal",
-    "run": "Fish_Armature|Swimming_Fast",
-    "act": "Fish_Armature|Attack"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act"
    }
   },
   {
@@ -1882,11 +2354,78 @@
     0.5,
     1.6
    ],
+   "voice": "bubbles",
+   "fact": "The light on its head is a lure: it glows thanks to bacteria that live inside.",
    "anims": {
-    "stand": "Fish_Armature|Swimming_Normal",
-    "walk": "Fish_Armature|Swimming_Normal",
-    "run": "Fish_Armature|Swimming_Fast",
-    "act": "Fish_Armature|Attack"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act"
+   }
+  },
+  {
+   "id": "blobfish",
+   "name": "Blobfish",
+   "category": "sea",
+   "size": [
+    0,
+    0.45,
+    0
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "fish",
+   "file": "blobfish.glb",
+   "shape": [
+    3.4067,
+    4.452,
+    2.3826
+   ],
+   "floats": 1.1,
+   "act": "Snap",
+   "speeds": [
+    0.5,
+    1.6
+   ],
+   "voice": "bubbles",
+   "fact": "It only looks like a blob out of the deep. Down there, the pressure keeps it fish-shaped.",
+   "anims": {
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act"
+   }
+  },
+  {
+   "id": "piranha",
+   "name": "Piranha",
+   "category": "sea",
+   "size": [
+    0,
+    0.35,
+    0
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "fish",
+   "file": "piranha.glb",
+   "shape": [
+    3.1563,
+    4.6967,
+    2.4757
+   ],
+   "floats": 1.1,
+   "act": "Snap",
+   "speeds": [
+    0.5,
+    1.6
+   ],
+   "voice": "bubbles",
+   "anims": {
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act"
    }
   },
   {
@@ -1908,17 +2447,30 @@
     5.8887
    ],
    "act": "Dance",
-   "speeds": [
-    1.0,
-    2.6
-   ],
+   "voice": "robot",
+   "feet": "step-metal",
+   "dances": true,
    "anims": {
-    "stand": "Idle",
-    "walk": "Walk",
-    "run": "Run",
-    "act": "Dance",
-    "jump": "Jump",
-    "wave": "Hello"
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump",
+    "wave": "wave"
+   },
+   "speeds": [
+    1.941,
+    5.574
+   ],
+   "steps": {
+    "walk": [
+     0.452,
+     0.935
+    ],
+    "run": [
+     0.097,
+     0.565
+    ]
    }
   },
   {
@@ -1940,18 +2492,927 @@
     7.1254
    ],
    "act": "Dance",
+   "voice": "robot",
+   "feet": "step-metal",
+   "dances": true,
+   "anims": {
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump",
+    "wave": "wave"
+   },
    "speeds": [
-    1.0,
-    2.6
+    1.832,
+    5.265
+   ],
+   "steps": {
+    "walk": [
+     0.452,
+     0.935
+    ],
+    "run": [
+     0.097,
+     0.565
+    ]
+   }
+  },
+  {
+   "id": "mech-panda",
+   "name": "Red panda in a robot",
+   "category": "robots",
+   "size": [
+    0,
+    0,
+    1.7
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "space",
+   "file": "mech-panda.glb",
+   "shape": [
+    3.0146,
+    2.5434,
+    3.7818
+   ],
+   "act": "Dance",
+   "voice": "robot",
+   "feet": "step-metal",
+   "dances": true,
+   "anims": {
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump",
+    "wave": "wave"
+   },
+   "speeds": [
+    3.056,
+    9.974
+   ],
+   "steps": {
+    "walk": [
+     0.44,
+     0.94
+    ],
+    "run": [
+     0.1,
+     0.58
+    ]
+   }
+  },
+  {
+   "id": "mech-frog",
+   "name": "Frog in a robot",
+   "category": "robots",
+   "size": [
+    0,
+    0,
+    1.7
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "space",
+   "file": "mech-frog.glb",
+   "shape": [
+    4.4025,
+    2.5756,
+    3.773
+   ],
+   "act": "Dance",
+   "voice": "robot",
+   "feet": "step-metal",
+   "dances": true,
+   "anims": {
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump",
+    "wave": "wave"
+   },
+   "speeds": [
+    3.063,
+    9.998
+   ],
+   "steps": {
+    "walk": [
+     0.44,
+     0.94
+    ],
+    "run": [
+     0.1,
+     0.58
+    ]
+   }
+  },
+  {
+   "id": "mech-flamingo",
+   "name": "Flamingo in a robot",
+   "category": "robots",
+   "size": [
+    0,
+    0,
+    1.7
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "space",
+   "file": "mech-flamingo.glb",
+   "shape": [
+    3.0144,
+    2.5434,
+    4.2261
+   ],
+   "act": "Dance",
+   "voice": "robot",
+   "feet": "step-metal",
+   "dances": true,
+   "anims": {
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump",
+    "wave": "wave"
+   },
+   "speeds": [
+    2.735,
+    8.926
+   ],
+   "steps": {
+    "walk": [
+     0.44,
+     0.94
+    ],
+    "run": [
+     0.1,
+     0.58
+    ]
+   }
+  },
+  {
+   "id": "mech-bee",
+   "name": "Bee in a robot",
+   "category": "robots",
+   "size": [
+    0,
+    0,
+    1.7
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "space",
+   "file": "mech-bee.glb",
+   "shape": [
+    3.1383,
+    2.6866,
+    3.6783
+   ],
+   "act": "Dance",
+   "voice": "robot",
+   "feet": "step-metal",
+   "dances": true,
+   "anims": {
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump",
+    "wave": "wave"
+   },
+   "speeds": [
+    1.95,
+    10.255
+   ],
+   "steps": {
+    "walk": [
+     0.44,
+     0.94
+    ],
+    "run": [
+     0.1,
+     0.58
+    ]
+   }
+  },
+  {
+   "id": "astro-panda",
+   "name": "Red panda astronaut",
+   "category": "space",
+   "size": [
+    0,
+    0,
+    1.3
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "space",
+   "file": "astro-panda.glb",
+   "shape": [
+    3.227,
+    2.0,
+    3.759
+   ],
+   "act": "Wave",
+   "voice": "radio",
+   "feet": "step-boot",
+   "anims": {
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump"
+   },
+   "speeds": [
+    0.727,
+    1.498
+   ],
+   "steps": {
+    "walk": [
+     0.517,
+     0.95
+    ],
+    "run": [
+     0.147,
+     0.618,
+     0.765
+    ]
+   }
+  },
+  {
+   "id": "astro-frog",
+   "name": "Frog astronaut",
+   "category": "space",
+   "size": [
+    0,
+    0,
+    1.3
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "space",
+   "file": "astro-frog.glb",
+   "shape": [
+    3.227,
+    2.0,
+    3.528
+   ],
+   "act": "Wave",
+   "voice": "radio",
+   "feet": "step-boot",
+   "anims": {
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump"
+   },
+   "speeds": [
+    0.774,
+    1.596
+   ],
+   "steps": {
+    "walk": [
+     0.517,
+     0.95
+    ],
+    "run": [
+     0.147,
+     0.618,
+     0.765
+    ]
+   }
+  },
+  {
+   "id": "astro-flamingo",
+   "name": "Flamingo astronaut",
+   "category": "space",
+   "size": [
+    0,
+    0,
+    1.3
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "space",
+   "file": "astro-flamingo.glb",
+   "shape": [
+    3.227,
+    2.0,
+    3.6503
+   ],
+   "act": "Wave",
+   "voice": "radio",
+   "feet": "step-boot",
+   "anims": {
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump"
+   },
+   "speeds": [
+    0.748,
+    1.542
+   ],
+   "steps": {
+    "walk": [
+     0.517,
+     0.95
+    ],
+    "run": [
+     0.147,
+     0.618,
+     0.765
+    ]
+   }
+  },
+  {
+   "id": "astro-bee",
+   "name": "Bee astronaut",
+   "category": "space",
+   "size": [
+    0,
+    0,
+    1.3
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "space",
+   "file": "astro-bee.glb",
+   "shape": [
+    3.227,
+    2.0,
+    3.6117
+   ],
+   "act": "Wave",
+   "voice": "radio",
+   "feet": "step-boot",
+   "anims": {
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump"
+   },
+   "speeds": [
+    0.756,
+    1.559
+   ],
+   "steps": {
+    "walk": [
+     0.517,
+     0.95
+    ],
+    "run": [
+     0.147,
+     0.618,
+     0.765
+    ]
+   }
+  },
+  {
+   "id": "rover",
+   "name": "Moon rover",
+   "category": "space",
+   "size": [
+    0,
+    0,
+    1.5
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "space",
+   "file": "rover.glb",
+   "shape": [
+    4.5823,
+    5.1592,
+    4.8824
+   ],
+   "act": "Hop",
+   "voice": "radio",
+   "trick": "hop"
+  },
+  {
+   "id": "spaceship",
+   "name": "Spaceship",
+   "category": "space",
+   "size": [
+    0,
+    0,
+    1.0
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "space",
+   "file": "spaceship.glb",
+   "shape": [
+    7.3369,
+    4.958,
+    5.7032
+   ],
+   "floats": 0.9,
+   "act": "Loop",
+   "voice": "whoosh",
+   "trick": "flip"
+  },
+  {
+   "id": "planet-giant",
+   "name": "Striped planet",
+   "category": "space",
+   "size": [
+    0,
+    0,
+    0.8
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "space",
+   "file": "planet-giant.glb",
+   "shape": [
+    3.7584,
+    3.7584,
+    3.746
+   ],
+   "floats": 1.2,
+   "act": "Spin",
+   "voice": "whoosh",
+   "trick": "spin"
+  },
+  {
+   "id": "planet-blue",
+   "name": "Little blue planet",
+   "category": "space",
+   "size": [
+    0,
+    0,
+    0.5
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "space",
+   "file": "planet-blue.glb",
+   "shape": [
+    3.7817,
+    3.804,
+    3.9268
+   ],
+   "floats": 1.4,
+   "act": "Spin",
+   "voice": "whoosh",
+   "trick": "spin"
+  },
+  {
+   "id": "spider",
+   "name": "Giant spider",
+   "category": "bugs",
+   "size": [
+    0,
+    0,
+    0.5
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "enemies",
+   "file": "spider.glb",
+   "shape": [
+    5.9419,
+    5.1859,
+    2.9393
+   ],
+   "act": "Rear up",
+   "real": 0.01,
+   "voice": "skitter",
+   "feet": "step-paw",
+   "fact": "A real one like this is about 3 cm across, legs and all. Real size makes it that small.",
+   "tags": [
+    "prank"
    ],
    "anims": {
-    "stand": "Idle",
-    "walk": "Walk",
-    "run": "Run",
-    "act": "Dance",
-    "jump": "Jump",
-    "wave": "Hello"
+    "stand": "stand",
+    "walk": "walk",
+    "act": "act",
+    "jump": "jump"
+   },
+   "speeds": [
+    0.487,
+    0.973
+   ],
+   "steps": {
+    "walk": [
+     0.44,
+     0.92
+    ]
    }
+  },
+  {
+   "id": "frog",
+   "name": "Giant frog",
+   "category": "bugs",
+   "size": [
+    0,
+    0,
+    0.5
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "enemies",
+   "file": "frog.glb",
+   "shape": [
+    3.5091,
+    3.2028,
+    2.4547
+   ],
+   "act": "Croak",
+   "speeds": [
+    0.9,
+    1.6
+   ],
+   "real": 0.04,
+   "voice": "croak",
+   "feet": "step-paw",
+   "fact": "Red-eyed tree frogs are 4 to 7 cm long. Real size makes this one fit in your hand.",
+   "anims": {
+    "stand": "stand",
+    "walk": "walk",
+    "act": "act"
+   },
+   "steps": {
+    "walk": [
+     0.736
+    ]
+   }
+  },
+  {
+   "id": "snake",
+   "name": "Snake",
+   "category": "bugs",
+   "size": [
+    0,
+    0,
+    0.45
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "enemies",
+   "file": "snake.glb",
+   "shape": [
+    1.9021,
+    2.9483,
+    3.989
+   ],
+   "act": "Hiss",
+   "speeds": [
+    0.4,
+    0.8
+   ],
+   "real": 0.15,
+   "voice": "hiss",
+   "fact": "It smells with its tongue: each flick carries scents to the roof of its mouth.",
+   "anims": {
+    "stand": "stand",
+    "walk": "walk",
+    "act": "act",
+    "jump": "jump"
+   }
+  },
+  {
+   "id": "rat",
+   "name": "Rat",
+   "category": "bugs",
+   "size": [
+    0,
+    0,
+    0.3
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "enemies",
+   "file": "rat.glb",
+   "shape": [
+    1.9021,
+    6.923,
+    3.2538
+   ],
+   "act": "Squeak",
+   "real": 0.1,
+   "voice": "squeak",
+   "feet": "step-paw",
+   "fact": "Rats laugh when they're tickled, at a pitch too high for us to hear.",
+   "tags": [
+    "mouse",
+    "prank"
+   ],
+   "anims": {
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump"
+   },
+   "speeds": [
+    0.131,
+    0.604
+   ],
+   "steps": {
+    "walk": [
+     0.113,
+     0.463,
+     0.638,
+     0.875
+    ],
+    "run": [
+     0.1,
+     0.3,
+     0.433,
+     0.667
+    ]
+   }
+  },
+  {
+   "id": "wasp",
+   "name": "Giant wasp",
+   "category": "bugs",
+   "size": [
+    0,
+    0,
+    0.35
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "enemies",
+   "file": "wasp.glb",
+   "shape": [
+    3.8581,
+    2.4917,
+    4.3901
+   ],
+   "floats": 1.3,
+   "act": "Buzz",
+   "speeds": [
+    0.9,
+    1.8
+   ],
+   "real": 0.008,
+   "voice": "buzz",
+   "fact": "A common wasp is about 15 mm long.",
+   "anims": {
+    "stand": "stand",
+    "walk": "walk",
+    "act": "act"
+   }
+  },
+  {
+   "id": "bee",
+   "name": "Bumblebee",
+   "category": "bugs",
+   "size": [
+    0,
+    0,
+    0.35
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "platformer",
+   "file": "bee.glb",
+   "shape": [
+    2.8181,
+    2.0,
+    2.912
+   ],
+   "floats": 1.2,
+   "act": "Buzz",
+   "speeds": [
+    0.8,
+    1.6
+   ],
+   "real": 0.012,
+   "voice": "buzz",
+   "anims": {
+    "stand": "stand",
+    "walk": "walk",
+    "act": "act"
+   }
+  },
+  {
+   "id": "crab",
+   "name": "Crab",
+   "category": "bugs",
+   "size": [
+    0,
+    0,
+    0.4
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "platformer",
+   "file": "crab.glb",
+   "shape": [
+    2.3846,
+    2.0,
+    2.6056
+   ],
+   "act": "Dance",
+   "speeds": [
+    0.5,
+    1.0
+   ],
+   "real": 0.06,
+   "voice": "clack",
+   "feet": "step-paw",
+   "dances": true,
+   "anims": {
+    "stand": "stand",
+    "walk": "walk",
+    "act": "act",
+    "jump": "jump"
+   }
+  },
+  {
+   "id": "bunny",
+   "name": "Blue bunny",
+   "category": "characters",
+   "size": [
+    0,
+    0,
+    1.0
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "platformer",
+   "file": "bunny.glb",
+   "shape": [
+    2.5536,
+    2.0,
+    4.5981
+   ],
+   "act": "Wave",
+   "voice": "squeaky",
+   "feet": "step-paw",
+   "tags": [
+    "rabbit"
+   ],
+   "anims": {
+    "stand": "stand",
+    "walk": "walk",
+    "run": "run",
+    "act": "act",
+    "jump": "jump"
+   },
+   "speeds": [
+    0.412,
+    0.824
+   ],
+   "steps": {
+    "walk": [
+     0.0,
+     0.547
+    ]
+   }
+  },
+  {
+   "id": "goblin",
+   "name": "Goblin",
+   "category": "characters",
+   "size": [
+    0,
+    0,
+    0.8
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "platformer",
+   "file": "goblin.glb",
+   "shape": [
+    2.3677,
+    2.0,
+    2.9958
+   ],
+   "act": "Dance",
+   "speeds": [
+    0.6,
+    1.2
+   ],
+   "voice": "growl",
+   "feet": "step-paw",
+   "dances": true,
+   "tags": [
+    "monster"
+   ],
+   "anims": {
+    "stand": "stand",
+    "walk": "walk",
+    "act": "act",
+    "jump": "jump"
+   }
+  },
+  {
+   "id": "skull",
+   "name": "Dancing skull",
+   "category": "characters",
+   "size": [
+    0,
+    0,
+    0.7
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "platformer",
+   "file": "skull.glb",
+   "shape": [
+    1.9021,
+    2.0,
+    2.4821
+   ],
+   "act": "Dance",
+   "speeds": [
+    0.6,
+    1.2
+   ],
+   "voice": "bones",
+   "feet": "step-paw",
+   "dances": true,
+   "tags": [
+    "halloween",
+    "skeleton"
+   ],
+   "anims": {
+    "stand": "stand",
+    "walk": "walk",
+    "act": "act",
+    "jump": "jump"
+   }
+  },
+  {
+   "id": "heart",
+   "name": "Big heart",
+   "category": "characters",
+   "size": [
+    0,
+    0,
+    0.8
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "platformer",
+   "file": "heart.glb",
+   "shape": [
+    1.4801,
+    0.7542,
+    1.2421
+   ],
+   "floats": 0.9,
+   "act": "Beat",
+   "voice": "pop",
+   "trick": "grow"
+  },
+  {
+   "id": "star",
+   "name": "Gold star",
+   "category": "characters",
+   "size": [
+    0,
+    0,
+    0.7
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "platformer",
+   "file": "star.glb",
+   "shape": [
+    1.5107,
+    0.6879,
+    1.4382
+   ],
+   "floats": 1.0,
+   "act": "Spin",
+   "voice": "done",
+   "trick": "spin"
+  },
+  {
+   "id": "chest",
+   "name": "Treasure chest",
+   "category": "characters",
+   "size": [
+    0,
+    0,
+    0.8
+   ],
+   "kind": "box",
+   "fit": "uniform",
+   "pack": "platformer",
+   "file": "chest.glb",
+   "shape": [
+    2.1362,
+    2.0,
+    2.8227
+   ],
+   "act": "Hop",
+   "voice": "boing",
+   "trick": "hop"
   }
  ]
 }

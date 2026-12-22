@@ -28,8 +28,21 @@ struct LibraryItem: Codable, Hashable, Identifiable {
     var anims: [String: String]?
     /// The model's own width, depth and height (any unit): its proportions, before it has loaded.
     var shape: [Double]?
-    /// For dinosaurs: the real animal's height in metres (they come room-sized).
+    /// The real animal's height in metres (length for sea life): dinosaurs come room-sized, spiders come giant.
     var real: Double?
+    /// The sound it makes (tools/sounds), and the sound of its feet.
+    var voice: String?
+    var feet: String?
+    /// When its feet land in one walk or run, as parts of the whole cycle.
+    var steps: [String: [Double]]?
+    /// What it does when tapped if it has no animation for that: hop, spin, flip, grow.
+    var trick: String?
+    /// Its "act" is a dance it can keep up.
+    var dances: Bool?
+    /// Something true about the real one.
+    var fact: String?
+    /// Other words people might look for it by.
+    var tags: [String]?
 
     var width: Double { size.count > 0 ? size[0] : 0 }
     var depth: Double { size.count > 1 ? size[1] : 0 }
@@ -85,7 +98,17 @@ enum Library {
     static func items(in category: String) -> [LibraryItem] { file.items.filter { $0.category == category } }
 
     /// The categories for things to put in a video: creatures first.
-    static let funFirst = ["dinosaurs", "animals", "sea", "robots", "holiday"]
+    static let funFirst = ["dinosaurs", "animals", "bugs", "sea", "robots", "space", "characters", "holiday"]
+
+    /// Everything that matches what someone typed: by name, by another word for it, or by category.
+    static func search(_ text: String) -> [LibraryItem] {
+        let q = text.trimmingCharacters(in: .whitespaces).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+        guard !q.isEmpty else { return [] }
+        func has(_ s: String) -> Bool { s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q) }
+        return items.filter { lib in
+            has(lib.name) || (lib.tags ?? []).contains(where: has) || has(categories.first { $0.id == lib.category }?.name ?? "")
+        }
+    }
 
     /// A model that suits furniture of this kind and size, for scanned furniture and sizes from "Will it fit?".
     static func model(for kind: ItemKind, width w: Double, depth d: Double, height h: Double) -> String? {

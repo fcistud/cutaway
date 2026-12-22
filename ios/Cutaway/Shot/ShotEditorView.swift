@@ -1,211 +1,32 @@
 import AVFoundation
 import SceneKit
+import StoreKit
 import SwiftUI
+import UIKit
 
-/// The editor's state: the shot, the things in it, the time, and the player.
-final class ShotEditorModel: NSObject, ObservableObject {
-    let folder: URL
-    let data: ShotData
-    let shot: ShotScene
-    let player: AVPlayer
-    @Published var things: [ShotThing] = [] {
-        didSet { shot.set(things); save(); refresh() }
-    }
-    @Published var selected: UUID? {
-        didSet { shot.selected = selected; refresh() }
-    }
-    @Published var time: Double = 0
-    @Published var playing = false
-    weak var scnView: SCNView?
-    var viewSize: CGSize = .zero
-    private var link: CADisplayLink?
-
-    init?(folder: URL) {
-        guard let d = ShotData.load(folder) else { return nil }
-        self.folder = folder
-        data = d
-        shot = ShotScene(data: d)
-        player = AVPlayer(url: d.video)
-        super.init()
-        player.actionAtItemEnd = .pause
-        if let saved = try? Data(contentsOf: folder.appendingPathComponent("things.json")),
-           let list = try? JSONDecoder().decode([ShotThing].self, from: saved) {
-            things = list
-        }
-    }
-
-    var selectedThing: ShotThing? { things.first { $0.id == selected } }
-    var selectedLibrary: LibraryItem? { selectedThing.flatMap { Library.item($0.model) } }
-
-    private func save() {
-        if let data = try? JSONEncoder().encode(things) { try? data.write(to: folder.appendingPathComponent("things.json"), options: .atomic) }
-    }
-
-    func refresh() {
-        guard viewSize.width > 0 else { return }
-        shot.update(time: time, size: viewSize)
-        scnView?.sceneTime = time
-    }
-
-    func change(_ id: UUID?, _ edit: (inout ShotThing) -> Void) {
-        guard let id = id, let i = things.firstIndex(where: { $0.id == id }) else { return }
-        edit(&things[i])
-    }
-
-    // MARK: time
-
-    func seek(_ t: Double) {
-        time = max(0, min(data.duration, t))
-        player.seek(to: CMTime(seconds: time, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
-        refresh()
-    }
-
-    func togglePlay() { playing ? pause() : play() }
-
-    func play() {
-        if time >= data.duration - 0.05 { seek(0) }
-        playing = true
-        player.play()
-        let l = CADisplayLink(target: self, selector: #selector(tick))
-        l.add(to: .main, forMode: .common)
-        link = l
-    }
-
-    func pause() {
-        playing = false
-        player.pause()
-        link?.invalidate()
-        link = nil
-    }
-
-    @objc private func tick() {
-        let t = player.currentTime().seconds
-        if t.isFinite { time = min(t, data.duration) }
-        refresh()
-        if player.timeControlStatus == .paused && time >= data.duration - 0.05 { pause() }
-    }
-
-    // MARK: things
-
-    /// Puts something on the floor in the middle of the picture, facing the camera.
-    func add(_ lib: LibraryItem) {
-        guard viewSize.width > 0 else { return }
-        let size = Float(lib.height > 0 ? lib.height : lib.depth)
-        let lift = Float(lib.floats ?? 0)
-        var spot = shot.floorPoint(CGPoint(x: viewSize.width / 2, y: viewSize.height * 0.66), in: viewSize, time: time, lift: lift)
-            ?? SIMD3<Float>(0, 0, -2)
-        var yaw: Float = 0
-        if let f = data.frame(at: time) {
-            let cam = SIMD2<Float>(f.transform.columns.3.x, f.transform.columns.3.z)
-            var away = SIMD2<Float>(spot.x, spot.z) - cam
-            let dist = simd_length(away)
-            if dist > 0.01 {
-                away /= dist
-                // a long animal facing you needs its head a metre or so from the camera: step it back if not
-                let length = size * lib.lengthPerHeight
-                let needed = length / 2 + 1.0
-                if dist < needed { spot = SIMD3<Float>(cam.x + away.x * needed, spot.y, cam.y + away.y * needed) }
-            }
-            yaw = atan2(cam.x - spot.x, cam.y - spot.z)            // face the camera
-        }
-        var t = ShotThing(model: lib.id, x: spot.x, z: spot.z, lift: lift, size: size)
-        t.yaw = yaw
-        things.append(t)
-        selected = t.id
-    }
-
-    func add(_ product: Product) {
-        let spot = shot.floorPoint(CGPoint(x: viewSize.width / 2, y: viewSize.height * 0.7), in: viewSize, time: time) ?? SIMD3<Float>(0, 0, -2)
-        let t = ShotThing(model: product.itemModelID, x: spot.x, z: spot.z, size: Float(product.height))
-        things.append(t)
-        selected = t.id
-    }
-
-    func setAction(_ a: String) {
-        change(selected) { t in
-            t.action = a
-            if (a == "walk" || a == "run") && t.toX == nil {
-                // a first goal: two of its own lengths ahead
-                let step = max(1.2, t.size * 2)
-                t.toX = t.x + sin(t.yaw) * step
-                t.toZ = t.z + cos(t.yaw) * step
-            }
-        }
-        seek(0)
-    }
-
-    // MARK: gestures, in the picture's own points
-
-    private enum Drag { case thing(UUID, SIMD3<Float>), goal(UUID) }
-    private var drag: Drag?
-
-    func tap(_ p: CGPoint, in view: SCNView) {
-        if let id = shot.thing(at: p, in: view) { selected = id; return }
-        guard let t = selectedThing, let spot = shot.floorPoint(p, in: viewSize, time: time, lift: t.lift) else { selected = nil; return }
-        change(t.id) { $0.x = spot.x; $0.z = spot.z }
-    }
-
-    func dragBegan(_ p: CGPoint, in view: SCNView) {
-        if let t = selectedThing, t.moves, let tx = t.toX, let tz = t.toZ {
-            let goal = view.projectPoint(SCNVector3(tx, data.floorY + 0.1, tz))
-            if hypot(CGFloat(goal.x) - p.x, CGFloat(goal.y) - p.y) < 44 { drag = .goal(t.id); return }
-        }
-        if let id = shot.thing(at: p, in: view), let t = things.first(where: { $0.id == id }),
-           let spot = shot.floorPoint(p, in: viewSize, time: time, lift: t.lift) {
-            selected = id
-            drag = .thing(id, SIMD3<Float>(t.x, 0, t.z) - SIMD3<Float>(spot.x, 0, spot.z))
-        } else {
-            drag = nil
-        }
-    }
-
-    func dragMoved(_ p: CGPoint) {
-        guard let d = drag else { return }
-        switch d {
-        case .thing(let id, let offset):
-            let lift = things.first { $0.id == id }?.lift ?? 0
-            guard let spot = shot.floorPoint(p, in: viewSize, time: time, lift: lift) else { return }
-            change(id) { $0.x = spot.x + offset.x; $0.z = spot.z + offset.z }
-        case .goal(let id):
-            guard let spot = shot.floorPoint(p, in: viewSize, time: time) else { return }
-            change(id) { $0.toX = spot.x; $0.toZ = spot.z }
-        }
-    }
-
-    func dragEnded() { drag = nil }
-
-    func pinch(_ factor: CGFloat) {
-        change(selected) { $0.size = max(0.05, min(30, $0.size * Float(factor))) }
-    }
-
-    func rotate(_ radians: CGFloat) {
-        change(selected) { $0.yaw -= Float(radians) }
-    }
-}
-
-/// The video with the 3D things drawn over it, matched frame by frame. Gestures go to the model.
+/// The video with the stage drawn over it, matched frame by frame, framed exactly as the finished clip will be.
 struct ShotStageView: UIViewRepresentable {
     @ObservedObject var model: ShotEditorModel
+    var editing: Bool
 
-    func makeUIView(context: Context) -> Stage {
-        let stage = Stage(model: model)
-        return stage
-    }
-
-    func updateUIView(_ uiView: Stage, context: Context) {}
+    func makeUIView(context: Context) -> Stage { Stage(model: model) }
+    func updateUIView(_ v: Stage, context: Context) { v.editing = editing }
 
     final class Stage: UIView, UIGestureRecognizerDelegate {
         let model: ShotEditorModel
-        let playerLayer = AVPlayerLayer()
-        let scn = SCNView(frame: .zero, options: [SCNView.Option.preferredRenderingAPI.rawValue: SCNRenderingAPI.metal.rawValue])
+        var editing = false
+        private let picture = AVPlayerLayer()
+        private let scn = SCNView(frame: .zero, options: [SCNView.Option.preferredRenderingAPI.rawValue: SCNRenderingAPI.metal.rawValue])
 
         init(model: ShotEditorModel) {
             self.model = model
             super.init(frame: .zero)
             backgroundColor = .black
-            playerLayer.player = model.player
-            playerLayer.videoGravity = .resize
-            layer.addSublayer(playerLayer)
+            clipsToBounds = true
+            picture.player = model.player
+            picture.videoGravity = .resizeAspectFill
+            picture.masksToBounds = true
+            layer.addSublayer(picture)
             scn.backgroundColor = .clear
             scn.isOpaque = false
             scn.scene = model.shot.scene
@@ -226,15 +47,14 @@ struct ShotStageView: UIViewRepresentable {
 
         required init?(coder: NSCoder) { fatalError() }
 
-        /// The video fills as much of the view as it can without cropping; the 3D sits exactly on top of it.
         override func layoutSubviews() {
             super.layoutSubviews()
-            let v = model.data.size
-            guard v.width > 0, bounds.width > 0 else { return }
+            let v = model.crop.size
+            guard v.width > 0, bounds.width > 0, bounds.height > 0 else { return }
             let k = min(bounds.width / v.width, bounds.height / v.height)
             let r = CGRect(x: (bounds.width - v.width * k) / 2, y: (bounds.height - v.height * k) / 2, width: v.width * k, height: v.height * k)
             CATransaction.begin(); CATransaction.setDisableActions(true)
-            playerLayer.frame = r
+            picture.frame = r
             CATransaction.commit()
             scn.frame = r
             model.viewSize = r.size
@@ -245,9 +65,10 @@ struct ShotStageView: UIViewRepresentable {
             (g is UIPinchGestureRecognizer && other is UIRotationGestureRecognizer) || (g is UIRotationGestureRecognizer && other is UIPinchGestureRecognizer)
         }
 
-        @objc func tapped(_ g: UITapGestureRecognizer) { model.tap(g.location(in: scn), in: scn) }
+        @objc private func tapped(_ g: UITapGestureRecognizer) { model.tap(g.location(in: scn), in: scn, editing: editing) }
 
-        @objc func panned(_ g: UIPanGestureRecognizer) {
+        @objc private func panned(_ g: UIPanGestureRecognizer) {
+            guard editing else { return }
             let p = g.location(in: scn)
             switch g.state {
             case .began: model.dragBegan(p, in: scn)
@@ -256,225 +77,381 @@ struct ShotStageView: UIViewRepresentable {
             }
         }
 
-        @objc func pinched(_ g: UIPinchGestureRecognizer) {
-            if g.state == .changed { model.pinch(g.scale); g.scale = 1 }
-        }
-
-        @objc func rotated(_ g: UIRotationGestureRecognizer) {
-            if g.state == .changed { model.rotate(g.rotation); g.rotation = 0 }
-        }
+        @objc private func pinched(_ g: UIPinchGestureRecognizer) { if editing, g.state == .changed { model.pinch(g.scale); g.scale = 1 } }
+        @objc private func rotated(_ g: UIRotationGestureRecognizer) { if editing, g.state == .changed { model.rotate(g.rotation); g.rotation = 0 } }
     }
 }
 
-/// Put things in a video: add a dinosaur, drag it where it should stand, make it walk, and get the clip back with it in.
-struct ShotEditorView: View {
-    @StateObject var model: ShotEditorModel
-    var title: String
-    var onClose: () -> Void
-    @AppStorage("watermark") var watermark = true
-    @State var adding = false
-    @State var exporting = false
-    @State var progress = 0.0
-    @State var share: SharePayload?
-    @State var problem: String?
-
-    init(model: ShotEditorModel, title: String, onClose: @escaping () -> Void) {
-        _model = StateObject(wrappedValue: model)
-        self.title = title
-        self.onClose = onClose
+/// Your video, playing: share it, save it, or change what's in it.
+struct StudioView: View {
+    enum End { case again, finished }
+    enum Tool: String, CaseIterable, Identifiable {
+        case things, weather, sound
+        var id: String { rawValue }
+        var title: String { self == .things ? "Things" : (self == .weather ? "Weather" : "Sound") }
     }
+
+    @StateObject private var model: ShotEditorModel
+    /// Just filmed: offers to film it again.
+    var fresh: Bool
+    var onEnd: (End) -> Void
+    @EnvironmentObject private var store: RoomStore
+    @AppStorage("watermark") private var watermark = true
+    @AppStorage("units") private var unitsRaw = UnitSystem.localDefault.rawValue
+    @State private var editing = false
+    @State private var tool = Tool.things
+    @State private var adding = false
+    @State private var wantsShare = false
+    @State private var wantsSave = false
+    @State private var share: SharePayload?
+    @State private var notice: String?
+    @State private var discarding = false
+    @Environment(\.requestReview) private var requestReview
+
+    init(model: ShotEditorModel, fresh: Bool = false, startEditing: Bool = false, onEnd: @escaping (End) -> Void) {
+        _model = StateObject(wrappedValue: model)
+        _editing = State(initialValue: startEditing)
+        self.fresh = fresh
+        self.onEnd = onEnd
+    }
+
+    private var units: UnitSystem { UnitSystem(rawValue: unitsRaw) ?? .metric }
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Button("Close") { model.pause(); onClose() }.foregroundStyle(.white)
-                Spacer()
-                Text(title).font(Theme.heading(20)).foregroundStyle(.white).lineLimit(1)
-                Spacer()
-                Button { makeVideo() } label: { Label("Make video", systemImage: "square.and.arrow.up").labelStyle(.titleOnly) }
-                    .font(.headline).foregroundStyle(Theme.tape)
-                    .disabled(model.things.isEmpty || exporting)
-                    .accessibilityIdentifier("shot.make")
-            }
-            .padding(.horizontal, 16).padding(.vertical, 10)
-            ZStack {
-                ShotStageView(model: model)
-                if model.things.isEmpty {
-                    Button { adding = true } label: {
-                        Label("Add something to this video", systemImage: "plus")
-                            .font(.headline).padding(.horizontal, 18).padding(.vertical, 12)
-                            .background(Theme.tape).foregroundStyle(Theme.ink)
+            ZStack(alignment: .top) {
+                ShotStageView(model: model, editing: editing)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Your video" + (model.take.things.isEmpty ? "" : ", with " + model.take.things.map { StageModels.name($0.model) }.joined(separator: ", ")))
+                    .accessibilityIdentifier("studio.picture")
+                HStack {
+                    FinderButton(symbol: "xmark", label: "Close") { fresh && !editing ? (discarding = true) : leave() }.accessibilityIdentifier("studio.close")
+                    Spacer()
+                    Button { withAnimation(.easeInOut(duration: 0.2)) { editing.toggle(); model.selected = nil }; if !editing { model.play(); prepare() } } label: {
+                        Text(editing ? "Done" : "Edit").font(Theme.heading(20, relativeTo: .headline))
+                            .foregroundStyle(editing ? Theme.ink : .white)
+                            .padding(.horizontal, 16).frame(minHeight: 44)
+                            .background(editing ? Theme.tape : Theme.ink.opacity(0.62))
                     }
-                    .accessibilityIdentifier("shot.addFirst")
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("studio.edit")
                 }
-                if exporting {
-                    VStack(spacing: 10) {
-                        ProgressView(value: progress).tint(Theme.tape)
-                        Text("Making your video").font(.subheadline.weight(.semibold))
+                .padding(12)
+                if model.take.things.isEmpty && model.take.effects.isEmpty {
+                    VStack {
+                        Spacer()
+                        Button { editing = true; adding = true } label: { TapeLabel(text: "Put something in it", size: 24) }
+                            .accessibilityIdentifier("studio.addFirst")
+                        Spacer()
                     }
-                    .padding(18).frame(maxWidth: 260).background(Theme.paper).sheetBorder()
+                }
+                if working {
+                    VStack(spacing: 10) {
+                        Spacer()
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Making your video").font(Theme.heading(20, relativeTo: .headline)).foregroundStyle(Theme.ink)
+                            TapeProgress(part: model.progress).frame(height: 18)
+                        }
+                        .padding(14).frame(maxWidth: 280).background(Color.white)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Making your video, \(Int(model.progress * 100)) percent")
+                        Spacer()
+                    }
                 }
             }
             .frame(maxHeight: .infinity)
-            controls
+            if editing { editor } else { actions }
         }
         .background(Color.black.ignoresSafeArea())
-        .sheet(isPresented: $adding) {
-            LibrarySheet(funFirst: true) { lib in model.add(lib) }.tint(Theme.accent)
-        }
-        .sheet(item: $share) { ActivityView(items: $0.items).ignoresSafeArea() }
-        .alert("The video didn't finish", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: { Text(problem ?? "") }
-        .onAppear {
-            // only in the Simulator, for App Store pictures: the example's T. rex, roaring, picked to show its controls
-            if ScreenshotMode.screen == "shot", model.things.isEmpty {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                    let rex = ExampleShot.rex
-                    model.things = [rex]
-                    model.selected = rex.id
-                    model.seek(2.6)
-                }
-            }
-        }
-        .onDisappear { model.pause() }
+        .preferredColorScheme(.dark)
+        .sheet(isPresented: $adding) { LibrarySheet(funFirst: true) { model.add($0.id) }.tint(Theme.accent) }
+        .sheet(item: $share) { p in ActivityView(items: p.items) { shared() }.ignoresSafeArea() }
+        .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) { Button("OK", role: .cancel) {} }
+        .confirmationDialog("Keep this video?", isPresented: $discarding, titleVisibility: .visible) {
+            Button("Keep it") { leave() }
+            Button("Delete it and film again", role: .destructive) { again(delete: true) }
+        } message: { Text("It's in Videos, so you can share it later.") }
+        .onAppear(perform: begin)
+        .onDisappear { model.close(); store.reloadShots() }
+        .onChange(of: model.render) { _, now in finish(now) }
+        .onChange(of: watermark) { _, _ in model.unmake() }
     }
 
-    private var controls: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
-                Button { model.togglePlay() } label: {
-                    Image(systemName: model.playing ? "pause.fill" : "play.fill").font(.title3).frame(width: 36, height: 36)
-                }
-                .accessibilityLabel(model.playing ? "Pause" : "Play")
-                Slider(value: Binding(get: { model.time }, set: { model.seek($0) }), in: 0...max(0.1, model.data.duration))
-                    .tint(Theme.tapeDeep)
-                Text(String(format: "%.1f s", model.time)).font(Theme.numbers(16)).monospacedDigit().frame(width: 52, alignment: .trailing)
+    // MARK: after filming
+
+    private var actions: some View {
+        VStack(spacing: 10) {
+            Button { wantsShare = true; prepare(); finish(model.render) } label: { Label("Share", systemImage: "square.and.arrow.up") }
+                .buttonStyle(TapeButtonStyle(height: 56))
+                .disabled(model.take == Take() )
+                .accessibilityIdentifier("studio.share")
+            HStack(spacing: 0) {
+                if fresh { small("Film again", "arrow.counterclockwise") { again(delete: false) }.accessibilityIdentifier("studio.again") }
+                small(model.saved ? "Saved" : "Save to Photos", model.saved ? "checkmark" : "square.and.arrow.down") { wantsSave = true; prepare(); finish(model.render) }
+                    .disabled(model.saved)
+                    .accessibilityIdentifier("studio.save")
             }
+        }
+        .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 4)
+        .background(Theme.ink)
+    }
+
+    private func small(_ t: String, _ symbol: String, _ go: @escaping () -> Void) -> some View {
+        Button(action: go) {
+            Label(t, systemImage: symbol).font(.subheadline.weight(.semibold)).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 46).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var working: Bool { (wantsShare || wantsSave) && model.render == .working }
+
+    // MARK: changing it
+
+    private var editor: some View {
+        VStack(spacing: 0) {
+            Scrubber(model: model, clock: model.clock)
+            Picker("Tool", selection: $tool) { ForEach(Tool.allCases) { Text($0.title).tag($0) } }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16).padding(.vertical, 10)
+            Group {
+                switch tool {
+                case .things: things
+                case .weather: weather
+                case .sound: sound
+                }
+            }
+            .frame(height: 178, alignment: .top)
+        }
+        .background(Theme.ink)
+    }
+
+    private var things: some View {
+        VStack(alignment: .leading, spacing: 6) {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(model.things) { t in
+                HStack(alignment: .top, spacing: 6) {
+                    TrayMore(name: "Add", symbol: "plus") { adding = true }.accessibilityIdentifier("studio.add")
+                    ForEach(model.take.things) { t in
                         let on = t.id == model.selected
-                        Button { model.selected = on ? nil : t.id } label: {
-                            Text(Library.item(t.model)?.name ?? Products.shared.all.first { $0.itemModelID == t.model }?.name ?? "Thing")
-                                .font(.subheadline.weight(.semibold))
-                                .padding(.horizontal, 12).padding(.vertical, 7)
-                                .background(on ? Theme.tape : Theme.paper)
-                                .foregroundStyle(on ? Theme.ink : Theme.pen)
-                                .overlay(Rectangle().strokeBorder(Theme.pen.opacity(on ? 1 : 0.4), lineWidth: 1.2))
+                        TrayItem(name: StageModels.name(t.model), on: on) { StickerView(model: t.model) } action: { model.selected = on ? nil : t.id }
+                    }
+                }
+                .padding(.horizontal, 12)
+            }
+            if let t = model.selectedThing { doing(t) } else {
+                Text(model.take.things.isEmpty ? "Whatever you add stands on your floor and moves with the camera." : "Pick something to change what it does, or drag it to move it.")
+                    .font(.footnote).foregroundStyle(.white.opacity(0.7)).padding(.horizontal, 16).padding(.top, 4)
+            }
+        }
+    }
+
+    private func doing(_ t: ShotThing) -> some View {
+        let lib = Library.item(t.model)
+        var list: [(String, String)] = []
+        if t.filmed != nil || t.before != nil { list.append(("filmed", "As filmed")) }
+        list.append(("stand", "Stay"))
+        if lib?.anims?["walk"] != nil || lib?.animated != true { list.append(("walk", "Walk")) }
+        if lib?.anims?["run"] != nil { list.append(("run", "Run")) }
+        list.append(("act", lib?.act ?? "Hop"))
+        if lib?.anims?["jump"] != nil { list.append(("jump", "Jump")) }
+        if lib?.anims?["wave"] != nil { list.append(("wave", "Wave")) }
+        if lib?.animated != true { list.append(("dance", "Dance")); list.append(("spin", "Spin")) }
+        let now = t.filmed != nil ? "filmed" : t.action
+        return HStack(spacing: 0) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(list, id: \.0) { a in
+                        let on = a.0 == now
+                        Button { model.setAction(a.0) } label: {
+                            Text(a.1).font(Theme.heading(18, relativeTo: .subheadline)).foregroundStyle(on ? Theme.ink : .white)
+                                .padding(.horizontal, 13).frame(minHeight: 44).background(on ? Theme.tape : Color.white.opacity(0.14))
                         }
                         .buttonStyle(.plain)
+                        .accessibilityAddTraits(on ? .isSelected : [])
                     }
-                    Button { adding = true } label: {
-                        Label("Add", systemImage: "plus").font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 12).padding(.vertical, 7)
-                            .overlay(Rectangle().strokeBorder(Theme.pen, style: StrokeStyle(lineWidth: 1.2, dash: [4, 3])))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("shot.add")
                 }
+                .padding(.leading, 12)
             }
-            if let t = model.selectedThing {
-                if let lib = model.selectedLibrary, lib.animated {
-                    let acts = actions(lib)
-                    Picker("Doing", selection: Binding(get: { t.action }, set: { model.setAction($0) })) {
-                        ForEach(acts, id: \.0) { Text($0.1).tag($0.0) }
+            Button { model.change(t.id) { $0.turn(by: .pi / 4, at: model.time) } } label: { Image(systemName: "rotate.right").frame(width: 46, height: 44) }.accessibilityLabel("Turn it")
+            Button { model.remove(t.id) } label: { Image(systemName: "trash").frame(width: 46, height: 44) }.accessibilityLabel("Take it out")
+        }
+        .font(.system(size: 17, weight: .semibold))
+        .foregroundStyle(.white)
+    }
+
+    private var weather: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+            ForEach(StageEffect.allCases) { e in
+                let on = model.take.effects.contains(e)
+                Button { if on { model.take.effects.removeAll { $0 == e } } else { model.take.effects.append(e) } } label: {
+                    VStack(spacing: 4) {
+                        Image(systemName: e.symbol).font(.system(size: 20, weight: .semibold))
+                        Text(e.title).font(Theme.heading(16, relativeTo: .subheadline))
                     }
-                    .pickerStyle(.segmented)
-                    let after = acts.filter { $0.0 != "walk" && $0.0 != "run" }
-                    if t.moves, after.count > 1 {
-                        HStack(spacing: 10) {
-                            Text("Then").font(.subheadline.weight(.semibold))
-                            Picker("Then", selection: Binding(get: { t.then ?? "stand" }, set: { v in model.change(t.id) { $0.then = v == "stand" ? nil : v } })) {
-                                ForEach(after, id: \.0) { Text($0.1).tag($0.0) }
-                            }
-                            .pickerStyle(.segmented)
-                        }
-                    }
+                    .foregroundStyle(on ? Theme.ink : .white)
+                    .frame(maxWidth: .infinity, minHeight: 66)
+                    .background(on ? Theme.tape : Color.white.opacity(0.12))
                 }
-                HStack {
-                    Button { model.change(t.id) { $0.yaw += .pi / 4 } } label: { Label("Turn", systemImage: "rotate.right") }
-                    if let lib = model.selectedLibrary, let real = lib.real {
-                        // dinosaurs come room-sized; the real animal is usually much bigger (a velociraptor, smaller)
-                        let isReal = abs(t.size - Float(real)) < 0.01
-                        Button { model.change(t.id) { $0.size = isReal ? Float(lib.height) : Float(real) } } label: {
-                            Label(isReal ? "Room size" : "Real size", systemImage: "arrow.up.left.and.arrow.down.right")
-                        }
-                    }
-                    Spacer()
-                    Button(role: .destructive) {
-                        model.things.removeAll { $0.id == t.id }
-                        model.selected = nil
-                    } label: { Label("Remove", systemImage: "trash") }.labelStyle(.iconOnly)
-                }
-                .buttonStyle(.bordered).tint(Theme.pen)
-                Text(t.moves ? "Drag it to where it starts, and the yellow cone to where it goes. Pinch to resize."
-                     : "Tap the floor or drag it to move it. Pinch to resize, twist to turn.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            } else {
-                Text(model.things.isEmpty
-                     ? (model.data.occluder != nil
-                        ? "Add a dinosaur, a sofa, a shark…: it stands on your floor, hides behind your furniture and moves with the camera."
-                        : "Add a dinosaur, a sofa, a shark…: it stands on your floor and moves with the camera.")
-                     : "Tap something to change it.")
-                    .font(.footnote).foregroundStyle(.secondary)
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .padding(16)
-        .foregroundStyle(Theme.pen)
+        .padding(.horizontal, 16)
+    }
+
+    private var sound: some View {
+        VStack(spacing: 0) {
+            Toggle("Roars, footsteps and music", isOn: $model.take.soundOn).frame(minHeight: 48)
+            if model.hasVoice { Toggle("What the microphone heard", isOn: $model.take.voiceOn).frame(minHeight: 48) }
+            Toggle("\"Made with Cutaway\" at the end", isOn: $watermark).frame(minHeight: 48)
+        }
+        .tint(Theme.tapeDeep)
+        .foregroundStyle(.white)
+        .padding(.horizontal, 16)
+    }
+
+    // MARK: doing it
+
+    private func begin() {
+        if !ScreenshotMode.on { try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers]); try? AVAudioSession.sharedInstance().setActive(true) }
+        if ScreenshotMode.on {
+            model.seek(ScreenshotMode.stillTime(in: model.data.duration))
+            if editing { model.selected = model.take.things.first?.id }
+            return
+        }
+        model.mixSoon()
+        model.play()
+        if !editing { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { prepare() } }
+    }
+
+    /// Makes the finished video ahead of time, so sharing doesn't wait.
+    private func prepare() {
+        guard model.take != Take(), !editing || wantsShare || wantsSave else { return }
+        model.save()
+        model.make(endCard: watermark)
+    }
+
+    private func finish(_ r: ShotEditorModel.Render) {
+        switch r {
+        case .ready(let url):
+            if wantsShare { wantsShare = false; model.pause(); share = SharePayload(items: [url]) }
+            if wantsSave {
+                wantsSave = false
+                Task {
+                    if await model.saveToPhotos(url) { UINotificationFeedbackGenerator().notificationOccurred(.success); ReviewAsk.good(requestReview) }
+                    else { notice = "To save it, allow Cutaway to add to your photos in Settings." }
+                }
+            }
+        case .failed(let why):
+            if wantsShare || wantsSave { notice = "The video didn't finish. " + why }
+            wantsShare = false; wantsSave = false
+        default: break
+        }
+    }
+
+    private func shared() { ReviewAsk.good(requestReview) }
+    private func leave() { model.close(); onEnd(.finished) }
+
+    private func again(delete: Bool) {
+        model.close()
+        if delete, let s = store.shots.first(where: { $0.folder.lastPathComponent == model.folder.lastPathComponent }) { store.delete(s) }
+        onEnd(.again)
+    }
+}
+
+/// A tape pulled out as something gets done.
+struct TapeProgress: View {
+    var part: Double
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Rectangle().fill(Theme.ink.opacity(0.12))
+                Rectangle().fill(Theme.tape).overlay { TapeTicks(color: Theme.ink) }.clipped()
+                    .frame(width: max(0, min(1, part)) * g.size.width)
+            }
+        }
+    }
+}
+
+/// Play, and a tape of seconds to pull through.
+private struct Scrubber: View {
+    let model: ShotEditorModel
+    @ObservedObject var clock: ShotEditorModel.Clock
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button { model.togglePlay() } label: {
+                Image(systemName: model.playing ? "pause.fill" : "play.fill").font(.title3).foregroundStyle(.white).frame(width: 46, height: 46)
+            }
+            .accessibilityLabel(model.playing ? "Pause" : "Play")
+            GeometryReader { g in
+                let k = CGFloat(clock.time / max(0.1, model.data.duration))
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(Theme.tape).overlay { TapeTicks(color: Theme.ink) }.clipped()
+                    Rectangle().fill(FinderButton.red).frame(width: 3).padding(.vertical, -4).offset(x: k * (g.size.width - 3))
+                }
+                .contentShape(Rectangle().inset(by: -10))
+                .gesture(DragGesture(minimumDistance: 0).onChanged { v in
+                    if model.playing { model.pause() }
+                    model.seek(Double(max(0, min(1, v.location.x / g.size.width))) * model.data.duration)
+                })
+            }
+            .frame(height: 24)
+            Text(String(format: "%.1f s", clock.time)).font(Theme.numbers(17)).monospacedDigit().foregroundStyle(.white).frame(width: 50, alignment: .trailing)
+        }
+        .padding(.leading, 6).padding(.trailing, 14).padding(.top, 6)
+        .accessibilityElement(children: .contain)
+        .accessibilityAdjustableAction { d in model.pause(); model.seek(clock.time + (d == .increment ? 0.5 : -0.5)) }
+    }
+}
+
+/// Asks for a rating now and then, only after something has gone well.
+enum ReviewAsk {
+    @MainActor static func good(_ ask: RequestReviewAction) {
+        let d = UserDefaults.standard, now = Date().timeIntervalSince1970
+        let count = d.integer(forKey: "goodMoments") + 1
+        d.set(count, forKey: "goodMoments")
+        guard count >= AppConfig.reviewAfterActions, now - d.double(forKey: "lastReviewAsk") > 120 * 86400 else { return }
+        d.set(now, forKey: "lastReviewAsk")
+        ask()
+    }
+}
+
+/// A photo from the camera: share it or keep it.
+struct PhotoReview: View {
+    var image: UIImage
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.requestReview) private var requestReview
+    @State private var share: SharePayload?
+    @State private var saved = false
+    @State private var notice: String?
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Image(uiImage: image).resizable().scaledToFit()
+                .padding(10).background(Color.white)
+                .rotationEffect(.degrees(-1.2))
+                .shadow(color: .black.opacity(0.25), radius: 6, y: 3)
+                .padding(.horizontal, 24).padding(.top, 24)
+                .accessibilityLabel("Your photo")
+            Button { share = SharePayload(items: [image]) } label: { Label("Share", systemImage: "square.and.arrow.up") }
+                .buttonStyle(TapeButtonStyle()).accessibilityIdentifier("photo.share")
+            HStack {
+                Button(saved ? "Saved" : "Save to Photos") {
+                    PhotoSaver.save(image) { ok in
+                        saved = ok
+                        if !ok { notice = "To save it, allow Cutaway to add to your photos in Settings." }
+                    }
+                }
+                .disabled(saved)
+                Spacer()
+                Button("Done") { dismiss() }.accessibilityIdentifier("photo.done")
+            }
+            .font(.headline).frame(minHeight: 44)
+        }
+        .padding(.horizontal, 20).padding(.bottom, 12)
         .background(Theme.desk)
-    }
-
-    private func actions(_ lib: LibraryItem) -> [(String, String)] {
-        let names = ["stand": "Stand", "walk": "Walk", "run": "Run", "act": lib.act ?? "Act", "jump": "Jump", "wave": "Wave"]
-        return ["stand", "walk", "run", "act", "jump", "wave"].filter { lib.anims?[$0] != nil }.map { ($0, names[$0]!) }
-    }
-
-    private func makeVideo() {
-        model.pause()
-        model.selected = nil
-        exporting = true
-        progress = 0
-        let data = model.data, things = model.things, card = watermark
-        Task.detached(priority: .userInitiated) {
-            do {
-                let url = try await ShotExporter.export(data, things: things, endCard: card) { p in
-                    Task { @MainActor in progress = p }
-                }
-                await MainActor.run { exporting = false; share = SharePayload(items: [url]) }
-            } catch {
-                await MainActor.run { exporting = false; problem = error.localizedDescription }
-            }
-        }
+        .sheet(item: $share) { p in ActivityView(items: p.items) { ReviewAsk.good(requestReview) }.ignoresSafeArea() }
+        .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) { Button("OK", role: .cancel) {} }
+        .presentationDetents([.large])
     }
 }
-
-/// The example clip from blender-anything (a made-up room filmed in Blender, so its camera is known exactly), copied
-/// into your shots the first time, so you can try putting things in a video without filming one.
-enum ExampleShot {
-    static let folderName = "example-night-room"
-
-    /// The T. rex the example is shown with: it steps towards the camera from in front of the desk, then roars.
-    /// In the clip's own metres (y up); the camera starts at (-1.25, 3.45), looking for it.
-    static var rex: ShotThing {
-        var t = ShotThing(model: "trex", x: -3.30, z: 1.15, size: 1.5)
-        t.action = "walk"
-        t.toX = -3.067; t.toZ = 1.411
-        t.then = "act"
-        return t
-    }
-
-    static func prepare(_ store: RoomStore) -> URL? {
-        let dest = store.shotsDir.appendingPathComponent(folderName, isDirectory: true)
-        if FileManager.default.fileExists(atPath: dest.appendingPathComponent("camera.json").path) { return dest }
-        guard let src = Bundle.main.url(forResource: "Example", withExtension: nil) else { return nil }
-        try? FileManager.default.createDirectory(at: dest, withIntermediateDirectories: true)
-        for f in ["camera.json", "shot.mp4"] {
-            try? FileManager.default.copyItem(at: src.appendingPathComponent(f), to: dest.appendingPathComponent(f))
-        }
-        store.reloadShots()
-        return dest
-    }
-}
-
-extension ShotEditorModel: Identifiable {}

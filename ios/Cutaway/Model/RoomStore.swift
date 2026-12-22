@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-/// A recorded camera move, saved as a folder: shot.mp4, camera.json and cutaway_shot.py.
+/// A filmed video, saved as a folder: shot.mp4, camera.json, take.json (what's been put in it) and a Blender script.
 struct Shot: Identifiable, Hashable {
     var id: String { folder.lastPathComponent }
     var folder: URL
@@ -76,6 +76,15 @@ final class RoomStore: ObservableObject {
     func delete(_ shot: Shot) {
         try? FileManager.default.removeItem(at: shot.folder)
         shots.removeAll { $0.id == shot.id }
+    }
+
+    /// A video's name lives in its camera.json.
+    func rename(_ shot: Shot, to name: String) {
+        let t = name.trimmingCharacters(in: .whitespacesAndNewlines), file = shot.folder.appendingPathComponent("camera.json")
+        guard !t.isEmpty, let data = try? Data(contentsOf: file), var info = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+        info["name"] = t
+        if let out = try? JSONSerialization.data(withJSONObject: info) { try? out.write(to: file, options: .atomic) }
+        reloadShots()
     }
 
     func deleteEverything() {

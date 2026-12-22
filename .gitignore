@@ -6,3 +6,5 @@ DerivedData/
 *.xcuserstate
 __pycache__/
 tools/example_clip/out/
+node_modules/
+tools/library/package-lock.json

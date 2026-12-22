@@ -1,11 +1,13 @@
 """Builds Cutaway's 3D library from free (CC0) model packs.
 
-    python3 tools/library/build_library.py          (needs the bpy module: pip install bpy)
+    pip install bpy; npm install --prefix tools/library
+    python3 tools/library/build_library.py
 
-Copies the glTF models, converts the .blend ones to glTF, checks every animation the catalog names is in its
-file, and writes library.json for the app (ios/Cutaway/Resources/Library) and the website (docs/models).
+Converts the .blend models to glTF, makes every model small (pack.mjs), works out how fast each creature walks and
+when its feet land (gait.mjs), checks every animation the catalog names is in its file, and writes library.json for
+the app (ios/Cutaway/Resources/Library) and the website (docs/models).
 """
-import json, os, shutil, struct, sys
+import json, os, shutil, struct, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from catalog import PACKS, SOURCES, CATEGORIES, ITEMS
@@ -88,28 +90,47 @@ def main():
         os.makedirs(d, exist_ok=True)
         for old in os.listdir(d):
             if old.endswith('.glb') or old == 'library.json': os.remove(os.path.join(d, old))
-    out, total = [], 0
+    tmp = tempfile.mkdtemp()
+    jobs = []
     for it in ITEMS:
         src = os.path.join(SOURCES[it['pack']], it['source'])
+        if not src.endswith('.glb'):
+            glb = os.path.join(tmp, it['id'] + '.glb')
+            convert_blend(src, glb)
+            src = glb
+        jobs.append({'in': src, 'out': os.path.join(APP, it['id'] + '.glb'), 'clips': it.get('anims', {}),
+                     'without': it.get('without', []), 'trims': it.get('trims', {}), 'brighten': it.get('brighten', 0), 'png': it['pack'] == 'space'})
+    listing = os.path.join(tmp, 'jobs.json')
+    json.dump(jobs, open(listing, 'w'))
+    log = subprocess.run(['node', os.path.join(HERE, 'pack.mjs'), listing], capture_output=True, text=True, check=True).stdout
+    print('\n'.join(l for l in log.splitlines() if 'MISSING' in l or 'mended' in l))
+    gaits = json.loads(subprocess.run(['node', os.path.join(HERE, 'gait.mjs')] + [j['out'] for j in jobs if j['clips']],
+                                      capture_output=True, text=True, check=True).stdout.splitlines()[-1])
+    out, total = [], 0
+    for it in ITEMS:
         dst = os.path.join(APP, it['id'] + '.glb')
-        if src.endswith('.glb'): shutil.copyfile(src, dst)
-        else: convert_blend(src, dst)
-        j = gltf_json(dst)
-        have = {a.get('name') for a in j.get('animations', [])}
-        anims = {k: v for k, v in it.get('anims', {}).items() if v in have}
-        missing = set(it.get('anims', {}).values()) - have
-        if missing: print('  missing animations in', it['id'], sorted(missing))
+        have = {a.get('name') for a in gltf_json(dst).get('animations', [])}
+        anims = {k: k for k in it.get('anims', {}) if k in have}
         shutil.copyfile(dst, os.path.join(WEB, it['id'] + '.glb'))
         size = os.path.getsize(dst); total += size
         entry = {k: it[k] for k in ('id', 'name', 'category', 'size', 'kind', 'fit', 'pack')}
         entry['file'] = it['id'] + '.glb'
         entry['shape'] = measure(dst, it.get('yaw', 0))
-        for k in ('floats', 'hangs', 'yaw', 'act', 'speeds', 'real'):
+        for k in ('floats', 'hangs', 'yaw', 'act', 'speeds', 'real', 'voice', 'feet', 'trick', 'dances', 'fact', 'tags'):
             if k in it: entry[k] = it[k]
-        if anims: entry['anims'] = anims
+        if anims:
+            entry['anims'] = anims
+            g, tall = gaits[it['id']], entry['shape'][2]
+            # metres a second at the default height, from the model's own stride; slow walkers are played faster by the app
+            pace = {c: g[c]['pace'] / tall for c in ('walk', 'run') if c in g and g[c].get('pace', 0) / tall > 0.03}
+            if pace and it['size'][2] > 0 and 'speeds' not in it:
+                walk = pace.get('walk', pace.get('run', 1) / 3)
+                entry['speeds'] = [round(walk * it['size'][2], 3), round(pace.get('run', walk * 2) * it['size'][2], 3)]
+            steps = {c: [round(h / g[c]['T'], 3) for h in g[c]['hits']] for c in ('walk', 'run') if c in g and g[c].get('hits')}
+            if steps and 'feet' in it: entry['steps'] = steps
         out.append(entry)
-        print(f"{it['id']:20s} {size / 1024:7.0f} KB  {len(anims)} animations")
-    lib = {'version': 1, 'packs': PACKS, 'categories': [{'id': c, 'name': n} for c, n in CATEGORIES], 'items': out}
+        print(f"{it['id']:20s} {size / 1024:7.0f} KB  {','.join(anims):40s} {entry.get('speeds', '')} {entry.get('steps', '')}")
+    lib = {'version': 2, 'packs': PACKS, 'categories': [{'id': c, 'name': n} for c, n in CATEGORIES], 'items': out}
     for d in (APP, WEB):
         with open(os.path.join(d, 'library.json'), 'w') as fh: json.dump(lib, fh, indent=1, ensure_ascii=False)
     print(f'{len(out)} models, {total / 1048576:.1f} MB')

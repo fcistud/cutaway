@@ -3,90 +3,40 @@ import CoreImage
 import SceneKit
 import UIKit
 
-/// The 3D side of a shot: the things you put in, a camera that follows the phone frame by frame, light from what the
-/// phone measured, real surfaces that hide what's behind them, and a floor that catches shadows.
-final class ShotScene {
+/// The stage over a filmed video: a camera that follows the phone frame by frame, the light it measured, the room's
+/// own surfaces, and the people who were in the way.
+final class ShotScene: StageScene {
     let data: ShotData
-    let scene = SCNScene()
     let camera = SCNNode()
-    private let sun = SCNNode()
-    private let ambient = SCNNode()
-    private let marker = SCNNode()
     private let target = SCNNode()
-    private(set) var nodes: [UUID: (holder: SCNNode, content: SCNNode, thing: ShotThing, lib: LibraryItem?)] = [:]
-    /// The animation each thing is playing now.
-    private var playing: [UUID: String] = [:]
-    var selected: UUID?
+    private let people = SCNNode()
+    private let reader: People.Reader?
+    private var shownPeople = -1
+    private(set) var things: [ShotThing] = []
 
     init(data: ShotData) {
         self.data = data
-        scene.background.contents = nil
+        reader = data.people.flatMap(People.Reader.init(url:))
+        super.init()
         let cam = SCNCamera()
         cam.zNear = 0.02
         cam.zFar = 100
         camera.camera = cam
         scene.rootNode.addChildNode(camera)
-
-        // what's really there hides what's behind it: drawn first, into depth only
-        if let g = data.occluder {
-            let m = SCNMaterial()
-            m.colorBufferWriteMask = []
-            m.writesToDepthBuffer = true
-            m.isDoubleSided = true
-            g.materials = [m]
-            let n = SCNNode(geometry: g)
-            n.renderingOrder = -10
-            n.castsShadow = false
-            scene.rootNode.addChildNode(n)
-        }
-        // the floor shows shadows and nothing else
-        let plane = SCNPlane(width: 30, height: 30)
-        let shadow = SCNMaterial()
-        shadow.lightingModel = .shadowOnly
-        shadow.writesToDepthBuffer = false
-        plane.materials = [shadow]
-        let floor = SCNNode(geometry: plane)
-        floor.eulerAngles.x = -.pi / 2
-        floor.position.y = data.floorY + 0.002
-        floor.castsShadow = false
-        scene.rootNode.addChildNode(floor)
-
-        let light = SCNLight()
-        light.type = .directional
-        light.castsShadow = true
-        light.shadowMode = .deferred
-        light.shadowColor = UIColor(white: 0, alpha: 0.45)
-        light.shadowRadius = 8
-        light.shadowSampleCount = 12
-        light.shadowMapSize = CGSize(width: 2048, height: 2048)
-        light.automaticallyAdjustsShadowProjection = true
-        sun.light = light
-        sun.eulerAngles = SCNVector3(-1.2, 0.4, 0)
-        // the phone measures how bright the room is, not where its light comes from: light things from over the
-        // shoulder of where the camera mostly looks, so the side you see is lit and shadows fall away from you
+        floorY = data.floorY
+        setOccluder(data.occluder, sunk: data.scanned ? 0.03 : 0)
+        setShelves(data.shelves)
         var look = SIMD2<Float>(0, 0)
         for f in data.frames { let back = f.transform.columns.2; look += SIMD2<Float>(-back.x, -back.z) }
-        if simd_length(look) > 1e-3 {
-            let fwd = simd_normalize(look)
-            let turn = Float.pi / 6, down = Float(55) * .pi / 180
-            let side = SIMD2<Float>(fwd.x * cos(turn) - fwd.y * sin(turn), fwd.x * sin(turn) + fwd.y * cos(turn))
-            let dir = simd_normalize(SIMD3<Float>(side.x * cos(down), -sin(down), side.y * cos(down)))
-            sun.simdOrientation = simd_quatf(from: SIMD3<Float>(0, 0, -1), to: dir)
-        }
-        scene.rootNode.addChildNode(sun)
-        ambient.light = SCNLight()
-        ambient.light!.type = .ambient
-        scene.rootNode.addChildNode(ambient)
+        face(look)
 
-        // a ring under what's selected, and the spot it walks to
-        let ring = SCNTube(innerRadius: 0.36, outerRadius: 0.42, height: 0.004)
-        let tape = SCNMaterial(); tape.lightingModel = .constant; tape.diffuse.contents = Theme.uiTape
-        ring.materials = [tape]
-        marker.geometry = ring
-        marker.isHidden = true
-        marker.castsShadow = false
-        scene.rootNode.addChildNode(marker)
+        people.renderingOrder = -9
+        people.castsShadow = false
+        scene.rootNode.addChildNode(people)
+
+        // the spot a walking thing is going to
         let flag = SCNCone(topRadius: 0, bottomRadius: 0.09, height: 0.22)
+        let tape = SCNMaterial(); tape.lightingModel = .constant; tape.diffuse.contents = Theme.uiTape
         flag.materials = [tape]
         target.geometry = flag
         target.isHidden = true
@@ -94,34 +44,17 @@ final class ShotScene {
         scene.rootNode.addChildNode(target)
     }
 
-    /// Makes the scene's things match the list, building only what's new or changed model or size.
-    func set(_ things: [ShotThing]) {
-        let ids = Set(things.map(\.id))
-        for (id, n) in nodes where !ids.contains(id) { n.holder.removeFromParentNode(); nodes[id] = nil; playing[id] = nil }
-        for t in things {
-            if let n = nodes[t.id], n.thing.model == t.model, n.thing.size == t.size {
-                nodes[t.id] = (n.holder, n.content, t, n.lib)
-                continue
-            }
-            nodes[t.id]?.holder.removeFromParentNode()
-            let lib = Library.item(t.model)
-            var holder: SCNNode?, content: SCNNode?
-            if let lib = lib {
-                let fish = lib.height == 0
-                if let b = ModelCache.shared.build(lib, width: 0, depth: fish ? Double(t.size) : 0, height: fish ? 0 : Double(t.size), sceneTime: true) {
-                    holder = b.holder; content = b.content
-                    playing[t.id] = nil
-                }
-            } else if let p = Products.shared.all.first(where: { $0.itemModelID == t.model }) {
-                let k = Double(t.size) / max(0.01, p.height)
-                holder = ProductModels.node(p, width: p.width * k, depth: p.depth * k, height: p.height * k)
-                content = holder
-            }
-            guard let h = holder, let c = content else { continue }
-            let wrapper = SCNNode()
-            wrapper.addChildNode(h)
-            scene.rootNode.addChildNode(wrapper)
-            nodes[t.id] = (wrapper, c, t, lib)
+    /// Makes the scene's things match the list, building only what's new.
+    func set(_ list: [ShotThing]) {
+        let ids = Set(list.map(\.id))
+        for id in props.keys where !ids.contains(id) { remove(id) }
+        for t in list { add(t.id, model: t.model) }
+        things = list
+        // weather falls around whatever is on the stage
+        if !list.isEmpty {
+            var mid = SIMD2<Float>(0, 0)
+            for t in list { let p = t.pose(at: 0); mid += SIMD2<Float>(p.at.x, p.at.z) }
+            effects.centre = mid / Float(list.count)
         }
     }
 
@@ -135,70 +68,45 @@ final class ShotScene {
         let p = ShotData.projection(fx: f.fx * sx, fy: f.fy * sy, cx: (f.cx - Float(c.minX)) * sx, cy: (f.cy - Float(c.minY)) * sy,
                                     w: Float(size.width), h: Float(size.height))
         camera.camera?.projectionTransform = SCNMatrix4(p)
-        let lumens = max(200, min(2500, f.light))
-        sun.light?.intensity = CGFloat(lumens * 0.9)
-        ambient.light?.intensity = CGFloat(lumens * 0.6)
-        sun.light?.temperature = CGFloat(f.kelvin)
-        ambient.light?.temperature = CGFloat(f.kelvin)
-        for (id, n) in nodes {
-            let speed = n.lib?.speed(for: n.thing.action, size: n.thing.size) ?? 1
-            let (pos, yaw) = n.thing.pose(at: t, duration: data.duration, speed: speed)
-            n.holder.simdPosition = SIMD3<Float>(pos.x, data.floorY + pos.y, pos.z)
-            n.holder.eulerAngles.y = yaw
-            // walkers stop when they get there, and do what they were told to next
-            let now = n.thing.animation(at: t, speed: speed)
-            if playing[id] != now, n.lib?.animated == true {
-                ModelCache.play(n.content, now, blend: 0)
-                playing[id] = now
-            }
-        }
-        if showHelpers, let id = selected, let n = nodes[id] {
-            marker.isHidden = false
-            let r = max(0.25, n.thing.size * 0.35)
-            marker.scale = SCNVector3(r / 0.42, 1, r / 0.42)
-            marker.simdPosition = SIMD3<Float>(n.thing.x, data.floorY + 0.004, n.thing.z)
-            if n.thing.moves, let tx = n.thing.toX, let tz = n.thing.toZ {
-                target.isHidden = false
-                target.simdPosition = SIMD3<Float>(tx, data.floorY + 0.11, tz)
-            } else { target.isHidden = true }
-        } else {
-            marker.isHidden = true
-            target.isHidden = true
-        }
+        light(lumens: f.light, kelvin: f.kelvin)
+        showPeople(at: t, f)
+        for thing in things { show(thing.id, thing.pose(at: t)) }
+        effects.update(time: Float(t), camera: f.transform)
+        let chosen = showHelpers ? things.first { $0.id == selected } : nil
+        if chosen == nil { hideRing() }
+        if let c = chosen, c.moves, let tx = c.toX, let tz = c.toZ {
+            target.isHidden = false
+            target.simdPosition = SIMD3<Float>(tx, floorY + 0.11, tz)
+        } else { target.isHidden = true }
+    }
+
+    private func showPeople(at t: Double, _ f: ShotData.Frame) {
+        guard let r = reader else { return }
+        let i = min(r.count - 1, max(0, Int((t * data.fps).rounded())))
+        guard i != shownPeople else { return }
+        shownPeople = i
+        people.geometry = r.frame(i).flatMap { People.relief($0, camera: f, video: data.size) }
+    }
+
+    /// The line of sight through a point of the picture, which shows the part `crop` of the video.
+    func ray(_ p: CGPoint, in size: CGSize, time t: Double, crop: CGRect? = nil) -> StageRay? {
+        guard let f = data.frame(at: t), size.width > 0, size.height > 0 else { return nil }
+        let c = crop ?? CGRect(origin: .zero, size: data.size)
+        let u = Float(c.minX + p.x * c.width / size.width), v = Float(c.minY + p.y * c.height / size.height)
+        // the ray in camera space (looking down -z, y up), then in the world
+        let world = f.transform * SIMD4<Float>((u - f.cx) / f.fx, -(v - f.cy) / f.fy, -1, 0)
+        return StageRay(origin: SIMD3<Float>(f.transform.columns.3.x, f.transform.columns.3.y, f.transform.columns.3.z),
+                        direction: SIMD3<Float>(world.x, world.y, world.z))
     }
 
     /// Where a ray from the camera through a point of the picture meets the floor (or the height `lift` above it).
     func floorPoint(_ p: CGPoint, in size: CGSize, time t: Double, lift: Float = 0) -> SIMD3<Float>? {
-        guard let f = data.frame(at: t) else { return nil }
-        let k = Float(data.size.width / size.width)
-        let u = Float(p.x) * k, v = Float(p.y) * Float(data.size.height / size.height)
-        // the ray in camera space (looking down -z, y up), then in the world
-        let dir = SIMD3<Float>((u - f.cx) / f.fx, -(v - f.cy) / f.fy, -1)
-        let world = f.transform * SIMD4<Float>(dir, 0)
-        let o = SIMD3<Float>(f.transform.columns.3.x, f.transform.columns.3.y, f.transform.columns.3.z)
-        let d = SIMD3<Float>(world.x, world.y, world.z)
-        let y = data.floorY + lift
-        guard abs(d.y) > 1e-5 else { return nil }
-        let s = (y - o.y) / d.y
-        guard s > 0 else { return nil }
-        return o + d * s
-    }
-
-    /// Which thing is under a point of the picture, if any.
-    func thing(at p: CGPoint, in view: SCNView) -> UUID? {
-        for hit in view.hitTest(p, options: [.searchMode: SCNHitTestSearchMode.all.rawValue]) {
-            var n: SCNNode? = hit.node
-            while let node = n {
-                if let found = nodes.first(where: { $0.value.holder === node }) { return found.key }
-                n = node.parent
-            }
-        }
-        return nil
+        ray(p, in: size, time: t)?.meets(y: data.floorY + lift)
     }
 }
 
-/// Renders the shot with its things in it, frame by frame, at 1080 × 1920, with "Made with Cutaway" at the end
-/// (unless turned off), and the original sound.
+/// Renders the shot with its things in it, frame by frame, sharp and full size, with its sound, and "Made with
+/// Cutaway" at the end (unless turned off).
 enum ShotExporter {
     struct Failure: LocalizedError {
         var errorDescription: String?
@@ -206,9 +114,14 @@ enum ShotExporter {
 
     static let outSize = CGSize(width: 1080, height: 1920)
 
-    /// The part of the upright video that fills a 9:16 picture.
+    /// Upright videos fill a phone; ones filmed sideways fill a television.
+    static func outSize(for video: CGSize) -> CGSize {
+        video.width > video.height ? CGSize(width: outSize.height, height: outSize.width) : outSize
+    }
+
+    /// The part of the video that fills a picture of that shape.
     static func crop(for size: CGSize) -> CGRect {
-        let target = outSize.width / outSize.height
+        let out = outSize(for: size), target = out.width / out.height
         if size.width / size.height > target {
             let w = size.height * target
             return CGRect(x: (size.width - w) / 2, y: 0, width: w, height: size.height)
@@ -217,8 +130,14 @@ enum ShotExporter {
         return CGRect(x: 0, y: (size.height - h) / 2, width: size.width, height: h)
     }
 
+    /// Things only, without a take: as Cutaway 3 made them.
     static func export(_ data: ShotData, things: [ShotThing], endCard: Bool, progress: @escaping (Double) -> Void) async throws -> URL {
+        try await export(data, take: Take(things: things), endCard: endCard, progress: progress)
+    }
+
+    static func export(_ data: ShotData, take: Take, endCard: Bool, progress: @escaping (Double) -> Void) async throws -> URL {
         guard let device = MTLCreateSystemDefaultDevice() else { throw Failure(errorDescription: "This iPhone can't draw 3D here.") }
+        let out = outSize(for: data.size)
         let asset = AVURLAsset(url: data.video)
         guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw Failure(errorDescription: "The video has no picture.") }
         let reader = try AVAssetReader(asset: asset)
@@ -231,22 +150,24 @@ enum ShotExporter {
         let writer = try AVAssetWriter(outputURL: silent, fileType: .mp4)
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264,
-            AVVideoWidthKey: Int(outSize.width), AVVideoHeightKey: Int(outSize.height),
+            AVVideoWidthKey: Int(out.width), AVVideoHeightKey: Int(out.height),
             AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 12_000_000, AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel],
         ])
         input.expectsMediaDataInRealTime = false
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
-            kCVPixelBufferWidthKey as String: Int(outSize.width), kCVPixelBufferHeightKey as String: Int(outSize.height),
+            kCVPixelBufferWidthKey as String: Int(out.width), kCVPixelBufferHeightKey as String: Int(out.height),
             kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any](),
         ])
         writer.add(input)
         guard reader.startReading(), writer.startWriting() else { throw writer.error ?? reader.error ?? Failure(errorDescription: "Couldn't start the video.") }
         writer.startSession(atSourceTime: .zero)
+        defer { try? FileManager.default.removeItem(at: silent) }
 
         // an off-screen scene of its own, so the editor's stays as it was
         let shot = ShotScene(data: data)
-        shot.set(things)
+        shot.set(take.things)
+        shot.effects.set(take.effects)
         shot.scene.background.contents = UIColor.clear
         let renderer = SCNRenderer(device: device, options: nil)
         renderer.scene = shot.scene
@@ -254,71 +175,71 @@ enum ShotExporter {
         renderer.autoenablesDefaultLighting = false
         let ci = CIContext(mtlDevice: device)
         let crop = crop(for: data.size)
-        let scale = outSize.width / crop.width
+        let scale = out.width / crop.width
         let fps = data.fps
         let total = data.frames.count + (endCard ? Int(fps) : 0)
         var index = 0
 
-        func waitForInput() async { while !input.isReadyForMoreMediaData { try? await Task.sleep(nanoseconds: 2_000_000) } }
         func append(_ image: CIImage) async throws {
-            await waitForInput()
+            while !input.isReadyForMoreMediaData { try? await Task.sleep(nanoseconds: 2_000_000) }
+            try Task.checkCancellation()
             guard let pool = adaptor.pixelBufferPool else { throw Failure(errorDescription: "Out of memory for the video.") }
-            var out: CVPixelBuffer?
-            CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &out)
-            guard let buffer = out else { throw Failure(errorDescription: "Out of memory for the video.") }
-            ci.render(image, to: buffer, bounds: CGRect(origin: .zero, size: outSize), colorSpace: CGColorSpaceCreateDeviceRGB())
+            var made: CVPixelBuffer?
+            CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &made)
+            guard let buffer = made else { throw Failure(errorDescription: "Out of memory for the video.") }
+            ci.render(image, to: buffer, bounds: CGRect(origin: .zero, size: out), colorSpace: CGColorSpaceCreateDeviceRGB())
             adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(index), timescale: CMTimeScale(fps)))
             index += 1
             progress(Double(index) / Double(total))
         }
 
-        while let sample = output.copyNextSampleBuffer(), let pixels = CMSampleBufferGetImageBuffer(sample) {
+        while let sample = output.copyNextSampleBuffer() {
+            guard let pixels = CMSampleBufferGetImageBuffer(sample) else { continue }
             let t = Double(index) / fps
-            // the video, cropped to 9:16 and scaled to the output size; CIImage's y runs up, so crop from the bottom
+            // the video, cropped and scaled to the output size; CIImage's y runs up, so crop from the bottom
             var frame = CIImage(cvPixelBuffer: pixels)
             let h = frame.extent.height
             frame = frame.cropped(to: CGRect(x: crop.minX, y: h - crop.maxY, width: crop.width, height: crop.height))
                 .transformed(by: CGAffineTransform(translationX: -crop.minX, y: -(h - crop.maxY)))
                 .transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-            shot.update(time: t, size: outSize, crop: crop, showHelpers: false)
-            renderer.sceneTime = t
-            let overlay = renderer.snapshot(atTime: t, with: outSize, antialiasingMode: .multisampling4X)
+            let overlay: UIImage = autoreleasepool {
+                shot.update(time: t, size: out, crop: crop, showHelpers: false)
+                renderer.sceneTime = t
+                return renderer.snapshot(atTime: t, with: out, antialiasingMode: .multisampling4X)
+            }
             if let cg = overlay.cgImage {
-                let layer = CIImage(cgImage: cg).transformed(by: CGAffineTransform(scaleX: outSize.width / CGFloat(cg.width), y: outSize.height / CGFloat(cg.height)))
+                let layer = CIImage(cgImage: cg).transformed(by: CGAffineTransform(scaleX: out.width / CGFloat(cg.width), y: out.height / CGFloat(cg.height)))
                 frame = layer.composited(over: frame)
             }
             try await append(frame)
             if index >= data.frames.count { break }
         }
-        if endCard, let card = EndCard.image(size: outSize) {
-            let still = CIImage(image: card) ?? CIImage(color: .yellow).cropped(to: CGRect(origin: .zero, size: outSize))
+        if endCard, let card = EndCard.image(size: out) {
+            let still = CIImage(image: card) ?? CIImage(color: .yellow).cropped(to: CGRect(origin: .zero, size: out))
             for _ in 0..<Int(fps) { try await append(still) }
         }
         input.markAsFinished()
         await writer.finishWriting()
         reader.cancelReading()
         guard writer.status == .completed else { throw writer.error ?? Failure(errorDescription: "The video didn't save.") }
-        return try await withSound(picture: silent, from: asset)
-    }
 
-    /// Adds the original clip's sound, if it had any, without re-encoding the picture.
-    static func withSound(picture: URL, from source: AVURLAsset) async throws -> URL {
-        guard let audio = try? await source.loadTracks(withMediaType: .audio).first else { return picture }
-        let pic = AVURLAsset(url: picture)
-        guard let v = try await pic.loadTracks(withMediaType: .video).first else { return picture }
-        let comp = AVMutableComposition()
-        let duration = try await pic.load(.duration)
-        let sourceDuration = try await source.load(.duration)
-        guard let cv = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
-              let ca = comp.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) else { return picture }
-        try cv.insertTimeRange(CMTimeRange(start: .zero, duration: duration), of: v, at: .zero)
-        try ca.insertTimeRange(CMTimeRange(start: .zero, duration: CMTimeMinimum(duration, sourceDuration)), of: audio, at: .zero)
-        let out = FileManager.default.temporaryDirectory.appendingPathComponent("Cutaway video \(Int(Date().timeIntervalSince1970)).mp4")
-        guard let export = AVAssetExportSession(asset: comp, presetName: AVAssetExportPresetPassthrough) else { return picture }
-        export.outputURL = out
-        export.outputFileType = .mp4
-        await export.export()
-        return export.status == .completed ? out : picture
+        // its sound: the microphone, the creatures and the music, in one track
+        let seconds = Double(index) / fps
+        var voice: [Float]?
+        if take.voiceOn { voice = await SoundMix.voice(of: asset) }
+        let cues = take.soundtrack(seconds: data.duration), loops = take.soundOn ? take.loops : []
+        let name = "Cutaway \(Exporters.stamp()).mp4"
+        if voice == nil && cues.isEmpty && loops.isEmpty {
+            let done = tmp.appendingPathComponent(name)
+            try? FileManager.default.removeItem(at: done)
+            try FileManager.default.copyItem(at: silent, to: done)
+            return done
+        }
+        let (l, r) = SoundMix.render(cues: cues, loops: loops, voice: voice, seconds: seconds)
+        let sound = tmp.appendingPathComponent("cutaway-sound-\(UUID().uuidString).m4a")
+        defer { try? FileManager.default.removeItem(at: sound) }
+        try SoundMix.write(l, r, to: sound)
+        return try await SoundMix.join(picture: silent, sound: sound, name: name)
     }
 }
 

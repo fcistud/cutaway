@@ -16,6 +16,8 @@ final class ModelCache {
         let content: SCNNode
         /// Its real width, depth and height in metres, after sizing.
         let size: SIMD3<Double>
+        /// Its skeleton, to be posed moment by moment; only if asked for (`posed`).
+        var rig: Rig? = nil
     }
 
     private var assets: [String: GLTFAsset] = [:]
@@ -31,7 +33,7 @@ final class ModelCache {
     }
 
     /// The model's own nodes, with plain matte materials so it sits with the rest of the room.
-    private func freshContent(_ lib: LibraryItem, sceneTime: Bool) -> (SCNNode, [String: SCNAnimationPlayer])? {
+    private func freshContent(_ lib: LibraryItem, players wantsPlayers: Bool) -> (SCNNode, [String: SCNAnimationPlayer])? {
         guard let asset = asset(lib) else { return nil }
         let source = GLTFSCNSceneSource(asset: asset)
         guard let scene = source.defaultScene else { return nil }
@@ -45,10 +47,11 @@ final class ModelCache {
             }
         }
         var players: [String: SCNAnimationPlayer] = [:]
+        guard wantsPlayers else { return (content, players) }
         let byName = Dictionary(source.animations.map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })
         for (action, name) in lib.anims ?? [:] {
             guard let a = byName[name], let anim = a.animationPlayer.animation.copy() as? SCNAnimation else { continue }
-            anim.usesSceneTimeBase = sceneTime
+            anim.usesSceneTimeBase = false
             anim.repeatCount = .greatestFiniteMagnitude
             anim.blendInDuration = 0.25
             anim.blendOutDuration = 0.25
@@ -59,12 +62,13 @@ final class ModelCache {
 
     /// A library model at a real size. Furniture stretches to exactly width × depth × height; animals, plants and
     /// lamps keep their shape and are scaled by height (by length for fish).
-    /// - Parameter sceneTime: true when a video drives the animations (frame by frame), false to play them live.
-    func build(_ lib: LibraryItem, width: Double, depth: Double, height: Double, sceneTime: Bool = false) -> Built? {
+    /// - Parameter posed: true on a stage, where its skeleton is posed for each moment of a video; false to let
+    ///   SceneKit play its animations.
+    func build(_ lib: LibraryItem, width: Double, depth: Double, height: Double, posed: Bool = false) -> Built? {
         let content: SCNNode
         var players: [String: SCNAnimationPlayer] = [:]
         if lib.animated {
-            guard let made = freshContent(lib, sceneTime: sceneTime) else { return nil }
+            guard let made = freshContent(lib, players: !posed) else { return nil }
             content = made.0
             players = made.1
         } else {
@@ -74,7 +78,7 @@ final class ModelCache {
             if let p = proto {
                 content = p.clone()
             } else {
-                guard let made = freshContent(lib, sceneTime: false) else { return nil }
+                guard let made = freshContent(lib, players: false) else { return nil }
                 lock.lock(); prototypes[lib.id] = made.0; lock.unlock()
                 content = made.0.clone()
             }
@@ -103,6 +107,11 @@ final class ModelCache {
         }
         let real = SIMD3<Double>(Double(native.x * s.x), Double(native.z * s.z), Double(native.y * s.y))
         ModelShapes.remember(lib.id, SIMD3<Double>(Double(native.x), Double(native.z), Double(native.y)))
+        if posed, let file = RigFile.of(lib) {
+            let rig = Rig(file: file, content: content)
+            rig.pose("stand", 0)
+            return Built(holder: holder, content: content, size: real, rig: rig)
+        }
         if lib.animated { ModelCache.play(content, "stand") }
         return Built(holder: holder, content: content, size: real)
     }
@@ -138,54 +147,64 @@ final class ModelCache {
         return (lo, hi)
     }
 
-    // MARK: thumbnails
+    // MARK: pictures
 
-    private var thumbs: [String: UIImage] = [:]
-    private let thumbQueue = DispatchQueue(label: "cutaway.thumbs", qos: .userInitiated)
-    private lazy var thumbDir: URL = {
-        let d = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Thumbs-v1", isDirectory: true)
+    private var pictures: [String: UIImage] = [:]
+    private let pictureQueue = DispatchQueue(label: "cutaway.pictures", qos: .userInitiated)
+    private lazy var pictureDir: URL = {
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.removeItem(at: caches.appendingPathComponent("Thumbs-v1", isDirectory: true))
+        let d = caches.appendingPathComponent("Stickers-v4", isDirectory: true)
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
         return d
     }()
 
-    /// A small picture of a library model from in front and a little to one side, on a clear background.
-    func thumbnail(_ lib: LibraryItem, done: @escaping (UIImage?) -> Void) {
+    /// A model's picture cut out like a sticker, white edge and all, from in front and a little to one side.
+    /// Creatures are caught mid-roar or mid-dance.
+    func sticker(_ lib: LibraryItem, done: @escaping (UIImage?) -> Void) {
         lock.lock()
-        let cached = thumbs[lib.id]
+        let cached = pictures[lib.id]
         lock.unlock()
         if let c = cached { done(c); return }
-        thumbQueue.async {
-            let file = self.thumbDir.appendingPathComponent(lib.id + ".png")
-            var image = (try? Data(contentsOf: file)).flatMap { UIImage(data: $0, scale: 2) }
-            if image == nil {
-                image = self.renderThumbnail(lib)
+        pictureQueue.async {
+            let file = self.pictureDir.appendingPathComponent(lib.id + ".png")
+            var image = (try? Data(contentsOf: file)).flatMap { UIImage(data: $0, scale: 3) }
+            if image == nil, let made = self.render(lib), let cut = Sticker.edged(made, longest: 330, edge: 0.026, shadow: true), let cg = cut.cgImage {
+                image = UIImage(cgImage: cg, scale: 3, orientation: .up)
                 if let png = image?.pngData() { try? png.write(to: file) }
             }
-            if let i = image { self.lock.lock(); self.thumbs[lib.id] = i; self.lock.unlock() }
+            if let i = image { self.lock.lock(); self.pictures[lib.id] = i; self.lock.unlock() }
             DispatchQueue.main.async { done(image) }
         }
     }
 
-    private func renderThumbnail(_ lib: LibraryItem, side: CGFloat = 160) -> UIImage? {
+    /// A big plain picture on a clear background.
+    func plain(_ lib: LibraryItem) -> UIImage? { render(lib, side: 900) }
+
+    private func render(_ lib: LibraryItem, side: CGFloat = 400) -> UIImage? {
         guard let device = MTLCreateSystemDefaultDevice() else { return nil }
         let w = lib.width > 0 ? lib.width : 1, d = lib.depth > 0 ? lib.depth : 1, h = lib.height > 0 ? lib.height : 1
-        guard let built = build(lib, width: w, depth: d, height: lib.fit == .uniform && lib.height == 0 ? 0 : h) else { return nil }
+        guard let built = build(lib, width: w, depth: d, height: lib.fit == .uniform && lib.height == 0 ? 0 : h, posed: true) else { return nil }
+        if let rig = built.rig {
+            let act = lib.category != "animals" && rig.file.clips["act"] != nil
+            rig.pose(act ? "act" : "walk", act ? 0.45 : 0.35)
+        }
         let scene = SCNScene()
         scene.background.contents = UIColor.clear
         scene.rootNode.addChildNode(built.holder)
         let size = built.size
-        let ambient = SCNNode(); ambient.light = SCNLight(); ambient.light!.type = .ambient; ambient.light!.intensity = 650
+        let ambient = SCNNode(); ambient.light = SCNLight(); ambient.light!.type = .ambient; ambient.light!.intensity = 700
         scene.rootNode.addChildNode(ambient)
-        let sun = SCNNode(); sun.light = SCNLight(); sun.light!.type = .directional; sun.light!.intensity = 700
+        let sun = SCNNode(); sun.light = SCNLight(); sun.light!.type = .directional; sun.light!.intensity = 780
         sun.eulerAngles = SCNVector3(-0.9, 0.5, 0)
         scene.rootNode.addChildNode(sun)
         let cam = SCNNode(); cam.camera = SCNCamera()
         cam.camera!.usesOrthographicProjection = true
         let r = Float(max(size.x, size.y, size.z))
-        cam.camera!.orthographicScale = Double(r) * 0.62
-        cam.camera!.zNear = 0.01; cam.camera!.zFar = 100
-        let target = SIMD3<Float>(0, Float(size.z) * 0.45, 0)
-        let dir = simd_normalize(SIMD3<Float>(0.55, 0.5, 1))
+        cam.camera!.orthographicScale = Double(r) * 0.68
+        cam.camera!.zNear = 0.01; cam.camera!.zFar = 200
+        let target = SIMD3<Float>(0, Float(size.z) * 0.48, 0)
+        let dir = simd_normalize(lib.isCreature ? SIMD3<Float>(0.62, 0.3, 1) : SIMD3<Float>(0.55, 0.5, 1))
         cam.simdPosition = target + dir * r * 4
         cam.simdLook(at: target, up: SIMD3<Float>(0, 1, 0), localFront: SIMD3<Float>(0, 0, -1))
         scene.rootNode.addChildNode(cam)

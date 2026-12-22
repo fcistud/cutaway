@@ -57,6 +57,14 @@ enum Exporters {
     }
 
     /// File names keep only letters, digits, spaces and . _ - so they survive every app they pass through.
+    /// "2026-12-22 14.05.09": for file names people will see.
+    static func stamp(_ d: Date = Date()) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd HH.mm.ss"
+        return f.string(from: d)
+    }
+
     static func safeName(_ s: String) -> String {
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: " ._-"))
         let cleaned = String(String.UnicodeScalarView(s.unicodeScalars.filter { allowed.contains($0) }))

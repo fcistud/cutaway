@@ -23,6 +23,12 @@ struct ShotData {
     /// Real surfaces, in world space: triangles from the LiDAR mesh, or the example room's walls and furniture.
     var occluder: SCNGeometry?
     var video: URL
+    /// Tables and other raised surfaces found while filming.
+    var shelves: [StageShelf] = []
+    /// Where people were in each frame, if the phone could tell.
+    var people: URL? = nil
+    /// The occluder is a LiDAR scan, not the example's exact walls.
+    var scanned = false
     var duration: Double { frames.last.map { $0.time + 1 / fps } ?? 0 }
 
     /// The frame nearest a time.
@@ -34,7 +40,7 @@ struct ShotData {
 
     // MARK: reading
 
-    /// Reads a shot folder: camera.json (as ShotRecorder writes it, or the example's), the video, and mesh.bin if any.
+    /// Reads a shot folder: camera.json (as ARFilm writes it, or the example's), the video, and mesh.bin if any.
     static func load(_ folder: URL) -> ShotData? {
         guard let data = try? Data(contentsOf: folder.appendingPathComponent("camera.json")),
               let info = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -66,7 +72,16 @@ struct ShotData {
         else { occluder = mesh(folder.appendingPathComponent("mesh.bin")) }
         let video = ["shot.mp4", "clip.mp4"].map { folder.appendingPathComponent($0) }.first { FileManager.default.fileExists(atPath: $0.path) }
             ?? folder.appendingPathComponent("shot.mp4")
-        return ShotData(fps: fps, size: size, frames: frames, floorY: floorY, occluder: occluder, video: video)
+        var shelves: [StageShelf] = []
+        for s in info["shelves"] as? [[String: Any]] ?? [] {
+            func n(_ k: String) -> Float { Float((s[k] as? NSNumber)?.doubleValue ?? 0) }
+            if n("w") > 0.05, n("d") > 0.05 {
+                shelves.append(StageShelf(centre: SIMD3<Float>(n("x"), n("y"), n("z")), width: n("w"), depth: n("d"), yaw: n("yaw")))
+            }
+        }
+        let people = folder.appendingPathComponent(People.file)
+        return ShotData(fps: fps, size: size, frames: frames, floorY: floorY, occluder: occluder, video: video, shelves: shelves,
+                        people: FileManager.default.fileExists(atPath: people.path) ? people : nil, scanned: info["room"] == nil)
     }
 
     /// ARKit's camera is in the sensor's landscape orientation; the video was turned upright when it was written.
@@ -93,7 +108,7 @@ struct ShotData {
                                 SIMD4<Float>(0, 0, -2 * f * n / (f - n), 0)))
     }
 
-    /// LiDAR mesh written by ShotRecorder: a count of vertices, then their world positions as float x, y, z,
+    /// LiDAR mesh written by ARFilm: a count of vertices, then their world positions as float x, y, z,
     /// a count of triangles, then their corners as uint32.
     static func mesh(_ url: URL) -> SCNGeometry? {
         guard let data = try? Data(contentsOf: url), data.count > 8 else { return nil }
@@ -143,28 +158,33 @@ struct ShotData {
     }
 }
 
-/// Something put into a shot: which model, where it stands, how big, what it's doing, and where it walks to.
+/// Something put into a shot: which model, where it stands, how big, what it's doing, and where it walks to; or, if it
+/// was there while you filmed, everything it did.
 struct ShotThing: Codable, Hashable, Identifiable {
     var id = UUID()
-    /// A library id, or "product:<id>".
+    /// A library id, "product:<id>", "cutout:<id>" (a photo you cut out) or "tape:…" (a size taped on the floor).
     var model: String
     var x: Float
     var z: Float
-    /// Height above the floor (fish swim).
+    /// Height above the floor (fish swim, a cup stands on a table).
     var lift: Float = 0
     /// Turned about the vertical, radians; 0 faces +z.
     var yaw: Float = 0
     /// Its height in metres (or length, for fish).
     var size: Float
-    /// stand, walk, run, act, jump, wave.
+    /// stand, walk, run, act, jump, wave, eat; or a trick (hop, spin, dance…) for things without legs.
     var action = "stand"
     /// Where it walks or runs to over the clip, if it moves.
     var toX: Float? = nil
     var toZ: Float? = nil
     /// What it does once it gets there (stand, act, jump, wave); standing if not set.
     var then: String? = nil
+    /// What it did while you filmed. Used until you give it something else to do.
+    var filmed: Performance? = nil
+    /// Kept when you do, so it can go back to how it was.
+    var before: Performance? = nil
 
-    var moves: Bool { (action == "walk" || action == "run") && toX != nil && toZ != nil }
+    var moves: Bool { filmed == nil && (action == "walk" || action == "run") && toX != nil && toZ != nil }
 
     /// Whether, moving at `speed`, it has reached its goal by time t.
     func arrived(at t: Double, speed: Float) -> Bool {
@@ -188,13 +208,80 @@ struct ShotThing: Codable, Hashable, Identifiable {
         let dir = (end - start) / dist
         return (start + dir * travelled, atan2(dir.x, dir.z))
     }
+
+    /// Everything about how it stands at time t: what it did while filming, or what it has been told to do since.
+    func pose(at t: Double) -> Pose {
+        if let f = filmed, let p = f.pose(at: t) { return p }
+        let lib = Library.item(model)
+        let run = action == "run"
+        let speed = lib?.cruise(run: run, size: size) ?? 1
+        let (place, facing) = pose(at: t, duration: 0, speed: speed)
+        var p = Pose()
+        p.at = place
+        p.base = (lib?.floats ?? 0) > 0 || StageModels.usualLift(model) > 0 ? 0 : lift
+        p.yaw = facing
+        p.size = size
+        let time = Float(max(0, t))
+        let there = arrived(at: t, speed: speed)
+        let reached = moves ? simd_distance(SIMD2<Float>(x, z), SIMD2<Float>(toX ?? x, toZ ?? z)) / max(0.01, speed) : 0
+        let doing = there ? (then ?? "stand") : action
+        let since = there ? time - reached : time
+        if lib?.anims?[doing] != nil {
+            p.clip = doing
+            p.clipTime = moves && !there ? since * (lib?.stride(run: run, size: size) ?? 1) : since
+            if there, since < Performance.fade {
+                p.from = action
+                p.fromTime = time * (lib?.stride(run: run, size: size) ?? 1)
+                p.mix = Performance.ease(since / Performance.fade)
+            }
+        } else if let trick = Trick(rawValue: doing == "act" ? (lib?.trick ?? "hop") : doing) {
+            // tricks repeat, with a breath between
+            let round = trick == .dance ? trick.seconds : trick.seconds + 0.7
+            let u = since.truncatingRemainder(dividingBy: round) / trick.seconds
+            if u < 1 { trick.apply(u, to: &p) }
+        } else if moves, !there {
+            // no legs: hops along
+            let u = (since / 0.42).truncatingRemainder(dividingBy: 1)
+            p.at.y += min(0.22, 0.16 * size) * 4 * u * (1 - u)
+        }
+        if (lib?.floats ?? 0) > 0 { p.at.y += 0.045 * min(1.4, max(0.4, size)) * sin(time * 1.7) }
+        return p
+    }
+
+    // MARK: changing it afterwards, whichever way it moves
+
+    mutating func move(toX nx: Float, z nz: Float, at t: Double) {
+        if filmed != nil, let p = filmed?.pose(at: t) { filmed?.shift(x: nx - p.at.x, z: nz - p.at.z) }
+        x = nx; z = nz
+    }
+
+    mutating func resize(to s: Float) {
+        let k = max(0.01, min(30, s)) / max(0.001, size)
+        filmed?.scale(k)
+        size *= k
+    }
+
+    mutating func turn(by a: Float, at t: Double) {
+        filmed?.turn(a, about: t)
+        yaw += a
+    }
+
+    /// Gives it something else to do from now on, starting from where it stood at time t.
+    mutating func give(_ action: String, from t: Double) {
+        if filmed != nil { before = filmed }
+        if let p = filmed?.pose(at: t) { x = p.at.x; z = p.at.z; lift = p.base > 0 ? p.base : (StageModels.usualLift(model) > 0 ? max(0, p.at.y) : 0); yaw = p.yaw; filmed = nil }
+        self.action = action
+    }
+
+    /// Back to what it did while filming.
+    mutating func restore() {
+        guard let b = before else { return }
+        filmed = b
+        before = nil
+    }
 }
 
 extension LibraryItem {
     /// Metres a second for walking or running, scaled with the model's size.
-    func speed(for action: String, size: Float) -> Float {
-        let base = Float(action == "run" ? (speeds?.last ?? 2.5) : (speeds?.first ?? 1.0))
-        let normal = Float(height > 0 ? height : max(depth, 0.1))
-        return base * max(0.2, size / normal)
-    }
+    func speed(for action: String, size: Float) -> Float { cruise(run: action == "run", size: size) }
 }

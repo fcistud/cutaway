@@ -184,7 +184,7 @@ enum RoomScene {
 
     /// One piece of furniture: its model if the library has one that suits it, a TV drawn to size, or a box.
     /// The model is turned so its long side and its back match the item's (scanned furniture backs onto a wall).
-    static func itemNode(_ it: Item, in room: Room, sceneTime: Bool = false) -> SCNNode {
+    static func itemNode(_ it: Item, in room: Room) -> SCNNode {
         let holder = SCNNode()
         if it.kind == .tv && it.model == nil {
             holder.addChildNode(ShapeModels.tv(width: it.width, depth: it.depth, height: it.height))
@@ -202,7 +202,7 @@ enum RoomScene {
                 swap(&w, &d); turn += .pi / 2
             }
             if !it.planned, let flip = backsOntoWall(it, in: room, turned: turn != 0), flip { turn += .pi }
-            if let built = ModelCache.shared.build(lib, width: w, depth: d, height: it.height, sceneTime: sceneTime) {
+            if let built = ModelCache.shared.build(lib, width: w, depth: d, height: it.height) {
                 built.holder.eulerAngles.y = turn
                 holder.addChildNode(built.holder)
                 return holder

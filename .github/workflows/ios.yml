@@ -19,6 +19,9 @@ jobs:
     runs-on: macos-latest
     permissions:
       contents: write          # to save the screenshots to the "screenshots" branch
+    env:
+      # put [quick] in a commit message to only compile and test: no device build, no screenshots
+      FULL: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[quick]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Xcode version
@@ -28,6 +31,7 @@ jobs:
           brew install xcodegen
           cd ios && xcodegen generate
       - name: Build without signing, to check it compiles
+        if: env.FULL == 'true'
         run: |
           set -o pipefail
           cd ios
@@ -58,20 +62,22 @@ jobs:
           echo "Simulator: $SIM_NAME ($SIM)"
           xcodebuild -project Cutaway.xcodeproj -scheme Cutaway -destination "id=$SIM" -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO test 2>&1 | tee test.log \
-            | grep -E "error:|Test Case .*(passed|failed)|Executed|TEST (SUCCEEDED|FAILED)" || true
+            | grep -E "error:|Test Case .*(passed|failed)|Executed|TEST (SUCCEEDED|FAILED)|Fatal error|Crash" || true
           grep -q "TEST SUCCEEDED" test.log
       - name: Take screenshots of every screen
+        if: env.FULL == 'true'
         run: |
           bash tools/screenshots.sh "$SIM" ios/build/Build/Products/Debug-iphonesimulator/Cutaway.app "$RUNNER_TEMP/shots"
           mkdir -p "$RUNNER_TEMP/shots/videos" && cp "$RUNNER_TEMP"/videos/*.mp4 "$RUNNER_TEMP/shots/videos/" || true
           echo "$SIM_NAME, $(date -u), ${GITHUB_SHA}" > "$RUNNER_TEMP/shots/README.txt"
       - name: Frame the App Store screenshots
+        if: env.FULL == 'true'
         continue-on-error: true
         run: |
           python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
           python3 tools/frame_screenshots.py "$RUNNER_TEMP/shots" "$RUNNER_TEMP/shots/appstore"
       - name: Save the screenshots to the screenshots branch
-        if: always() && github.event_name == 'push' && hashFiles('ios/build/Build/Products/Debug-iphonesimulator/Cutaway.app/Info.plist') != ''
+        if: always() && env.FULL == 'true' && github.event_name == 'push' && hashFiles('ios/build/Build/Products/Debug-iphonesimulator/Cutaway.app/Info.plist') != ''
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

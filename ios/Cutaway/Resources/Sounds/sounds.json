@@ -1,0 +1,242 @@
+{
+ "rate": 44100,
+ "sounds": {
+  "roar": {
+   "file": "roar.m4a",
+   "gain": 1.0
+  },
+  "screech": {
+   "file": "screech.m4a",
+   "gain": 0.8
+  },
+  "bellow": {
+   "file": "bellow.m4a",
+   "gain": 0.9
+  },
+  "longcall": {
+   "file": "longcall.m4a",
+   "gain": 0.85
+  },
+  "moo": {
+   "file": "moo.m4a",
+   "gain": 0.8
+  },
+  "neigh": {
+   "file": "neigh.m4a",
+   "gain": 0.75
+  },
+  "snort": {
+   "file": "snort.m4a",
+   "gain": 0.6
+  },
+  "bray": {
+   "file": "bray.m4a",
+   "gain": 0.6
+  },
+  "bleat": {
+   "file": "bleat.m4a",
+   "gain": 0.6
+  },
+  "bark": {
+   "file": "bark.m4a",
+   "gain": 0.8
+  },
+  "yip": {
+   "file": "yip.m4a",
+   "gain": 0.7
+  },
+  "howl": {
+   "file": "howl.m4a",
+   "gain": 0.75
+  },
+  "croak": {
+   "file": "croak.m4a",
+   "gain": 0.8
+  },
+  "hiss": {
+   "file": "hiss.m4a",
+   "gain": 0.8
+  },
+  "squeak": {
+   "file": "squeak.m4a",
+   "gain": 0.6
+  },
+  "buzz": {
+   "file": "buzz.m4a",
+   "gain": 0.6
+  },
+  "skitter": {
+   "file": "skitter.m4a",
+   "gain": 0.7
+  },
+  "clack": {
+   "file": "clack.m4a",
+   "gain": 0.7
+  },
+  "whale": {
+   "file": "whale.m4a",
+   "gain": 0.8
+  },
+  "dolphin": {
+   "file": "dolphin.m4a",
+   "gain": 0.55
+  },
+  "bubbles": {
+   "file": "bubbles.m4a",
+   "gain": 0.6
+  },
+  "robot": {
+   "file": "robot.m4a",
+   "gain": 0.6
+  },
+  "radio": {
+   "file": "radio.m4a",
+   "gain": 0.5
+  },
+  "growl": {
+   "file": "growl.m4a",
+   "gain": 0.8
+  },
+  "bones": {
+   "file": "bones.m4a",
+   "gain": 0.7
+  },
+  "step-huge": {
+   "file": "step-huge.m4a",
+   "gain": 1.0
+  },
+  "step-hoof": {
+   "file": "step-hoof.m4a",
+   "gain": 0.35
+  },
+  "step-paw": {
+   "file": "step-paw.m4a",
+   "gain": 0.25
+  },
+  "step-boot": {
+   "file": "step-boot.m4a",
+   "gain": 0.35
+  },
+  "step-metal": {
+   "file": "step-metal.m4a",
+   "gain": 0.4
+  },
+  "drop": {
+   "file": "drop.m4a",
+   "gain": 0.7
+  },
+  "drop-huge": {
+   "file": "drop-huge.m4a",
+   "gain": 1.0
+  },
+  "pop": {
+   "file": "pop.m4a",
+   "gain": 0.5
+  },
+  "tick": {
+   "file": "tick.m4a",
+   "gain": 0.25
+  },
+  "shutter": {
+   "file": "shutter.m4a",
+   "gain": 0.5
+  },
+  "boing": {
+   "file": "boing.m4a",
+   "gain": 0.6
+  },
+  "whoosh": {
+   "file": "whoosh.m4a",
+   "gain": 0.6
+  },
+  "splash": {
+   "file": "splash.m4a",
+   "gain": 0.6
+  },
+  "inflate": {
+   "file": "inflate.m4a",
+   "gain": 0.6
+  },
+  "squeaky": {
+   "file": "squeaky.m4a",
+   "gain": 0.5
+  },
+  "stand-up": {
+   "file": "stand-up.m4a",
+   "gain": 0.7
+  },
+  "done": {
+   "file": "done.m4a",
+   "gain": 0.6
+  },
+  "music-disco": {
+   "file": "music-disco.flac",
+   "gain": 0.75,
+   "loop": true
+  },
+  "music-calypso": {
+   "file": "music-calypso.flac",
+   "gain": 0.75,
+   "loop": true
+  },
+  "music-winter": {
+   "file": "music-winter.flac",
+   "gain": 0.6,
+   "loop": true
+  },
+  "air-underwater": {
+   "file": "air-underwater.flac",
+   "gain": 0.5,
+   "loop": true
+  },
+  "air-wind": {
+   "file": "air-wind.flac",
+   "gain": 0.4,
+   "loop": true
+  },
+  "air-jungle": {
+   "file": "air-jungle.flac",
+   "gain": 0.4,
+   "loop": true
+  },
+  "air-farm": {
+   "file": "air-farm.flac",
+   "gain": 0.4,
+   "loop": true
+  }
+ },
+ "recordings": [
+  "balloon inflate: d.n.audio.uk",
+  "bear 01: U.S. Fish & Wildlife Service",
+  "bear 02: U.S. Fish & Wildlife Service",
+  "bee: DrDufus",
+  "bird 01: Jc Guan",
+  "bird 02: Jc Guan",
+  "bird 03: Jc Guan",
+  "camel 01: craigsmith",
+  "cicada 03: beau_rl",
+  "cobra 01: N/A",
+  "cow moo 01: JosephSardin",
+  "cow moo 02: JosephSardin",
+  "cricket: GB01",
+  "dog bark: ivolipa",
+  "elephant trumpet: vataaa",
+  "frog: kayceemixer",
+  "gorilla roar: J0ck0",
+  "horse neigh 02: foxen10",
+  "horse snort 01: madklown",
+  "lamb: swiftoid",
+  "lion bellow: felix.blume",
+  "mouse: AntumDeluge",
+  "peacock 02: MediaCollege.com",
+  "puppy bark: moffet",
+  "robot 02: Loge the 60th",
+  "rooster: poorenglishjuggler",
+  "skeleton bones: AntumDeluge",
+  "tiger snarl 02: schots",
+  "tiger snarl 04: schots",
+  "toy squeak 01: LamaMakesMusic",
+  "vulture: AntumDeluge",
+  "wolf howl: killyourpepe"
+ ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "cutaway-library",
+  "private": true,
+  "type": "module",
+  "description": "What tools/library/pack.mjs and gait.mjs need to build the 3D library",
+  "dependencies": {
+    "@gltf-transform/core": "^4.0.0",
+    "@gltf-transform/extensions": "^4.0.0",
+    "@gltf-transform/functions": "^4.0.0",
+    "draco3dgltf": "^1.5.7",
+    "sharp": "^0.33.0"
+  }
+}

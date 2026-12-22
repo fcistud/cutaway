@@ -33,12 +33,15 @@ targets:
         excludes: ["Resources/**"]
       - path: Cutaway/Resources
         buildPhase: resources
-        excludes: ["Library/**", "Example/**"]
-      # folder references, so the models and the example clip keep their folders in the app
+        excludes: ["Library/**", "Example/**", "Sounds/**"]
+      # folder references, so the models, the sounds and the example clip keep their folders in the app
       - path: Cutaway/Resources/Library
         type: folder
         buildPhase: resources
       - path: Cutaway/Resources/Example
+        type: folder
+        buildPhase: resources
+      - path: Cutaway/Resources/Sounds
         type: folder
         buildPhase: resources
     dependencies:
@@ -56,8 +59,9 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIRequiredDeviceCapabilities: [arkit]
         UIAppFonts: [BarlowCondensed-SemiBold.ttf, BarlowCondensed-Bold.ttf]
-        NSCameraUsageDescription: Cutaway uses the camera to measure your room and to film it when you put things in a video. Everything it sees stays on your iPhone.
-        NSPhotoLibraryAddUsageDescription: Cutaway saves pictures and videos of your rooms to your photo library when you ask it to.
+        NSCameraUsageDescription: Cutaway shows your room through the camera, to put things in it, film it and measure it. Everything it sees stays on your iPhone.
+        NSMicrophoneUsageDescription: Cutaway records your voice in the videos you film, if you turn the microphone on. It stays on your iPhone.
+        NSPhotoLibraryAddUsageDescription: Cutaway saves the pictures and videos you make to your photo library when you ask it to.
         CutawayLead: $(CUTAWAY_LEAD)
         ITSAppUsesNonExemptEncryption: false
         CFBundleURLTypes:

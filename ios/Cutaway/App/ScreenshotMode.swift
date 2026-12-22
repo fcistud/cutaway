@@ -5,14 +5,19 @@ import SwiftUI
 
 /// For App Store pictures and design checks in the Simulator. Launched with `-screenshots <screen>`, the app forgets
 /// its rooms and settings, fills itself with two example rooms and opens that screen. See tools/screenshots.sh.
-/// Screens: onboarding, empty, home, room3d, decorate, plan, numbers, paint, fit, sizes, comparebeds, library, shot,
-/// tape, compare, overlay, settings, import;
+/// Screens: onboarding, home, things, thing, cutout, rooms, videos, videos-empty;
+/// the camera on the example clip: camera, camera-hint, camera-picked, camera-dance, camera-sharks, camera-snow, camera-fit,
+/// camera-allsizes, camera-balloon, camera-film; studio and studio-edit (a video);
+/// a room: room3d, decorate, plan, numbers, paint, fit, sizes, comparebeds, library, tape, compare, overlay;
+/// settings, import, empty;
 /// and what people share:
 /// card (the picture), report and report2 (the PDF's two pages), video (a frame from the middle of the spinning video).
 /// Add `-screenshotUnits imperial` for feet and inches.
 enum ScreenshotMode {
     static let screen: String? = value(after: "-screenshots")
     static var on: Bool { screen != nil }
+    /// Hints would cover what the pictures show, except on the screen that shows them.
+    static var showsHints: Bool { screen == "camera-hint" }
 
     /// The room that deep links open: the sample flat, made fresh for each launch.
     static var featuredRoom: UUID?
@@ -33,6 +38,9 @@ enum ScreenshotMode {
             d.removeObject(forKey: key)
         }
         d.set(screen != "onboarding", forKey: "onboarded")
+        d.removeObject(forKey: "camera.hints")
+        d.removeObject(forKey: "camera.voice")
+        d.set(true, forKey: "camera.quiet")
         d.set(value(after: "-screenshotUnits") == "imperial" ? UnitSystem.imperial.rawValue : UnitSystem.metric.rawValue, forKey: "units")
         d.set(true, forKey: "watermark")
         d.set(true, forKey: "squareCorners")
@@ -47,7 +55,10 @@ enum ScreenshotMode {
         guard let screen = screen else { return }
         store.deleteEverything()
         Products.shared.deleteEverything()
-        guard screen != "empty" && screen != "onboarding" else { return }
+        Cutouts.shared.deleteEverything()
+        guard screen != "empty" && screen != "onboarding" && screen != "videos-empty" else { return }
+        if ["things", "camera-balloon", "camera-cutout", "cutout", "videos", "home"].contains(screen) { makeCutouts() }
+        if ["home", "videos", "studio", "studio-edit"].contains(screen) { makeVideos(store) }
         var bedroom = bedroomExample
         bedroom.created = Date().addingTimeInterval(-3 * 86400)
         if screen == "comparebeds" {
@@ -98,13 +109,72 @@ enum ScreenshotMode {
     static var openSizes: String?
 
     enum Destination {
-        case none, room(UUID, RoomDetailView.Tab), paint(UUID), fit(UUID), sheet(UUID, String), settings, importing(Room)
+        case none, tab(AppTab), camera(CameraStart), cutout, thing(String), video
+        case room(UUID, RoomDetailView.Tab), paint(UUID), fit(UUID), sheet(UUID, String), settings, importing(Room)
+    }
+
+    /// A model to open on the Things screen; a video to open on Videos (true: to change it).
+    static var openThing: String?
+    static var openVideo: Bool?
+    /// A cutout that's already been made, for the "How big?" screen.
+    static var exampleCutout: Cutout? { screen == "cutout" ? Cutouts.shared.all.first?.with(.balloon) : nil }
+
+    /// Pictures can't wait for a clip to play: the moment to show.
+    static func stillTime(in seconds: Double) -> Double { min(2.6, seconds * 0.8) }
+
+    /// Cutouts of two library models, drawn plainly, as a photo of a dog would come out.
+    private static func makeCutouts() {
+        for (id, name, height) in [("cow", "Daisy", Float(0.9)), ("shiba", "Mochi", Float(1.6))] {
+            if let lib = Library.item(id), let picture = ModelCache.shared.plain(lib) { Cutouts.shared.add(picture, name: name, height: height) }
+        }
+    }
+
+    /// Three finished videos on the example clip.
+    private static func makeVideos(_ store: RoomStore) {
+        guard let src = Bundle.main.url(forResource: "Example", withExtension: nil), let raw = try? Data(contentsOf: src.appendingPathComponent("camera.json")),
+              var info = try? JSONSerialization.jsonObject(with: raw) as? [String: Any] else { return }
+        var mech = ShotThing(model: "mech-panda", x: -3.0, z: 1.35, yaw: 0.75, size: 1.25)
+        mech.action = "act"
+        var dog = ShotThing(model: "shiba", x: -2.6, z: 1.9, yaw: 0.7, size: 0.55)
+        dog.action = "act"
+        let takes: [(String, Take)] = [
+            ("Snow", Take(things: [ShotThing(model: "snowman", x: -3.0, z: 1.4, yaw: 0.7, size: 1.1), dog], effects: [.snow], loops: ["music-winter"])),
+            ("Dance-off", Take(things: [mech], effects: [.disco], loops: ["music-disco"])),
+            ("T. rex in the kitchen", Take(things: [ExampleShot.rex], loops: [])),
+        ]
+        for (i, t) in takes.enumerated() {
+            let folder = store.shotsDir.appendingPathComponent("example-\(i)", isDirectory: true)
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            info["name"] = t.0
+            info["created"] = Date().timeIntervalSince1970 - Double(takes.count - i) * 4000
+            if let out = try? JSONSerialization.data(withJSONObject: info) { try? out.write(to: folder.appendingPathComponent("camera.json")) }
+            try? FileManager.default.copyItem(at: src.appendingPathComponent("shot.mp4"), to: folder.appendingPathComponent("shot.mp4"))
+            t.1.save(folder)
+        }
+        store.reloadShots()
     }
 
     /// What to open on launch, once.
     static func destination() -> Destination {
         guard let screen = screen, !opened else { return .none }
         opened = true
+        switch screen {
+        case "things": return .tab(.things)
+        case "rooms", "empty": return .tab(.rooms)
+        case "videos", "videos-empty": return .tab(.videos)
+        case "studio": openVideo = false; return .video
+        case "studio-edit": openVideo = true; return .video
+        case "thing": return .thing("trex")
+        case "cutout": return .cutout
+        case "camera", "camera-hint", "camera-picked", "camera-film": return .camera(.open)
+        case "camera-dance": return .camera(.scene("dance"))
+        case "camera-sharks": return .camera(.scene("sharks"))
+        case "camera-snow": return .camera(.scene("snow"))
+        case "camera-fit", "camera-allsizes": return .camera(.fit("beds"))
+        case "camera-balloon": return .camera(.thing(Cutouts.shared.all.first?.with(.balloon).model ?? "shiba"))
+        case "camera-cutout": return .camera(.thing(Cutouts.shared.all.first?.model ?? "shiba"))
+        default: break
+        }
         guard let id = featuredRoom else { return .none }
         switch screen {
         case "room3d", "decorate", "comparebeds3d": return .room(id, .model)
