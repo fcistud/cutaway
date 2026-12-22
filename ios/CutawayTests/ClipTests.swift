@@ -5,7 +5,7 @@ import XCTest
 
 /// Makes the short videos used on the website and in the App Store preview, with the app's own stage and exporter:
 /// the scenes played on the example clip, frame by frame, so they come out smooth however slow the computer is.
-/// And a sheet of stills of every scene, for checking by eye that each fits an upright picture from start to end.
+/// And a sheet of stills of every scene, to check by eye that each fits an upright picture from start to end.
 /// Only runs when asked to (CUTAWAY_CLIPS_OUT); see the "clips" job in .github/workflows/ios.yml.
 final class ClipTests: XCTestCase {
     private struct Clip {
