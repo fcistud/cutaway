@@ -49,17 +49,18 @@ protocol LiveCamera: AnyObject {
 final class ClipCamera: NSObject, LiveCamera {
     let data: ShotData
     private let folder: URL
-    let view: UIView
     let stageView: SCNView
     private let player: AVPlayer
+    private let backdrop: Backdrop?
     private let eye = SCNNode()
     private var filming = false
     private var target: (folder: URL, name: String, units: UnitSystem)?
     private var ended: NSObjectProtocol?
 
+    var view: UIView { stageView }
     var floorY: Float? { data.floorY }
     var shelves: [StageShelf] { data.shelves }
-    var walls: [StageWall] { exampleWalls }
+    let walls: [StageWall]
     var hasMicrophone: Bool { false }
     var maxSeconds: Double { data.duration }
 
@@ -69,17 +70,18 @@ final class ClipCamera: NSObject, LiveCamera {
         clip.isMuted = true
         clip.actionAtItemEnd = .none
         let scn = SCNView(frame: .zero)
-        scn.backgroundColor = .clear
-        scn.isOpaque = false
+        scn.backgroundColor = .black
         scn.scene = stage.scene
         scn.antialiasingMode = .multisampling4X
         scn.rendersContinuously = true
         scn.autoenablesDefaultLighting = false
+        ScreenshotMode.ease(scn)
         folder = source
         data = d
         player = clip
         stageView = scn
-        view = ClipView(player: clip, overlay: scn)
+        backdrop = Backdrop(player: clip, scene: stage.scene)
+        walls = ClipCamera.walls(source, floorY: d.floorY)
         super.init()
         let cam = SCNCamera()
         cam.zNear = 0.02
@@ -100,8 +102,8 @@ final class ClipCamera: NSObject, LiveCamera {
 
     deinit { if let e = ended { NotificationCenter.default.removeObserver(e) } }
 
-    /// The example room's back wall, so sizes have something to stand against.
-    private var exampleWalls: [StageWall] {
+    /// The example room's walls, for things to stand against and stay inside.
+    private static func walls(_ folder: URL, floorY: Float) -> [StageWall] {
         guard let raw = try? Data(contentsOf: folder.appendingPathComponent("camera.json")),
               let info = try? JSONSerialization.jsonObject(with: raw) as? [String: Any],
               let room = info["room"] as? [String: Any], let corners = room["corners"] as? [[Double]], corners.count > 2 else { return [] }
@@ -112,20 +114,21 @@ final class ClipCamera: NSObject, LiveCamera {
             let a = p[i], b = p[(i + 1) % p.count], c = (a + b) / 2, along = simd_normalize(b - a)
             var n = SIMD2<Float>(-along.y, along.x)
             if simd_dot(n, middle - c) < 0 { n = -n }
-            return StageWall(centre: SIMD3<Float>(c.x, data.floorY + 1.2, c.y), normal: n, width: simd_length(b - a))
+            return StageWall(centre: SIMD3<Float>(c.x, floorY + 1.2, c.y), normal: n, width: simd_length(b - a))
         }
     }
 
     func start(microphone: Bool) {
         // App Store pictures are taken at the clip's best moment, not wherever it has got to
         if ScreenshotMode.on, ScreenshotMode.screen != "camera-film" {
-            player.seek(to: CMTime(seconds: 2.6, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+            player.seek(to: CMTime(seconds: ExampleShot.still, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
         } else { player.play() }
     }
     func stop() { player.pause() }
 
+    /// When the picture that's showing was filmed.
     private var time: Double {
-        let t = player.currentTime().seconds
+        let t = backdrop?.time ?? player.currentTime().seconds
         return t.isFinite ? max(0, min(t, data.duration)) : 0
     }
 
@@ -138,9 +141,11 @@ final class ClipCamera: NSObject, LiveCamera {
     }
 
     func now() -> LiveMoment? {
+        backdrop?.advance()
         let t = time
-        guard let f = data.frame(at: t), view.bounds.width > 0 else { return nil }
+        guard backdrop == nil || backdrop?.time != nil, let f = data.frame(at: t), view.bounds.width > 0 else { return nil }
         let size = view.bounds.size, c = crop
+        backdrop?.frame(c, of: data.size)
         let sx = Float(size.width / c.width), sy = Float(size.height / c.height)
         eye.simdTransform = f.transform
         eye.camera?.projectionTransform = SCNMatrix4(ShotData.projection(fx: f.fx * sx, fy: f.fy * sy, cx: (f.cx - Float(c.minX)) * sx,
@@ -187,43 +192,5 @@ final class ClipCamera: NSObject, LiveCamera {
         } catch { done(.failure(error)) }
     }
 
-    func photo() -> UIImage? {
-        let gen = AVAssetImageGenerator(asset: AVURLAsset(url: data.video))
-        gen.appliesPreferredTrackTransform = true
-        gen.requestedTimeToleranceBefore = .zero
-        gen.requestedTimeToleranceAfter = CMTime(value: 1, timescale: 15)
-        guard let still = try? gen.copyCGImage(at: CMTime(seconds: time, preferredTimescale: 600), actualTime: nil) else { return nil }
-        let overlay = stageView.snapshot(), size = overlay.size, c = crop
-        let k = size.width / c.width
-        return UIGraphicsImageRenderer(size: size).image { _ in
-            UIImage(cgImage: still).draw(in: CGRect(x: -c.minX * k, y: -c.minY * k, width: data.size.width * k, height: data.size.height * k))
-            overlay.draw(in: CGRect(origin: .zero, size: size))
-        }
-    }
-
-    private final class ClipView: UIView {
-        private let picture = AVPlayerLayer()
-        private let overlay: SCNView
-
-        init(player: AVPlayer, overlay: SCNView) {
-            self.overlay = overlay
-            super.init(frame: .zero)
-            backgroundColor = .black
-            clipsToBounds = true
-            picture.player = player
-            picture.videoGravity = .resizeAspectFill
-            layer.addSublayer(picture)
-            addSubview(overlay)
-        }
-
-        required init?(coder: NSCoder) { fatalError() }
-
-        override func layoutSubviews() {
-            super.layoutSubviews()
-            CATransaction.begin(); CATransaction.setDisableActions(true)
-            picture.frame = bounds
-            CATransaction.commit()
-            overlay.frame = bounds
-        }
-    }
+    func photo() -> UIImage? { stageView.snapshot() }
 }

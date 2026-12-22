@@ -10,12 +10,12 @@ struct OnboardingView: View {
             HeroVideoView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .ignoresSafeArea(edges: .top)
-                .overlay(alignment: .bottomLeading) {
+                .overlay(alignment: .topLeading) {
                     VStack(alignment: .leading, spacing: 0) {
-                        TapeLabel(text: "This isn't really", size: 40)
-                        TapeLabel(text: "in the room.", size: 40).offset(x: 16, y: -4)
+                        TapeLabel(text: "This isn't really", size: 42)
+                        TapeLabel(text: "in the room.", size: 42).offset(x: 16, y: -4)
                     }
-                    .padding(.leading, -6).padding(.bottom, 22)
+                    .padding(.leading, -6).padding(.top, 14)
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
                 }

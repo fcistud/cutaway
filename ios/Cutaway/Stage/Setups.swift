@@ -56,7 +56,7 @@ struct StageSetup: Identifiable, Hashable {
             Part(model: "clownfish", x: 0.2, y: -0.4, size: 0.22, lift: 1.25, after: 0.9, script: [.mind(.circle(SIMD2(0, 0), 0.5, 1))]),
             Part(model: "blue-tang", x: -0.3, y: 0.2, size: 0.24, lift: 1.05, after: 1.1, script: [.mind(.circle(SIMD2(0, 0), 0.7, 1))]),
         ]),
-        StageSetup(id: "puppies", title: "Everyone wants a walk", line: "Four dogs and a fox who won't leave your side", distance: 2.0,
+        StageSetup(id: "puppies", title: "Puppy pile", line: "Four dogs and a fox who won't leave your side", distance: 2.0,
                    cover: ["shiba", "husky", "fox"], parts: [
             Part(model: "shiba", x: -0.5, y: 0.6, script: [.act("act"), .mind(.follow)]),
             Part(model: "husky", x: 0.6, y: 0.8, after: 0.2, script: [.act("jump"), .mind(.follow)]),

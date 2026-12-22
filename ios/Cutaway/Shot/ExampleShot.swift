@@ -15,6 +15,9 @@ enum ExampleShot {
         return t
     }
 
+    /// The moment pictures show: its mouth at its widest, the camera on it.
+    static let still = 3.03
+
     static func prepare(_ store: RoomStore) -> URL? {
         let dest = store.shotsDir.appendingPathComponent(folderName, isDirectory: true)
         if FileManager.default.fileExists(atPath: dest.appendingPathComponent("camera.json").path) { return dest }

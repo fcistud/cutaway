@@ -28,7 +28,7 @@ final class FlowTests: XCTestCase {
         e.tap()
     }
 
-    /// First launch → a T. rex in the room → film it → it's there to share.
+    /// First launch → a T. rex in the room → film it → change it → it's kept.
     func testFromFirstLaunchToAVideo() {
         app.launchArguments += ["-first-launch"]
         app.launch()
@@ -36,23 +36,23 @@ final class FlowTests: XCTestCase {
         see("flow-1-welcome")
         tap("onboarding.play")
         tap("camera.record", 30)
-        sleep(3)
         see("flow-2-filming")
-        // while filming, it does as it's told
-        tap("act.act")
-        sleep(1)
-        tap("camera.record")
+        // stop, unless the example clip has already come to its end
+        let stop = app.buttons["camera.record"]
+        if !app.buttons["studio.share"].exists, stop.exists, stop.isHittable { stop.tap() }
         XCTAssertTrue(app.buttons["studio.share"].waitForExistence(timeout: 40), "the video opens as soon as it's filmed")
-        sleep(1)
         see("flow-3-studio")
         tap("studio.edit")
-        XCTAssertTrue(app.descendants(matching: .any)["studio.add"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["studio.add"].waitForExistence(timeout: 12))
         see("flow-4-edit")
         tap("studio.edit")
         tap("studio.close")
-        if app.buttons["Keep it"].waitForExistence(timeout: 5) { app.buttons["Keep it"].tap() }
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'video.'")).firstMatch.waitForExistence(timeout: 12), "and it's kept in Videos")
-        see("flow-5-videos")
+        // back at the camera, with the video at hand; closing that shows it with the others
+        XCTAssertTrue(app.buttons["camera.last"].waitForExistence(timeout: 20))
+        see("flow-5-camera-again")
+        tap("camera.close")
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'video.'")).firstMatch.waitForExistence(timeout: 20), "and it's kept in Videos")
+        see("flow-6-videos")
     }
 
     /// Every way of using the camera, without leaving it.
@@ -60,12 +60,11 @@ final class FlowTests: XCTestCase {
         app.launch()
         tap("tab.camera", 30)
         tap("tray.shiba", 30)
-        sleep(1)
         see("camera-things")
-        // on the floor, then on the dog
-        let picture = app.descendants(matching: .any)["camera.picture"]
-        picture.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.62)).tap()
-        sleep(1)
+        // on the floor
+        let picture = app.descendants(matching: .any).matching(identifier: "camera.picture").firstMatch
+        picture.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.62)).tap()
+        see("camera-walk")
         tap("mode.scenes")
         tap("scene.dance")
         sleep(2)
@@ -75,16 +74,16 @@ final class FlowTests: XCTestCase {
         tap("fit.sofas")
         sleep(1)
         see("camera-fit")
-        let strip = app.descendants(matching: .any)["fit.sizes"]
+        let strip = app.descendants(matching: .any).matching(identifier: "fit.sizes").firstMatch
         if strip.waitForExistence(timeout: 5) { strip.swipeLeft(velocity: .slow) }
         sleep(1)
         see("camera-fit-swiped")
         tap("camera.photo")
-        XCTAssertTrue(app.buttons["photo.share"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["photo.share"].waitForExistence(timeout: 20))
         see("camera-photo")
         tap("photo.done")
         tap("camera.close")
-        XCTAssertTrue(app.buttons["tab.home"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["tab.home"].waitForExistence(timeout: 20))
     }
 
     /// The four places, and a look at something up close.

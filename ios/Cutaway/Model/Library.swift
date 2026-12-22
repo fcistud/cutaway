@@ -182,3 +182,42 @@ enum ModelShapes {
         UserDefaults.standard.set(cache, forKey: key)
     }
 }
+
+extension LibraryItem {
+    /// Something true about it, with the sizes in it the way you read them.
+    func fact(in units: UnitSystem) -> String? { fact.map { FactSizes.write($0, units) } }
+}
+
+/// Facts keep their sizes in braces, "{8 to 9 m} long", so that they can be shown in feet as well.
+enum FactSizes {
+    static func write(_ s: String, _ units: UnitSystem) -> String {
+        var out = "", rest = Substring(s)
+        while let a = rest.firstIndex(of: "{"), let b = rest[a...].firstIndex(of: "}") {
+            out += rest[..<a]
+            out += size(String(rest[rest.index(after: a)..<b]), units)
+            rest = rest[rest.index(after: b)...]
+        }
+        return out + rest
+    }
+
+    static func size(_ s: String, _ units: UnitSystem) -> String {
+        var parts = s.split(separator: " ").map(String.init)
+        guard units == .imperial, let unit = parts.popLast() else { return s }
+        let to: (each: Double, name: String)
+        switch unit {
+        case "km": to = (0.6214, "miles")
+        case "m": to = (3.2808, "ft")
+        case "cm": to = (0.3937, "in")
+        case "mm": to = (0.03937, "in")
+        default: return s
+        }
+        let words = parts.map { p -> String in
+            guard let v = Double(p) else { return p }
+            let x = v * to.each
+            // whole feet and miles, half inches, and tenths for the very small
+            let r = to.name != "in" ? x.rounded() : (x < 1 ? (x * 10).rounded() / 10 : (x * 2).rounded() / 2)
+            return r == r.rounded() ? String(Int(r)) : String(r)
+        }
+        return (words + [to.name]).joined(separator: " ")
+    }
+}

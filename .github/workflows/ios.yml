@@ -80,6 +80,10 @@ jobs:
             CODE_SIGNING_ALLOWED=NO test 2>&1 | tee taps.log \
             | grep -E "error:|Test Case .*(passed|failed)|Executed|TEST (SUCCEEDED|FAILED)|ACCESSIBILITY|Fatal error|Crash" || true
           grep -q "TEST SUCCEEDED" taps.log
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: taps-log, path: ios/taps.log, if-no-files-found: ignore }
       - name: Keep the pictures
         if: always() && github.event_name == 'push'
         continue-on-error: true

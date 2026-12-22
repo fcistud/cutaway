@@ -181,7 +181,7 @@ struct ThingSheet: View {
                     if let l = lib, l.real != nil {
                         Picker("Size", selection: $real) { Text("Room size").tag(false); Text("Real size").tag(true) }.pickerStyle(.segmented)
                     }
-                    if let f = lib?.fact { Text(f).font(.body).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                    if let f = lib?.fact(in: units) { Text(f).font(.body).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
                     if let p = product, let shop = p.shop {
                         Text([p.price, shop].compactMap { $0 }.joined(separator: " from ")).font(.body).foregroundStyle(.secondary)
                     }

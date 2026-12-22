@@ -1,6 +1,7 @@
 import Foundation
 import AVFoundation
 import PDFKit
+import SceneKit
 import SwiftUI
 
 /// For App Store pictures and design checks in the Simulator. Launched with `-screenshots <screen>`, the app forgets
@@ -28,6 +29,16 @@ enum ScreenshotMode {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
         return args[i + 1]
+    }
+
+    /// The tests that tap through the app run on computers that draw slowly: they ask for fewer, plainer pictures.
+    static let framesPerSecond: Int? = ProcessInfo.processInfo.arguments.contains("-uitest") ? 10 : nil
+
+    @MainActor static func ease(_ v: SCNView) {
+        guard let f = framesPerSecond else { return }
+        v.preferredFramesPerSecond = f
+        v.antialiasingMode = .none
+        v.contentScaleFactor = 1
     }
 
     /// For the tests that tap through the app: a clean slate, with or without the welcome screen.
@@ -102,12 +113,13 @@ enum ScreenshotMode {
         }
         if screen == "decorate" {
             // a dog, a dinosaur, a tree and two plants, in the flat's open floor (its own coordinates, metres)
-            for (id, x, y, a) in [("christmas-tree", 0.25, -1.85, 0.0), ("shiba", -1.05, -0.95, 0.9), ("raptor", -1.55, -1.65, 2.3),
-                                  ("plant-monstera", -2.4, -2.0, 0.3), ("lamp-floor", -2.45, 1.5, 0.0), ("plant-leafy", 0.65, 2.0, 0.0)] {
+            for (id, x, y, a, k) in [("christmas-tree", 0.32, -1.72, 0.0, 0.9), ("shiba", -0.3, -0.95, 0.7, 1.0), ("raptor", -1.2, -1.45, 1.35, 0.72),
+                                     ("plant-monstera", -2.28, -1.88, 0.3, 0.75), ("lamp-floor", -2.4, 1.55, 0.0, 1.0), ("plant-leafy", 0.55, 1.05, 0.0, 0.7)] {
                 guard let lib = Library.item(id) else { continue }
                 var it = Item.from(lib)
                 it.centre = Pt(x: x, y: y)
                 it.angle = a
+                it.width *= k; it.depth *= k; it.height *= k
                 flat.items.append(it)
             }
         }
@@ -132,7 +144,7 @@ enum ScreenshotMode {
     static var exampleCutout: Cutout? { screen == "cutout" ? Cutouts.shared.all.first?.with(.balloon) : nil }
 
     /// Pictures can't wait for a clip to play: the moment to show.
-    static func stillTime(in seconds: Double) -> Double { min(2.6, seconds * 0.8) }
+    static func stillTime(in seconds: Double) -> Double { min(ExampleShot.still, seconds * 0.8) }
 
     /// Cutouts of two library models, drawn plainly, as a photo of a dog would come out.
     private static func makeCutouts() {
@@ -182,7 +194,7 @@ enum ScreenshotMode {
         case "camera-dance": return .camera(.scene("dance"))
         case "camera-sharks": return .camera(.scene("sharks"))
         case "camera-snow": return .camera(.scene("snow"))
-        case "camera-fit", "camera-allsizes": return .camera(.fit("beds"))
+        case "camera-fit", "camera-allsizes": return .camera(.fit("sofas"))
         case "camera-balloon": return .camera(.thing(Cutouts.shared.all.first?.with(.balloon).model ?? "shiba"))
         case "camera-cutout": return .camera(.thing(Cutouts.shared.all.first?.model ?? "shiba"))
         default: break

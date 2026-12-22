@@ -40,7 +40,8 @@ final class ShotEditorModel: NSObject, ObservableObject, Identifiable {
     let crop: CGRect
     weak var scnView: SCNView?
     var viewSize: CGSize = .zero
-    private var link: CADisplayLink?
+    private var backdrop: Backdrop?
+    private var pulse: Pulse?
     private var job: Task<Void, Never>?
     private var mixing: Task<Void, Never>?
     private var voice: [Float]?
@@ -61,7 +62,15 @@ final class ShotEditorModel: NSObject, ObservableObject, Identifiable {
         player.replaceCurrentItem(with: AVPlayerItem(url: d.video))
         player.actionAtItemEnd = .pause
         player.isMuted = true
+        backdrop = Backdrop(player: player, scene: shot.scene)
+        backdrop?.frame(crop, of: d.size)
         apply()
+    }
+
+    /// There's a view to draw in: start watching for pictures.
+    func wake() {
+        if pulse == nil { pulse = Pulse { [weak self] _ in self?.tick() } }
+        refresh()
     }
 
     private func apply() {
@@ -77,10 +86,10 @@ final class ShotEditorModel: NSObject, ObservableObject, Identifiable {
         ShotThumbs.shared.forget(folder)
     }
 
+    /// The stage as it was when the picture that's showing was filmed.
     func refresh() {
         guard viewSize.width > 0 else { return }
-        shot.update(time: time, size: viewSize, crop: crop)
-        scnView?.sceneTime = time
+        shot.update(time: min(data.duration, backdrop?.time ?? time), size: viewSize, crop: crop)
     }
 
     // MARK: things
@@ -145,24 +154,22 @@ final class ShotEditorModel: NSObject, ObservableObject, Identifiable {
         if time >= data.duration - 0.05 { seek(0) }
         playing = true
         player.play()
-        let l = CADisplayLink(target: self, selector: #selector(tick))
-        l.add(to: .main, forMode: .common)
-        link = l
     }
 
     func pause() {
         playing = false
         player.pause()
-        link?.invalidate()
-        link = nil
     }
 
-    @objc private func tick() {
-        let t = player.currentTime().seconds
-        if t.isFinite { clock.time = min(t, data.duration) }
-        refresh()
-        // goes round and round
-        if time >= data.duration - 0.03 || player.timeControlStatus == .paused { seek(0); player.play() }
+    private func tick() {
+        let fresh = backdrop?.advance() ?? true
+        if playing {
+            let t = player.currentTime().seconds
+            if t.isFinite { clock.time = min(backdrop?.time ?? t, data.duration) }
+            // goes round and round
+            if t >= data.duration - 0.03 || player.timeControlStatus == .paused { player.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero); player.play() }
+        }
+        if fresh { refresh() }
     }
 
     // MARK: sound
@@ -251,6 +258,8 @@ final class ShotEditorModel: NSObject, ObservableObject, Identifiable {
 
     func close() {
         pause()
+        pulse?.stop()
+        pulse = nil
         mixing?.cancel()
         job?.cancel()
         save()

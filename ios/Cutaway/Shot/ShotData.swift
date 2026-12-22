@@ -79,6 +79,13 @@ struct ShotData {
                 shelves.append(StageShelf(centre: SIMD3<Float>(n("x"), n("y"), n("z")), width: n("w"), depth: n("d"), yaw: n("yaw")))
             }
         }
+        // the example room's furniture, whose numbers are Blender's: z up, and y the other way
+        if info["room"] != nil {
+            for t in info["things"] as? [[String: Any]] ?? [] {
+                guard let c = (t["centre"] as? [Double])?.map(Float.init), let s = (t["size"] as? [Double])?.map(Float.init), c.count == 3, s.count == 3 else { continue }
+                shelves.append(StageShelf(centre: SIMD3<Float>(c[0], c[2] + s[2] / 2 + 0.004, -c[1]), width: s[0], depth: s[1], yaw: Float(t["rz"] as? Double ?? 0)))
+            }
+        }
         let people = folder.appendingPathComponent(People.file)
         return ShotData(fps: fps, size: size, frames: frames, floorY: floorY, occluder: occluder, video: video, shelves: shelves,
                         people: FileManager.default.fileExists(atPath: people.path) ? people : nil, scanned: info["room"] == nil)

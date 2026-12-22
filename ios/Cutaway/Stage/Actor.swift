@@ -38,6 +38,8 @@ struct StageWorld {
     /// The way the camera points, flattened onto the floor.
     var looking = SIMD2<Float>(0, -1)
     var others: [(id: UUID, at: SIMD2<Float>, radius: Float)] = []
+    /// Walls and furniture.
+    var space = StageSpace()
 
     var you: SIMD2<Float> { SIMD2<Float>(camera.x, camera.z) }
 }
@@ -155,6 +157,8 @@ final class StageActor {
     /// How much floor it takes up.
     var radius: Float { max(0.12, max(shape.x, shape.y) * size * 0.34) }
     var length: Float { shape.y * size }
+    /// The room it needs.
+    var body: StageSpace.Body { StageSpace.Body(halfWidth: shape.x * size / 2, halfLength: shape.y * size / 2, height: shape.z * size, lift: lift) }
 
     private func random() -> Float {
         dice ^= dice << 13; dice ^= dice >> 7; dice ^= dice << 17
@@ -182,6 +186,8 @@ final class StageActor {
 
     func go(to p: SIMD2<Float>, run: Bool = false) {
         script = []
+        sent = nil
+        squeezing = false
         acting = nil
         waiting = 0
         mind = .go(p, run: run)
@@ -265,10 +271,22 @@ final class StageActor {
         }
 
         var wanted: Float = 0
-        if let g = goal, !busy {
-            let to = g - at, d = simd_length(to)
+        let was = at
+        // room to walk in, unless it's stuck: then it squeezes past
+        var space = world.space
+        if squeezing { space.blocks = [] }
+        if let asked = goal, !busy {
+            if near == 0 {
+                route = [asked]
+            } else if sent == nil || simd_length(sent!.asked - asked) > 0.2 || age - sent!.when > 1.5 {
+                // not into a wall or onto the bed; and round whatever is in the way
+                sent = (asked, age)
+                route = space.path(from: at, to: space.goal(asked, from: at, body), body)
+            }
+            while route.count > 1, simd_length(route[0] - at) < 0.16 + 0.1 * size { route.removeFirst() }
+            let to = (route.first ?? asked) - at, d = simd_length(to) + (route.count > 1 ? 1 : 0)
             if d <= near {
-                if case .go = mind { mind = .stay; if !script.isEmpty { next() } }
+                arrive()
             } else {
                 let heading = atan2(to.x, to.y), off = abs(Heading.wrap(heading - yaw))
                 let agile = max(1.6, min(6, 2.0 + 1.6 / max(0.15, size)))
@@ -289,6 +307,14 @@ final class StageActor {
                 if d > 1e-3, d < room { by += gap / d * min(0.6 * dt, room - d) }
             }
             at += by
+            // room for its body, eased so that it never jumps
+            at += space.push(body, at: at, yaw: yaw) * min(1, dt * 7)
+        }
+        // getting nowhere? Try the next corner, then squeeze past, then leave it at that
+        if near > 0, wanted > 0.05, speed > 0.3 * wanted, simd_length(at - was) < 0.35 * speed * dt { stuck += dt } else { stuck = max(0, stuck - dt * 0.5) }
+        if stuck > 0.5 {
+            stuck = 0
+            if route.count > 1 { route.removeFirst() } else if squeezing { arrive() } else { squeezing = true; sent = nil }
         }
 
         // which animation that calls for
@@ -331,6 +357,27 @@ final class StageActor {
         return events
     }
     private var target: SIMD2<Float>?
+
+    // the way there: the corners still to go round, then the place itself
+    private var route: [SIMD2<Float>] = []
+    private var sent: (asked: SIMD2<Float>, when: Float)?
+    private var stuck: Float = 0
+    private var squeezing = false
+
+    /// It's where it was going, or as near as it can get.
+    private func arrive() {
+        route = []
+        sent = nil
+        squeezing = false
+        switch mind {
+        case .go:
+            mind = .stay
+            if !script.isEmpty { next() }
+        case .wander: target = at
+        default: break
+        }
+    }
+
     /// Seconds it takes to drop in.
     static let fall: Float = 0.34
 

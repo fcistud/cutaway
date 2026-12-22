@@ -167,16 +167,20 @@ enum PlanDrawing {
             p.closeSubpath()
             let colour: Color = g.verdict == .doesNotFit || g.verdict == .blocks ? .red : ink
             ctx.stroke(p, with: .color(colour.opacity(0.9)), style: StrokeStyle(lineWidth: 1.4, dash: [5, 4]))
-            // each name just outside its own front edge, one line further out per size, so sizes whose edges are
-            // close together (a king and a super king) don't print over each other
-            let out = Double((9 + 13 * CGFloat(i)) / f.scale)
+            // a bigger size's name is just outside its own front edge, one line further out per size, so sizes whose
+            // edges are close together (a king and a super king) don't print over each other; a smaller one's is just
+            // inside its edge, on the size being tried
+            let chosen = room.items.first { $0.id == style.selected }
+            let within = chosen.map { g.item.width * g.item.depth < $0.width * $0.depth } ?? false
+            let before = style.ghosts.prefix(i).filter { o in within == (chosen.map { o.item.width * o.item.depth < $0.width * $0.depth } ?? false) }.count
+            let out = Double((within ? -9 : 9) + (within ? -13 : 13) * CGFloat(before)) / Double(f.scale)
             let edge = g.item.centre + g.item.front * (g.item.depth / 2 + out)
             let at = f.point(edge)
             let deg = upright(g.item.angle)
             ctx.drawLayer { l in
                 l.translateBy(x: at.x, y: at.y)
                 l.rotate(by: .degrees(deg))
-                l.draw(Text(g.label).font(.system(size: 10, weight: .semibold)).foregroundColor(colour), at: .zero, anchor: .center)
+                l.draw(Text(g.label).font(.system(size: 10, weight: .semibold)).foregroundColor(within ? Theme.ink : colour), at: .zero, anchor: .center)
             }
         }
         // the space on each side of the selected thing, as dimension lines
@@ -202,16 +206,24 @@ enum PlanDrawing {
         // names of things, on top
         for (it, fit) in names {
             let deg = upright(it.width >= it.depth ? it.angle : it.angle + .pi / 2)
-            let fontSize = min(13, max(9, fit / 6.5))
+            let fontSize = min(13, max(9, fit / 6.5)), across = CGFloat(min(it.width, it.depth)) * f.scale
+            func set(_ t: String) -> GraphicsContext.ResolvedText {
+                ctx.resolve(Text(t).font(.system(size: fontSize, weight: .semibold)).foregroundColor(it.planned ? Theme.ink : ink.opacity(0.75)))
+            }
+            func width(_ t: GraphicsContext.ResolvedText) -> CGFloat { t.measure(in: CGSize(width: 1000, height: 100)).width }
+            // "Chest of drawers" goes on two lines in a narrow box, and is left out if it still doesn't fit
+            var lines = [set(it.label)]
+            if width(lines[0]) > fit - 4, across > fontSize * 2.5, let two = halves(it.label) { lines = [set(two.0), set(two.1)] }
+            if !it.planned, it.id != style.selected, lines.map(width).max() ?? 0 > fit { continue }
             let c = f.point(it.centre)
             ctx.drawLayer { l in
                 l.translateBy(x: c.x, y: c.y)
                 l.rotate(by: .degrees(deg))
-                l.draw(Text(it.label).font(.system(size: fontSize, weight: .semibold)).foregroundColor(it.planned ? Theme.ink : ink.opacity(0.75)), at: .zero, anchor: .center)
+                for (i, t) in lines.enumerated() { l.draw(t, at: CGPoint(x: 0, y: (CGFloat(i) - CGFloat(lines.count - 1) / 2) * fontSize * 1.15), anchor: .center) }
             }
         }
         // the floor area, in the spot furthest from walls and furniture
-        if style.labels, style.area, room.floor.count >= 3, let spot = roomiestSpot(room) {
+        if style.labels, style.area, style.selected == nil, room.floor.count >= 3, let spot = roomiestSpot(room) {
             ctx.draw(Text(Fmt.area(room.floorArea, style.units)).font(Theme.numbers(22)).foregroundColor(ink), at: f.point(spot), anchor: .center)
         }
         if style.scaleBar {
@@ -225,6 +237,13 @@ enum PlanDrawing {
             ctx.stroke(bar, with: .color(ink), lineWidth: 1.4)
             ctx.draw(Text(style.units == .imperial ? "3 ft" : "1 m").font(Theme.heading(13)).foregroundColor(ink), at: CGPoint(x: x0 + px + 8, y: y0), anchor: .leading)
         }
+    }
+
+    /// A name split in two at the space nearest its middle.
+    private static func halves(_ s: String) -> (String, String)? {
+        let middle = s.count / 2
+        guard let cut = s.indices.filter({ s[$0] == " " }).min(by: { abs(s.distance(from: s.startIndex, to: $0) - middle) < abs(s.distance(from: s.startIndex, to: $1) - middle) }) else { return nil }
+        return (String(s[..<cut]), String(s[s.index(after: cut)...]))
     }
 
     /// Degrees for text running along `radians`, turned so it never reads upside down.

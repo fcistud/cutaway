@@ -25,6 +25,8 @@ private struct CameraScreen: View {
     @State private var library = false
     @State private var cutting = false
     @State private var ownSize = false
+    /// Something has been filmed since the camera opened, so closing it goes to Videos.
+    @State private var filmed = false
     @Environment(\.scenePhase) private var phase
 
     init(model: CameraModel, stage: LiveStage, onClose: @escaping (Bool) -> Void) {
@@ -90,11 +92,9 @@ private struct CameraScreen: View {
         .sheet(item: $model.picture) { p in PhotoReview(image: p.image) }
         .fullScreenCover(item: $model.review) { m in
             StudioView(model: m, fresh: true) { end in
+                if end == .kept { filmed = true }
                 model.review = nil
-                switch end {
-                case .again: model.resume()
-                case .finished: model.close(); onClose(true)
-                }
+                model.resume()
             }
             .environmentObject(store)
         }
@@ -108,7 +108,7 @@ private struct CameraScreen: View {
 
     private var topBar: some View {
         HStack(alignment: .top) {
-            FinderButton(symbol: "xmark", label: "Close camera") { model.close(); onClose(false) }
+            FinderButton(symbol: "xmark", label: "Close camera") { model.close(); onClose(filmed) }
                 .opacity(model.recording ? 0 : 1)
                 .accessibilityIdentifier("camera.close")
             Spacer()
@@ -219,8 +219,11 @@ private struct CameraScreen: View {
             HStack {
                 Group {
                     if model.recording || model.saving { Color.clear } else if let last = store.shots.first {
-                        Button { model.pause(); model.review = ShotEditorModel(folder: last.folder) } label: { ShotThumb(shot: last).frame(width: 46, height: 46).clipShape(Rectangle()) .overlay(Rectangle().strokeBorder(.white, lineWidth: 2)) }
-                            .accessibilityLabel("Your last video")
+                        Button { model.pause(); model.review = ShotEditorModel(folder: last.folder) } label: {
+                            ShotThumb(shot: last).frame(width: 46, height: 46).clipped().overlay(Rectangle().strokeBorder(.white, lineWidth: 2)).contentShape(Rectangle())
+                        }
+                        .accessibilityLabel("Your last video")
+                        .accessibilityIdentifier("camera.last")
                     } else { Color.clear }
                 }
                 .frame(width: 64, height: 64)

@@ -73,7 +73,7 @@ final class ShotScene: StageScene {
         for thing in things { show(thing.id, thing.pose(at: t)) }
         effects.update(time: Float(t), camera: f.transform)
         let chosen = showHelpers ? things.first { $0.id == selected } : nil
-        if chosen == nil { hideRing() }
+        if chosen == nil { hideCorners() }
         if let c = chosen, c.moves, let tx = c.toX, let tz = c.toZ {
             target.isHidden = false
             target.simdPosition = SIMD3<Float>(tx, floorY + 0.11, tz)

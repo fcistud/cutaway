@@ -15,7 +15,6 @@ struct ShotStageView: UIViewRepresentable {
     final class Stage: UIView, UIGestureRecognizerDelegate {
         let model: ShotEditorModel
         var editing = false
-        private let picture = AVPlayerLayer()
         private let scn = SCNView(frame: .zero, options: [SCNView.Option.preferredRenderingAPI.rawValue: SCNRenderingAPI.metal.rawValue])
 
         init(model: ShotEditorModel) {
@@ -23,18 +22,14 @@ struct ShotStageView: UIViewRepresentable {
             super.init(frame: .zero)
             backgroundColor = .black
             clipsToBounds = true
-            picture.player = model.player
-            picture.videoGravity = .resizeAspectFill
-            picture.masksToBounds = true
-            layer.addSublayer(picture)
-            scn.backgroundColor = .clear
-            scn.isOpaque = false
+            scn.backgroundColor = .black
             scn.scene = model.shot.scene
             scn.pointOfView = model.shot.camera
             scn.antialiasingMode = .multisampling4X
             scn.rendersContinuously = true
             scn.isPlaying = false
             scn.autoenablesDefaultLighting = false
+            ScreenshotMode.ease(scn)
             addSubview(scn)
             model.scnView = scn
             let tap = UITapGestureRecognizer(target: self, action: #selector(tapped(_:)))
@@ -52,13 +47,11 @@ struct ShotStageView: UIViewRepresentable {
             let v = model.crop.size
             guard v.width > 0, bounds.width > 0, bounds.height > 0 else { return }
             let k = min(bounds.width / v.width, bounds.height / v.height)
-            let r = CGRect(x: (bounds.width - v.width * k) / 2, y: (bounds.height - v.height * k) / 2, width: v.width * k, height: v.height * k)
-            CATransaction.begin(); CATransaction.setDisableActions(true)
-            picture.frame = r
-            CATransaction.commit()
+            // from the top edge down, where the camera's picture was, so nothing moves when you stop filming
+            let r = CGRect(x: (bounds.width - v.width * k) / 2, y: min(v.height > v.width ? 0 : .greatestFiniteMagnitude, (bounds.height - v.height * k) / 2), width: v.width * k, height: v.height * k)
             scn.frame = r
             model.viewSize = r.size
-            model.refresh()
+            model.wake()
         }
 
         func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
@@ -84,7 +77,7 @@ struct ShotStageView: UIViewRepresentable {
 
 /// Your video, playing: share it, save it, or change what's in it.
 struct StudioView: View {
-    enum End { case again, finished }
+    enum End { case kept, deleted }
     enum Tool: String, CaseIterable, Identifiable {
         case things, weather, sound
         var id: String { rawValue }
@@ -92,7 +85,7 @@ struct StudioView: View {
     }
 
     @StateObject private var model: ShotEditorModel
-    /// Just filmed: offers to film it again.
+    /// Just filmed: closing it goes back to the camera.
     var fresh: Bool
     var onEnd: (End) -> Void
     @EnvironmentObject private var store: RoomStore
@@ -105,7 +98,7 @@ struct StudioView: View {
     @State private var wantsSave = false
     @State private var share: SharePayload?
     @State private var notice: String?
-    @State private var discarding = false
+    @State private var deleting = false
     @Environment(\.requestReview) private var requestReview
 
     init(model: ShotEditorModel, fresh: Bool = false, startEditing: Bool = false, onEnd: @escaping (End) -> Void) {
@@ -118,6 +111,23 @@ struct StudioView: View {
     private var units: UnitSystem { UnitSystem(rawValue: unitsRaw) ?? .metric }
 
     var body: some View {
+        GeometryReader { g in studio(top: g.safeAreaInsets.top) }
+        .background(Color.black.ignoresSafeArea())
+        .statusBarHidden(true)
+        .preferredColorScheme(.dark)
+        .sheet(isPresented: $adding) { LibrarySheet(funFirst: true) { model.add($0.id) }.tint(Theme.accent) }
+        .sheet(item: $share) { p in ActivityView(items: p.items) { shared() }.ignoresSafeArea() }
+        .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) { Button("OK", role: .cancel) {} }
+        .confirmationDialog("Delete this video?", isPresented: $deleting, titleVisibility: .visible) {
+            Button("Delete video", role: .destructive, action: delete)
+        } message: { Text("It can't be brought back. Copies you saved to Photos stay there.") }
+        .onAppear(perform: begin)
+        .onDisappear { model.close(); store.reloadShots() }
+        .onChange(of: model.render) { _, now in finish(now) }
+        .onChange(of: watermark) { _, _ in model.unmake() }
+    }
+
+    private func studio(top: CGFloat) -> some View {
         VStack(spacing: 0) {
             ZStack(alignment: .top) {
                 ShotStageView(model: model, editing: editing)
@@ -125,7 +135,7 @@ struct StudioView: View {
                     .accessibilityLabel("Your video" + (model.take.things.isEmpty ? "" : ", with " + model.take.things.map { StageModels.name($0.model) }.joined(separator: ", ")))
                     .accessibilityIdentifier("studio.picture")
                 HStack {
-                    FinderButton(symbol: "xmark", label: "Close") { fresh && !editing ? (discarding = true) : leave() }.accessibilityIdentifier("studio.close")
+                    FinderButton(symbol: fresh ? "chevron.left" : "xmark", label: fresh ? "Back to the camera" : "Close", action: leave).accessibilityIdentifier("studio.close")
                     Spacer()
                     Button { withAnimation(.easeInOut(duration: 0.2)) { editing.toggle(); model.selected = nil }; if !editing { model.play(); prepare() } } label: {
                         Text(editing ? "Done" : "Edit").font(Theme.heading(20, relativeTo: .headline))
@@ -136,7 +146,7 @@ struct StudioView: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("studio.edit")
                 }
-                .padding(12)
+                .padding(.horizontal, 12).padding(.top, max(12, top + 2))
                 if model.take.things.isEmpty && model.take.effects.isEmpty {
                     VStack {
                         Spacer()
@@ -162,19 +172,7 @@ struct StudioView: View {
             .frame(maxHeight: .infinity)
             if editing { editor } else { actions }
         }
-        .background(Color.black.ignoresSafeArea())
-        .preferredColorScheme(.dark)
-        .sheet(isPresented: $adding) { LibrarySheet(funFirst: true) { model.add($0.id) }.tint(Theme.accent) }
-        .sheet(item: $share) { p in ActivityView(items: p.items) { shared() }.ignoresSafeArea() }
-        .alert(notice ?? "", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) { Button("OK", role: .cancel) {} }
-        .confirmationDialog("Keep this video?", isPresented: $discarding, titleVisibility: .visible) {
-            Button("Keep it") { leave() }
-            Button("Delete it and film again", role: .destructive) { again(delete: true) }
-        } message: { Text("It's in Videos, so you can share it later.") }
-        .onAppear(perform: begin)
-        .onDisappear { model.close(); store.reloadShots() }
-        .onChange(of: model.render) { _, now in finish(now) }
-        .onChange(of: watermark) { _, _ in model.unmake() }
+        .ignoresSafeArea(edges: .top)
     }
 
     // MARK: after filming
@@ -186,10 +184,10 @@ struct StudioView: View {
                 .disabled(model.take == Take() )
                 .accessibilityIdentifier("studio.share")
             HStack(spacing: 0) {
-                if fresh { small("Film again", "arrow.counterclockwise") { again(delete: false) }.accessibilityIdentifier("studio.again") }
                 small(model.saved ? "Saved" : "Save to Photos", model.saved ? "checkmark" : "square.and.arrow.down") { wantsSave = true; prepare(); finish(model.render) }
                     .disabled(model.saved)
                     .accessibilityIdentifier("studio.save")
+                small("Delete", "trash") { model.pause(); deleting = true }.accessibilityIdentifier("studio.delete")
             }
         }
         .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 4)
@@ -349,12 +347,13 @@ struct StudioView: View {
     }
 
     private func shared() { ReviewAsk.good(requestReview) }
-    private func leave() { model.close(); onEnd(.finished) }
+    private func leave() { model.close(); onEnd(.kept) }
 
-    private func again(delete: Bool) {
+    private func delete() {
         model.close()
-        if delete, let s = store.shots.first(where: { $0.folder.lastPathComponent == model.folder.lastPathComponent }) { store.delete(s) }
-        onEnd(.again)
+        if let s = store.shots.first(where: { $0.folder.lastPathComponent == model.folder.lastPathComponent }) { store.delete(s) }
+        else { try? FileManager.default.removeItem(at: model.folder) }
+        onEnd(.deleted)
     }
 }
 

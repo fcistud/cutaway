@@ -24,82 +24,84 @@ enum Lead: String, CaseIterable, Identifiable {
 }
 
 /// The example clip playing in a loop with a T. rex walking through it: the first thing the video version shows.
-/// Drawn live, the way the editor draws it, so it is what you'll get.
+/// Drawn live, the way the camera and the editor draw it, so it is what you'll get.
 struct HeroVideoView: UIViewRepresentable {
     func makeUIView(context: Context) -> HeroStage { HeroStage() }
     func updateUIView(_ uiView: HeroStage, context: Context) {}
     static func dismantleUIView(_ uiView: HeroStage, coordinator: ()) { uiView.stop() }
 
     final class HeroStage: UIView {
-        private var data: ShotData?
         private var shot: ShotScene?
-        private let player = AVQueuePlayer()
-        private var looper: AVPlayerLooper?
-        private let playerLayer = AVPlayerLayer()
+        private var player: AVPlayer?
+        private var backdrop: Backdrop?
         private let scn = SCNView(frame: .zero)
-        private var link: CADisplayLink?
+        private var pulse: Pulse?
+        private var ended: NSObjectProtocol?
 
         init() {
             super.init(frame: .zero)
             backgroundColor = .black
             clipsToBounds = true
+            isAccessibilityElement = true
+            accessibilityLabel = "A video of a room with a dinosaur walking through it, added by Cutaway"
             guard let folder = Bundle.main.url(forResource: "Example", withExtension: nil), let d = ShotData.load(folder) else { return }
-            data = d
-            let s = ShotScene(data: d)
-            shot = s
+            let s = ShotScene(data: d), p = AVPlayer(url: d.video)
             s.set([ExampleShot.rex])
-            playerLayer.player = player
-            playerLayer.videoGravity = .resizeAspectFill
-            layer.addSublayer(playerLayer)
-            looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: d.video))
-            player.isMuted = true
-            scn.backgroundColor = .clear
-            scn.isOpaque = false
+            p.isMuted = true
+            p.actionAtItemEnd = .none
+            // whatever is playing on the phone carries on
+            p.preventsDisplaySleepDuringVideoPlayback = false
+            shot = s
+            player = p
+            backdrop = Backdrop(player: p, scene: s.scene)
+            scn.backgroundColor = .black
             scn.scene = s.scene
             scn.pointOfView = s.camera
             scn.antialiasingMode = .multisampling4X
             scn.rendersContinuously = true
             scn.isPlaying = false
             scn.isUserInteractionEnabled = false
+            ScreenshotMode.ease(scn)
             addSubview(scn)
-            isAccessibilityElement = true
-            accessibilityLabel = "A video of a room with a dinosaur walking through it, added by Cutaway"
-            if ScreenshotMode.on {
-                player.seek(to: CMTime(seconds: Self.stillTime, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
-            } else {
-                player.play()
-            }
-            let l = CADisplayLink(target: self, selector: #selector(tick))
-            l.add(to: .main, forMode: .common)
-            link = l
+            ended = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: p.currentItem, queue: .main) { [weak p] _ in p?.seek(to: .zero) }
+            if ScreenshotMode.on { p.seek(to: CMTime(seconds: ExampleShot.still, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) }
         }
 
         required init?(coder: NSCoder) { fatalError() }
 
-        /// The moment App Store pictures show: mid-roar, the camera on it.
-        static let stillTime = 2.6
+        deinit { if let e = ended { NotificationCenter.default.removeObserver(e) } }
 
-        func stop() { link?.invalidate(); link = nil; player.pause() }
+        func stop() { pulse?.stop(); pulse = nil; player?.pause() }
 
         /// The clip fills the view (cropped to fit); the 3D gets the same crop.
         override func layoutSubviews() {
             super.layoutSubviews()
-            playerLayer.frame = bounds
             scn.frame = bounds
             tick()
         }
 
-        @objc private func tick() {
-            guard let d = data, let s = shot, bounds.width > 0 else { return }
-            var t = player.currentTime().seconds
-            if !t.isFinite { t = 0 }
-            if ScreenshotMode.on { t = Self.stillTime }
+        /// A film nobody can see doesn't need to play: scrolled away, or under another screen.
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window == nil {
+                pulse?.stop(); pulse = nil
+                player?.pause()
+            } else if pulse == nil, player != nil {
+                pulse = Pulse { [weak self] _ in self?.tick() }
+                if !ScreenshotMode.on { player?.play() }
+            }
+        }
+
+        private func tick() {
+            guard let s = shot, bounds.width > 0 else { return }
+            backdrop?.advance()
+            let t = backdrop?.time ?? player?.currentTime().seconds ?? 0
             // aspect fill: the part of the video that shows
-            let v = d.size, b = bounds.size
+            let v = s.data.size, b = bounds.size
             let k = max(b.width / v.width, b.height / v.height)
             let crop = CGRect(x: (v.width - b.width / k) / 2, y: (v.height - b.height / k) / 2, width: b.width / k, height: b.height / k)
-            s.update(time: t, size: b, crop: crop, showHelpers: false)
-            scn.sceneTime = t
+            backdrop?.frame(crop, of: v)
+            s.update(time: t.isFinite ? t : 0, size: b, crop: crop, showHelpers: false)
         }
     }
 }

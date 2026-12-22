@@ -3,8 +3,8 @@ a .usdz for iPhone (AR Quick Look) and a .glb for Android (Scene Viewer), each w
 
     python3 -I tools/web_ar/make_ar.py out_folder trex cow …      (needs bpy and usd-core)
 
-The performance is the creature standing, doing its trick once, and standing again. Sizes are real metres, so it comes
-out room-sized in your room.
+The performance is the creature standing, doing its trick once, and standing again. It comes out room-sized, in metres.
+Add -real to a name (trex-real) for a second pair of files at the size of the real animal.
 """
 import json, math, os, sys
 import bpy
@@ -30,7 +30,8 @@ def bounds():
     return lo, hi
 
 
-def make(id, out):
+def make(wanted, out):
+    id = wanted.removesuffix('-real')
     it = ITEMS[id]
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
@@ -63,7 +64,7 @@ def make(id, out):
     scene.frame_set(1)
     # real size, standing on the floor in the middle, facing out of the screen
     lo, hi = bounds(); size = hi - lo
-    want = it['size'][2] if it['size'][2] > 0 else it['size'][1]
+    want = it['real'] if wanted != id else it['size'][2] if it['size'][2] > 0 else it['size'][1]
     k = want / (size.z if it['size'][2] > 0 else size.y)
     root = bpy.data.objects.new('Creature', None); scene.collection.objects.link(root)
     for o in bpy.data.objects:
@@ -75,11 +76,11 @@ def make(id, out):
         p = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
         if p: p.inputs['Metallic'].default_value = 0; p.inputs['Roughness'].default_value = 0.75
     os.makedirs(out, exist_ok=True)
-    usdz = os.path.join(out, id + '.usdz')
+    usdz = os.path.join(out, wanted + '.usdz')
     bpy.ops.wm.usd_export(filepath=usdz, export_animation=frames > 1, export_armatures=True, export_materials=True, generate_preview_surface=True,
                           export_textures_mode='NEW', convert_orientation=True, export_global_forward_selection='NEGATIVE_Z', export_global_up_selection='Y',
                           root_prim_path='/Creature_root', export_lights=False, export_cameras=False, convert_world_material=False)
-    glb = os.path.join(out, id + '.glb')
+    glb = os.path.join(out, wanted + '.glb')
     bpy.ops.export_scene.gltf(filepath=glb, export_format='GLB', export_animations=frames > 1, export_animation_mode='SCENE', export_frame_range=True,
                               export_force_sampling=True, export_optimize_animation_size=True, export_yup=True, export_cameras=False, export_lights=False)
     return frames / FPS, os.path.getsize(usdz), os.path.getsize(glb)

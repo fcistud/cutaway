@@ -50,12 +50,12 @@ struct HomeView: View {
         Button { openCamera(.open) } label: {
             HeroVideoView()
                 .frame(height: 372)
-                .overlay(alignment: .bottomLeading) {
+                .overlay(alignment: .topLeading) {
                     VStack(alignment: .leading, spacing: 0) {
                         TapeLabel(text: "Put a T. rex in your room.", size: 30)
-                        TapeLabel(text: "Or anything else", size: 30).offset(x: 12, y: -3)
+                        TapeLabel(text: "Or anything else.", size: 30).offset(x: 12, y: -3)
                     }
-                    .padding(.leading, -4).padding(.bottom, 74)
+                    .padding(.leading, -4).padding(.top, 16)
                 }
                 .overlay(alignment: .bottom) {
                     HStack {
@@ -223,20 +223,25 @@ private struct BedSizes: View {
             var beds = names.compactMap { n in all.first { $0.name == n } }
             if beds.count < 3 { beds = Array(all.prefix(4)) }
             guard let big = beds.max(by: { $0.w < $1.w }) else { return }
-            let k = min((size.width - 110) / big.w, (size.height - 40) / big.d)
-            let x0 = (size.width - big.w * k) / 2 - 18, y0 = (size.height - big.d * k) / 2 - 2
+            // lying on its side, so the widths climb up the picture and each has a line to write on
+            let words: CGFloat = 118
+            let k = min((size.width - words - 44) / big.d, (size.height - 34) / big.w)
+            let x0 = (size.width - big.d * k - words) / 2, y1 = (size.height + big.w * k) / 2
             for (i, b) in beds.enumerated().reversed() {
-                let r = CGRect(x: x0, y: y0, width: b.w * k, height: b.d * k), last = i == beds.count - 1
+                let r = CGRect(x: x0, y: y1 - b.w * k, width: b.d * k, height: b.w * k), last = i == beds.count - 1
                 if last { c.fill(Path(r), with: .color(Theme.tape.opacity(0.22))) }
-                c.stroke(Path(r.insetBy(dx: 2.5, dy: 2.5)), with: .color(Theme.tapeDeep), lineWidth: last ? 5 : 3)
+                c.stroke(Path(r.insetBy(dx: 2, dy: 2)), with: .color(Theme.tapeDeep), lineWidth: last ? 5 : 3)
             }
-            // each width, along the bottom edge like marks on a rule
-            for (i, b) in beds.enumerated() {
-                let x = x0 + b.w * k, y = y0 + big.d * k
-                c.stroke(Path { p in p.move(to: CGPoint(x: x - 1, y: y + 2)); p.addLine(to: CGPoint(x: x - 1, y: y + 8)) }, with: .color(Theme.pen), lineWidth: 1.5)
-                c.draw(Text(units == .imperial ? "\(Int((b.w / 0.0254).rounded()))″" : "\(Int((b.w * 100).rounded()))").font(Theme.numbers(15)).foregroundColor(Theme.pen),
-                       at: CGPoint(x: x, y: y + 16), anchor: .center)
-                c.draw(Text(b.name).font(Theme.heading(14)).foregroundColor(Theme.pen), at: CGPoint(x: x + 5, y: y0 + 13 + Double(i) * 17), anchor: .leading)
+            // each size's name and width, level with its edge, spaced so that none touch
+            var free = CGFloat.greatestFiniteMagnitude
+            for b in beds {
+                let edge = y1 - b.w * k + 2, y = min(edge, free - 20), x = x0 + big.d * k + 14
+                free = y
+                c.stroke(Path { p in p.move(to: CGPoint(x: x0 + b.d * k + 1, y: edge)); p.addLine(to: CGPoint(x: x - 5, y: edge)); p.addLine(to: CGPoint(x: x + 1, y: y)) },
+                         with: .color(Theme.pen.opacity(0.5)), lineWidth: 1)
+                let wide = units == .imperial ? "\(Int((b.w / 0.0254).rounded()))″" : "\(Int((b.w * 100).rounded())) cm"
+                c.draw(Text(wide).font(Theme.numbers(17)).foregroundColor(Theme.pen) + Text("  " + b.name).font(Theme.heading(15)).foregroundColor(Theme.pen),
+                       at: CGPoint(x: x + 4, y: y), anchor: .leading)
             }
         }
         .accessibilityHidden(true)

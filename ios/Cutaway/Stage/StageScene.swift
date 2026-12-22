@@ -93,14 +93,14 @@ class StageScene {
     let scene = SCNScene()
     private(set) var props: [UUID: Prop] = [:]
     let effects = EffectsLayer()
-    /// The thing with a ring under it.
+    /// The thing with tape round it.
     var selected: UUID?
 
     var floorY: Float = 0 { didSet { if floorY != oldValue { moveFloor() } } }
     private let sun = SCNNode()
     private let ambient = SCNNode()
     private let floor = SCNNode()
-    private let ring = SCNNode()
+    private let corners = TapeCorners()
     private var shelves: [SCNNode] = []
     private let world = SCNNode()
 
@@ -131,14 +131,8 @@ class StageScene {
         scene.rootNode.addChildNode(ambient)
         light(lumens: 1000, kelvin: 6500)
 
-        let tube = SCNTube(innerRadius: 0.88, outerRadius: 1, height: 0.004)
-        tube.radialSegmentCount = 72
-        let tape = SCNMaterial(); tape.lightingModel = .constant; tape.diffuse.contents = Theme.uiTape
-        tube.materials = [tape]
-        ring.geometry = tube
-        ring.isHidden = true
-        ring.castsShadow = false
-        scene.rootNode.addChildNode(ring)
+        corners.isHidden = true
+        scene.rootNode.addChildNode(corners)
         scene.rootNode.addChildNode(effects.node)
         moveFloor()
     }
@@ -271,7 +265,7 @@ class StageScene {
         let there = pose.size > 0.0005
         p.wrapper.isHidden = !there
         p.contact.isHidden = !there || p.model.hasPrefix("tape:")
-        guard there else { if id == selected { ring.isHidden = true }; return }
+        guard there else { if id == selected { corners.isHidden = true }; return }
         let h = pose.size * p.built.shape.z
         p.wrapper.simdPosition = SIMD3<Float>(pose.at.x, floorY + pose.at.y, pose.at.z)
         p.wrapper.eulerAngles.y = pose.yaw
@@ -290,14 +284,14 @@ class StageScene {
         let shape = p.built.shape * pose.size
         p.contact.simdScale = SIMD3<Float>(max(0.05, shape.x * 1.25), max(0.05, shape.y * 1.15), 1)
         if id == selected {
-            let r = max(0.14, max(shape.x, shape.y) * 0.56)
-            ring.isHidden = false
-            ring.simdPosition = SIMD3<Float>(pose.at.x, floorY + pose.base + 0.005, pose.at.z)
-            ring.simdScale = SIMD3<Float>(r, 1, r)
+            corners.isHidden = false
+            corners.simdPosition = SIMD3<Float>(pose.at.x, floorY + pose.base + 0.005, pose.at.z)
+            corners.eulerAngles.y = pose.yaw
+            corners.lay(width: shape.x, length: shape.y)
         }
     }
 
-    func hideRing() { ring.isHidden = true }
+    func hideCorners() { corners.isHidden = true }
 
     /// A cross of tape on the floor where something has been told to go, gone a moment later.
     func mark(_ p: SIMD3<Float>) {

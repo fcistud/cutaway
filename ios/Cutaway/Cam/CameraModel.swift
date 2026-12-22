@@ -85,7 +85,7 @@ final class CameraModel: ObservableObject {
     private(set) var camera: LiveCamera?
     private let start: CameraStart
     private weak var store: RoomStore?
-    private var link: CADisplayLink?
+    private var pulse: Pulse?
     private var last: CFTimeInterval = 0
     private var greeted = false
     private var touches: StageTouches?
@@ -149,23 +149,19 @@ final class CameraModel: ObservableObject {
     }
 
     private func startClock() {
-        link?.invalidate()
-        let proxy = LinkProxy { [weak self] l in self?.tick(l) }
-        let l = CADisplayLink(target: proxy, selector: #selector(LinkProxy.fire(_:)))
-        l.add(to: .main, forMode: .common)
-        link = l
         last = 0
+        pulse = Pulse { [weak self] l in self?.tick(l) }
     }
 
     func pause() {
         if recording { cancelFilm() }
-        link?.invalidate(); link = nil
+        pulse?.stop(); pulse = nil
         camera?.stop()
         stage.sound.pause()
     }
 
     func resume() {
-        guard camera != nil, link == nil else { return }
+        guard camera != nil, pulse == nil else { return }
         camera?.start(microphone: microphone)
         stage.sound.resume()
         startClock()
@@ -192,8 +188,8 @@ final class CameraModel: ObservableObject {
         }
         stage.scene.light(lumens: now.lumens, kelvin: now.kelvin)
         slow += 1
-        if slow % 20 == 0 {
-            stage.scene.setShelves(c.shelves)
+        if slow % 20 == 1 {
+            know(c)
             if mode == .fit { measureGaps() }
         }
         stage.tick(Float(dt), camera: now.camera, film: recording ? now.film : nil)
@@ -205,6 +201,13 @@ final class CameraModel: ObservableObject {
     }
     private var eye = matrix_identity_float4x4
 
+    /// The walls and furniture found so far.
+    private func know(_ c: LiveCamera) {
+        let shelves = c.shelves
+        stage.scene.setShelves(shelves)
+        stage.space = StageSpace(walls: c.walls, blocks: shelves, floorY: stage.scene.floorY, you: you)
+    }
+
     private var you: SIMD2<Float> { SIMD2<Float>(eye.columns.3.x, eye.columns.3.z) }
     private var looking: SIMD2<Float> {
         let d = SIMD2<Float>(-eye.columns.2.x, -eye.columns.2.z)
@@ -212,10 +215,11 @@ final class CameraModel: ObservableObject {
     }
 
     private func floorFound() {
-        guard let now = camera?.now() else { return }
+        guard let c = camera, let now = c.now() else { return }
         eye = now.camera
         phase = .ready
         stage.scene.face(looking)
+        know(c)
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         guard !greeted else { return }
         greeted = true
@@ -256,34 +260,48 @@ final class CameraModel: ObservableObject {
 
     // MARK: putting things in
 
-    /// The spot in the middle of the picture where something new should stand: on the floor or a table, not on your
-    /// toes and not in the next street.
-    private func spot(for model: String, size: Float? = nil) -> (SIMD2<Float>, Float) {
-        let shape = StageModels.shape(model), s = size ?? StageModels.usualSize(model)
-        let near = shape.y * s / 2 + (s > 1.2 ? 1.1 : 0.7)
+    /// Where something new should stand: near the middle of the picture, on the floor or a table, clear of the walls
+    /// and the furniture, and turned so that you see what it is.
+    private func spot(for model: String) -> (at: SIMD2<Float>, up: Float, yaw: Float) {
+        let shape = StageModels.shape(model), s = StageModels.usualSize(model)
+        var ideal = you + looking * 2
         if let c = camera, c.view.bounds.width > 0,
-           let ray = c.ray(through: CGPoint(x: c.view.bounds.midX, y: c.view.bounds.height * 0.6)),
+           let ray = c.ray(through: CGPoint(x: c.view.bounds.midX, y: c.view.bounds.height * 0.62)),
            let (p, up) = ray.lands(floorY: stage.scene.floorY, shelves: s < 0.7 ? c.shelves : []) {
             let to = SIMD2<Float>(p.x, p.z) - you, d = simd_length(to)
-            if d > 0.05, d < 6 {
-                return d >= near ? (SIMD2<Float>(p.x, p.z), up) : (you + to / d * near, 0)
-            }
-            if d >= 6 { return (you + to / d * 3.2, 0) }
+            // small enough for the table you're pointing at
+            if up > 0, d < 4 { return (SIMD2<Float>(p.x, p.z), up, atan2(-to.x, -to.y)) }
+            if d > 0.05 { ideal = you + to / d * min(d, 3.4) }
         }
-        return (you + looking * max(near, 1.7), 0)
+        let body = StageSpace.Body(halfWidth: shape.x * s / 2, halfLength: shape.y * s / 2, height: shape.z * s, lift: StageModels.usualLift(model))
+        // animals look best from the side a little; people, robots and cardboard face you
+        let long = shape.y > shape.x * 1.4 && Library.item(model) != nil
+        let way: Float = stage.cast.count % 2 == 0 ? 1 : -1
+        let turns: [Float] = long ? [0.7 * way, -0.7 * way, way, -way, 0.35 * way, 0] : [0, 0.3 * way, -0.3 * way]
+        let closest = max(body.halfLength * 0.8, body.halfWidth) + (s > 1.2 ? 1.2 : 0.75)
+        let found = stage.space.spot(for: body, near: ideal, looking: looking, closest: closest, turns: turns, half: halfWidth)
+        return (found.at, 0, found.yaw)
+    }
+
+    /// Half the width of the picture, a metre away.
+    private var halfWidth: Float {
+        guard let c = camera, c.view.bounds.width > 0, let r = c.ray(through: CGPoint(x: c.view.bounds.width, y: c.view.bounds.midY)) else { return 0.38 }
+        let local = eye.inverse * SIMD4<Float>(r.direction.x, r.direction.y, r.direction.z, 0)
+        return local.z < -0.01 ? max(0.2, min(1.2, abs(local.x / local.z))) : 0.38
     }
 
     func add(_ model: String) {
         guard phase == .ready else { return }
-        let (p, up) = spot(for: model)
-        let away = p - you
-        stage.add(model, at: p, lift: up > 0 ? up + StageModels.usualLift(model) : nil, yaw: atan2(-away.x, -away.y))
+        let s = spot(for: model)
+        stage.add(model, at: s.at, lift: s.up > 0 ? s.up + StageModels.usualLift(model) : nil, yaw: s.yaw)
         nextHint()
     }
 
     func play(_ s: StageSetup) {
         guard phase == .ready else { return }
-        stage.start(s, frame: StageFrame(middle: you + looking * s.distance, looking: looking))
+        // a small room brings the stage closer
+        let room = stage.space.ahead(of: you, looking)
+        stage.start(s, frame: StageFrame(middle: you + looking * max(1.3, min(s.distance, room - 0.9)), looking: looking))
         nextHint()
     }
 
@@ -367,7 +385,7 @@ final class CameraModel: ObservableObject {
     private func startFilm() {
         guard phase == .ready, !saving, let c = camera, let store = store else { return }
         did(.film)
-        stage.showsRing = false
+        stage.showsCorners = false
         seconds = 0
         recording = true
         // with the microphone on, the speaker stays quiet: the sounds go straight into the video instead
@@ -380,7 +398,7 @@ final class CameraModel: ObservableObject {
         guard recording, let c = camera else { return }
         recording = false
         saving = true
-        stage.showsRing = true
+        stage.showsCorners = true
         stage.sound.on = soundOn
         UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
         let take = stage.endFilm()
@@ -402,7 +420,7 @@ final class CameraModel: ObservableObject {
 
     private func cancelFilm() {
         recording = false
-        stage.showsRing = true
+        stage.showsCorners = true
         stage.sound.on = soundOn
         stage.cancelFilm()
         camera?.stopFilming(floorY: stage.scene.floorY) { result in
@@ -412,14 +430,14 @@ final class CameraModel: ObservableObject {
 
     func takePhoto() {
         guard phase == .ready, let c = camera else { return }
-        stage.showsRing = false
-        stage.scene.hideRing()
+        stage.showsCorners = false
+        stage.scene.hideCorners()
         stage.sound.play("shutter")
         flash = true
-        // one frame later, so the ring has gone
+        // one frame later, so the tape round it has gone
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
             let image = c.photo()
-            self.stage.showsRing = true
+            self.stage.showsCorners = true
             withAnimation(.easeOut(duration: 0.25)) { self.flash = false }
             if let i = image { self.picture = PhotoTaken(image: i) }
         }
@@ -501,10 +519,34 @@ final class CameraModel: ObservableObject {
     private func set(_ t: TapedSize) {
         guard phase == .ready else { return }
         if let id = taped, stage.actor(id) != nil { stage.swap(id, model: t.model); measureGaps(); return }
-        let (p, _) = spot(for: t.model)
-        let away = p - you
-        taped = stage.add(t.model, at: p, lift: 0, yaw: atan2(-away.x, -away.y), entrance: .there)
-        if let id = taped, let a = stage.actor(id) { place(a, at: p) }
+        let s = taping(t)
+        taped = stage.add(t.model, at: s.at, lift: 0, yaw: s.yaw, entrance: .there)
+        if let id = taped, let a = stage.actor(id) { place(a, at: s.at) }
+    }
+
+    /// Where a size goes first: its back to a wall with room for it, if there's one in view; otherwise in the open.
+    private func taping(_ t: TapedSize) -> (at: SIMD2<Float>, yaw: Float) {
+        let space = stage.space, w = Float(t.width), d = Float(t.depth)
+        let body = StageSpace.Body(halfWidth: w / 2, halfLength: d / 2, height: Float(t.height))
+        let open = space.spot(for: body, near: you + looking * max(1.9, d / 2 + 1.2), looking: looking, closest: max(d, w) / 2 + 0.9, turns: [0, 0.25, -0.25], half: halfWidth)
+        var best = (score: simd_length(space.push(body, at: open.at, yaw: open.yaw, tail: 1)) * 4 + 0.5, at: open.at, yaw: open.yaw)
+        let right = SIMD2<Float>(-looking.y, looking.x)
+        for wall in space.walls {
+            let c = SIMD2<Float>(wall.centre.x, wall.centre.z)
+            let n = simd_dot(you - c, wall.normal) < 0 ? -wall.normal : wall.normal
+            // a wall you're looking at, not the one beside you
+            guard simd_dot(n, looking) < -0.35, wall.width > w * 0.7 else { continue }
+            let along = SIMD2<Float>(-n.y, n.x), reach = max(0, (wall.width - w) / 2)
+            for s in stride(from: -reach, through: reach + 0.001, by: 0.1) {
+                let p = c + along * s + n * (d / 2 + 0.01), to = p - you
+                let ahead = simd_dot(to, looking), across = abs(simd_dot(to, right))
+                guard ahead > d / 2 + 0.6, ahead < 5 else { continue }
+                let over = max(0, across + w / 2 * abs(simd_dot(along, right)) - ahead * halfWidth)
+                let score = simd_length(space.push(body, at: p, yaw: atan2(n.x, n.y), tail: 1)) * 4 + over + across * 0.3
+                if score < best.score { best = (score, p, atan2(n.x, n.y)) }
+            }
+        }
+        return (best.at, best.yaw)
     }
 
     private var snapped = false
@@ -523,41 +565,36 @@ final class CameraModel: ObservableObject {
 
     private func measureGaps() {
         guard let id = taped, let a = stage.actor(id) else { if !gaps.isEmpty { gaps = [] }; return }
-        let new = WallGap.around(a.at, yaw: a.yaw, width: a.shape.x * a.size, depth: a.length, walls: camera?.walls ?? [])
+        let new = WallGap.around(a.at, yaw: a.yaw, width: a.shape.x * a.size, depth: a.length, space: stage.space)
         if new != gaps { gaps = new }
-    }
-
-    private final class LinkProxy: NSObject {
-        let run: (CADisplayLink) -> Void
-        init(_ r: @escaping (CADisplayLink) -> Void) { run = r }
-        @objc func fire(_ l: CADisplayLink) { run(l) }
     }
 }
 
-/// How much floor is left between a taped size and a wall.
+/// How much floor is left between a taped size and the nearest wall or piece of furniture.
 struct WallGap: Equatable, Identifiable {
     enum Side: String { case left = "Left", right = "Right", front = "Front", back = "Back" }
     var side: Side
     var metres: Float
+    /// It's furniture that's in the way, not a wall.
+    var furniture = false
     var id: String { side.rawValue }
 
-    /// Distances from each side to the walls found so far, up to 4 m. Left and right are as you face it.
-    static func around(_ at: SIMD2<Float>, yaw: Float, width: Float, depth: Float, walls: [StageWall]) -> [WallGap] {
+    /// Distances from each side to what has been found so far, up to 4 m. Left and right are as you face it.
+    static func around(_ at: SIMD2<Float>, yaw: Float, width: Float, depth: Float, space: StageSpace) -> [WallGap] {
         let front = SIMD2<Float>(sin(yaw), cos(yaw)), right = SIMD2<Float>(cos(yaw), -sin(yaw))
         var out: [WallGap] = []
-        for (side, dir, half) in [(Side.left, -right, width / 2), (.right, right, width / 2), (.front, front, depth / 2), (.back, -front, depth / 2)] {
-            var best: Float?
-            for w in walls {
-                let c = SIMD2<Float>(w.centre.x, w.centre.z)
-                let facing = simd_dot(dir, w.normal)
-                guard abs(facing) > 0.5 else { continue }
-                let d = simd_dot(c - at, w.normal) / facing
-                guard d > half * 0.5 else { continue }
-                // is that point on the piece of wall that was found?
-                let hit = at + dir * d
-                if simd_length(hit - c) < w.width / 2 + 0.6 { best = min(best ?? .greatestFiniteMagnitude, max(0, d - half)) }
+        for (side, dir, half, across, wide) in [(Side.left, -right, width / 2, front, depth), (.right, right, width / 2, front, depth),
+                                                (.front, front, depth / 2, right, width), (.back, -front, depth / 2, right, width)] {
+            var wall = Float.greatestFiniteMagnitude, thing = Float.greatestFiniteMagnitude
+            // from a few places along that side, starting inside it so that touching counts as no gap
+            for u in [Float(-0.45), -0.2, 0, 0.2, 0.45] {
+                let from = at + across * (u * wide)
+                let d = space.ahead(of: from, dir, limit: half + 4.01)
+                if d < half + 4 { wall = min(wall, max(0, d - half)) }
+                if let f = space.furniture(from: from + dir * (half * 0.7), dir, limit: half * 0.3 + 4) { thing = min(thing, max(0, f - half * 0.3)) }
             }
-            if let b = best, b < 4 { out.append(WallGap(side: side, metres: (b * 100).rounded() / 100)) }
+            let best = min(wall, thing)
+            if best < 4 { out.append(WallGap(side: side, metres: (best * 100).rounded() / 100, furniture: thing < wall)) }
         }
         return out
     }

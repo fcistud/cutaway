@@ -31,7 +31,7 @@ final class LibraryTests: XCTestCase {
     func testDinosaursComeRoomSizedWithTheirRealSizeToHand() throws {
         let rex = try XCTUnwrap(Library.item("trex"))
         XCTAssertLessThan(rex.height, 2.0, "a room-sized T. rex fits under a ceiling")
-        XCTAssertEqual(rex.real ?? 0, 4.0, accuracy: 0.01)
+        XCTAssertEqual(rex.real ?? 0, 5.2, accuracy: 0.01, "4 m at the hip, head up a little higher")
         XCTAssertEqual(rex.lengthPerHeight, 2.14, accuracy: 0.05)
         XCTAssertLessThan(try XCTUnwrap(Library.item("raptor")).real ?? 9, 1, "real velociraptors were turkey-sized")
     }

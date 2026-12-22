@@ -130,24 +130,36 @@ struct FitSheet: View {
     }
 }
 
-/// A standard-size category as a tile: its symbol, name and how many sizes it holds where you are.
+/// A standard-size category as a tile: what it is, its name and how many sizes it holds where you are.
 struct CategoryTile: View {
     var category: SizeCategory
+
+    /// The model that stands for it: the one its sizes are shown with.
+    private var picture: String? {
+        let o = category.options(for: .local).first ?? category.options.first
+        return category.model ?? o.flatMap { Library.model(for: category.kind, width: $0.w, depth: $0.d, height: $0.h) }
+    }
+
     var body: some View {
         let n = category.hasRegions ? category.options(for: .local).count : category.options.count
-        VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: category.symbol)
-                .font(.system(size: 22, weight: .medium))
-                .foregroundStyle(Theme.pen)
-                .frame(height: 26)
-            Text(category.name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.pen)
-                .lineLimit(2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-            Text("\(n) sizes").font(.caption).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 0) {
+            Group {
+                if let m = picture { StickerView(model: m).padding(8) } else {
+                    Image(systemName: category.symbol).font(.system(size: 30, weight: .medium)).foregroundStyle(Theme.pen)
+                }
+            }
+            .frame(maxWidth: .infinity).frame(height: 92)
+            .background(Theme.stage)
+            Rectangle().fill(Theme.pen).frame(height: 1.5)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(category.name).font(Theme.heading(19, relativeTo: .headline)).foregroundStyle(Theme.pen).lineLimit(1).minimumScaleFactor(0.7)
+                Text("\(n) sizes").font(.caption).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 10).padding(.vertical, 7)
         }
-        .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
-        .padding(12)
-        .background(Theme.paper)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .sheetBorder()
+        .accessibilityElement(children: .combine)
     }
 }
 

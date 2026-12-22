@@ -1163,10 +1163,10 @@
     14.398
    ],
    "act": "Roar",
-   "real": 4.0,
+   "real": 5.2,
    "voice": "roar",
    "feet": "step-huge",
-   "fact": "About 12 m long and 4 m tall at the hip. It lived at the very end of the age of dinosaurs, 68 to 66 million years ago.",
+   "fact": "About {12 m} long and {4 m} tall at the hip. It lived at the very end of the age of dinosaurs, 68 to 66 million years ago.",
    "anims": {
     "stand": "stand",
     "walk": "walk",
@@ -1208,7 +1208,7 @@
     5.8892
    ],
    "act": "Screech",
-   "real": 0.5,
+   "real": 0.7,
    "voice": "screech",
    "feet": "step-paw",
    "fact": "The real one was about the size of a turkey and had feathers. The films made it bigger.",
@@ -1256,7 +1256,7 @@
    "real": 3.0,
    "voice": "bellow",
    "feet": "step-huge",
-   "fact": "8 to 9 m long, with a skull longer than most people are tall.",
+   "fact": "{8 to 9 m} long, with a skull longer than most people are tall.",
    "anims": {
     "stand": "stand",
     "walk": "walk",
@@ -1302,7 +1302,7 @@
    "real": 4.0,
    "voice": "bellow",
    "feet": "step-huge",
-   "fact": "Up to 9 m long. It lived about 80 million years before T. rex, so the two never met.",
+   "fact": "Up to {9 m} long. It lived about 80 million years before T. rex, so the two never met.",
    "anims": {
     "stand": "stand",
     "walk": "walk",
@@ -1345,10 +1345,10 @@
     18.9389
    ],
    "act": "Call",
-   "real": 9.0,
+   "real": 5.1,
    "voice": "longcall",
    "feet": "step-huge",
-   "fact": "Around 21 m from nose to tail: about two buses parked end to end.",
+   "fact": "Around {21 m} from nose to tail: about two buses parked end to end.",
    "anims": {
     "stand": "stand",
     "walk": "walk",
@@ -1466,7 +1466,8 @@
      0.771,
      0.971
     ]
-   }
+   },
+   "fact": "Horses can sleep standing up, by locking their legs."
   },
   {
    "id": "cow",
@@ -1517,7 +1518,8 @@
      0.771,
      0.971
     ]
-   }
+   },
+   "fact": "A cow's stomach has four parts, and it spends up to eight hours a day chewing the cud."
   },
   {
    "id": "bull",
@@ -1568,7 +1570,8 @@
      0.771,
      0.971
     ]
-   }
+   },
+   "fact": "Bulls hardly see red. It's the movement of the cape they charge at."
   },
   {
    "id": "alpaca",
@@ -1619,7 +1622,8 @@
      0.8,
      0.975
     ]
-   }
+   },
+   "fact": "Alpacas hum to each other, and a whole herd shares one toilet."
   },
   {
    "id": "deer",
@@ -1667,7 +1671,8 @@
      0.533,
      0.833
     ]
-   }
+   },
+   "fact": "In most kinds of deer only the males have antlers, and they grow a new pair every year."
   },
   {
    "id": "stag",
@@ -1719,7 +1724,8 @@
      0.533,
      0.833
     ]
-   }
+   },
+   "fact": "Antlers grow faster than almost anything else on an animal: up to {2 cm} a day in summer."
   },
   {
    "id": "donkey",
@@ -1770,7 +1776,8 @@
      0.533,
      0.833
     ]
-   }
+   },
+   "fact": "In open desert, a donkey's bray can carry for about {3 km}."
   },
   {
    "id": "fox",
@@ -1818,7 +1825,8 @@
      0.424,
      0.545
     ]
-   }
+   },
+   "fact": "Foxes may use the Earth's magnetic field to aim when they pounce on mice under the snow."
   },
   {
    "id": "wolf",
@@ -1866,7 +1874,8 @@
      0.424,
      0.545
     ]
-   }
+   },
+   "fact": "In open country a wolf's howl can be heard about {10 km} away."
   },
   {
    "id": "husky",
@@ -1918,7 +1927,8 @@
      0.394,
      0.515
     ]
-   }
+   },
+   "fact": "The Chukchi people of Siberia bred huskies to pull light sleds over long distances."
   },
   {
    "id": "shiba",
@@ -1970,7 +1980,8 @@
      0.394,
      0.515
     ]
-   }
+   },
+   "fact": "One of Japan's oldest breeds, protected there as a natural monument since 1936."
   },
   {
    "id": "whale",
@@ -1999,7 +2010,7 @@
    "real": 14.0,
    "voice": "whale",
    "trick": "flip",
-   "fact": "A humpback whale grows to about 14 m, and its song carries for many kilometres.",
+   "fact": "A humpback whale grows to about {14 m}, and its song carries for many kilometres.",
    "anims": {
     "stand": "stand",
     "walk": "walk"
@@ -2032,7 +2043,7 @@
    "real": 4.5,
    "voice": "splash",
    "trick": "flip",
-   "fact": "Usually 3.5 to 5 m long. It has been around for longer than people have.",
+   "fact": "Usually {3.5 to 5 m} long. It has been around for longer than people have.",
    "anims": {
     "stand": "stand",
     "walk": "walk"
@@ -2065,7 +2076,7 @@
    "real": 2.8,
    "voice": "dolphin",
    "trick": "flip",
-   "fact": "Bottlenose dolphins are 2 to 4 m long, and each has its own whistle, a bit like a name.",
+   "fact": "Bottlenose dolphins are {2 to 4 m} long, and each has its own whistle, a bit like a name.",
    "anims": {
     "stand": "stand",
     "walk": "walk"
@@ -2095,10 +2106,10 @@
     0.7,
     1.8
    ],
-   "real": 5.0,
+   "real": 7.0,
    "voice": "bubbles",
    "trick": "flip",
-   "fact": "The giant manta's wings can span 7 m. It eats plankton.",
+   "fact": "The giant manta's wings can span {7 m}. It eats plankton.",
    "anims": {
     "stand": "stand",
     "walk": "walk"
@@ -2134,7 +2145,8 @@
     "walk": "walk",
     "run": "run",
     "act": "act"
-   }
+   },
+   "fact": "Most sharks are born with a full set of teeth, ready to look after themselves."
   },
   {
    "id": "swordfish",
@@ -2166,7 +2178,8 @@
     "walk": "walk",
     "run": "run",
     "act": "act"
-   }
+   },
+   "fact": "It slashes at fish with its sword rather than spearing them."
   },
   {
    "id": "clownfish",
@@ -2194,7 +2207,7 @@
    ],
    "real": 0.1,
    "voice": "bubbles",
-   "fact": "About 10 cm long. It lives among an anemone's stinging tentacles, which don't hurt it.",
+   "fact": "About {10 cm} long. It lives among an anemone's stinging tentacles, which don't hurt it.",
    "anims": {
     "stand": "stand",
     "walk": "walk",
@@ -2232,7 +2245,8 @@
     "walk": "walk",
     "run": "run",
     "act": "act"
-   }
+   },
+   "fact": "Goldfish can remember things for months, not three seconds."
   },
   {
    "id": "koi",
@@ -2264,7 +2278,8 @@
     "walk": "walk",
     "run": "run",
     "act": "act"
-   }
+   },
+   "fact": "Koi are a kind of carp, and some live for more than 50 years."
   },
   {
    "id": "blue-tang",
@@ -2296,7 +2311,8 @@
     "walk": "walk",
     "run": "run",
     "act": "act"
-   }
+   },
+   "fact": "It has a sharp spine on each side of its tail, which is why its family are called surgeonfish."
   },
   {
    "id": "puffer",
@@ -2328,7 +2344,8 @@
     "walk": "walk",
     "run": "run",
     "act": "act"
-   }
+   },
+   "fact": "It gulps water to swell to two or three times its size. Most kinds are poisonous to eat."
   },
   {
    "id": "anglerfish",
@@ -2426,7 +2443,8 @@
     "walk": "walk",
     "run": "run",
     "act": "act"
-   }
+   },
+   "fact": "Piranhas eat plants and scraps as well as fish, and they bark at each other."
   },
   {
    "id": "robot-leela",
@@ -2520,7 +2538,7 @@
   },
   {
    "id": "mech-panda",
-   "name": "Red panda in a robot",
+   "name": "Red panda mech",
    "category": "robots",
    "size": [
     0,
@@ -2565,7 +2583,7 @@
   },
   {
    "id": "mech-frog",
-   "name": "Frog in a robot",
+   "name": "Frog mech",
    "category": "robots",
    "size": [
     0,
@@ -2610,7 +2628,7 @@
   },
   {
    "id": "mech-flamingo",
-   "name": "Flamingo in a robot",
+   "name": "Flamingo mech",
    "category": "robots",
    "size": [
     0,
@@ -2655,7 +2673,7 @@
   },
   {
    "id": "mech-bee",
-   "name": "Bee in a robot",
+   "name": "Bee mech",
    "category": "robots",
    "size": [
     0,
@@ -2987,7 +3005,7 @@
    "real": 0.01,
    "voice": "skitter",
    "feet": "step-paw",
-   "fact": "A real one like this is about 3 cm across, legs and all. Real size makes it that small.",
+   "fact": "A real one like this is about {3 cm} across, legs and all. Real size makes it that small.",
    "tags": [
     "prank"
    ],
@@ -3034,7 +3052,7 @@
    "real": 0.04,
    "voice": "croak",
    "feet": "step-paw",
-   "fact": "Red-eyed tree frogs are 4 to 7 cm long. Real size makes this one fit in your hand.",
+   "fact": "Red-eyed tree frogs are {4 to 7 cm} long. Real size makes this one fit in your hand.",
    "anims": {
     "stand": "stand",
     "walk": "walk",
@@ -3158,7 +3176,7 @@
    ],
    "real": 0.008,
    "voice": "buzz",
-   "fact": "A common wasp is about 15 mm long.",
+   "fact": "A common wasp is about {15 mm} long.",
    "anims": {
     "stand": "stand",
     "walk": "walk",
@@ -3195,7 +3213,8 @@
     "stand": "stand",
     "walk": "walk",
     "act": "act"
-   }
+   },
+   "fact": "Bumblebees shiver to warm up, so they can fly on days too cold for other bees."
   },
   {
    "id": "crab",
@@ -3229,7 +3248,8 @@
     "walk": "walk",
     "act": "act",
     "jump": "jump"
-   }
+   },
+   "fact": "Most crabs walk sideways because their knees only bend that way."
   },
   {
    "id": "bunny",

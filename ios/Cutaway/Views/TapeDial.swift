@@ -176,6 +176,8 @@ final class TapeDialView: UIView, UIScrollViewDelegate {
             let fine = step * Double(scale) > 2.6
             let first = Int(((range.lowerBound + Double((offset - mid) / scale)) / step).rounded(.down)), last = Int(((range.lowerBound + Double((offset + mid) / scale)) / step).rounded(.up))
             let number = UIFont(name: "BarlowCondensed-Bold", size: 21) ?? .boldSystemFont(ofSize: 18)
+            // on a short scale only every second or fifth is numbered
+            let apart = CGFloat(Double(big) * step) * scale, every = [1, 2, 5, 10].first { CGFloat($0) * apart >= 36 } ?? 20
             c.setFillColor(ink.cgColor)
             for i in max(0, first)...max(0, last) {
                 let v = Double(i) * step
@@ -184,7 +186,7 @@ final class TapeDialView: UIView, UIScrollViewDelegate {
                 if !isBig && !isHalf && !fine { continue }
                 let h: CGFloat = isBig ? 20 : (isHalf ? 14 : 8)
                 c.fill(CGRect(x: x(v) - (isBig ? 1 : 0.5), y: 0, width: isBig ? 2 : 1, height: h))
-                if isBig, i > 0 {
+                if isBig, i > 0, (i / big) % every == 0 {
                     let text = units == .imperial ? "\(i / 12)′" : (i % 100 == 0 ? "\(i / 100) m" : "\(i)")
                     let s = NSAttributedString(string: text, attributes: [.font: number, .foregroundColor: ink])
                     let w = s.size().width
@@ -193,11 +195,14 @@ final class TapeDialView: UIView, UIScrollViewDelegate {
             }
             // named marks hang from the bottom edge
             let small = UIFont(name: "BarlowCondensed-SemiBold", size: 14) ?? .systemFont(ofSize: 12, weight: .semibold)
-            for m in marks {
+            var hung: [CGRect] = []
+            for m in marks.sorted(by: { abs(x($0.value) - mid) < abs(x($1.value) - mid) }) {
                 let at = x(m.value)
                 guard at > -120, at < bounds.width + 120 else { continue }
                 let s = NSAttributedString(string: m.label, attributes: [.font: small, .foregroundColor: Theme.uiTape])
                 let size = s.size(), box = CGRect(x: at - size.width / 2 - 6, y: bounds.height - size.height - 3, width: size.width + 12, height: size.height + 3)
+                if hung.contains(where: { $0.insetBy(dx: -4, dy: 0).intersects(box) }) { continue }
+                hung.append(box)
                 ink.setFill()
                 c.fill(box)
                 c.fill(CGRect(x: at - 1, y: box.minY - 5, width: 2, height: 6))
@@ -205,9 +210,9 @@ final class TapeDialView: UIView, UIScrollViewDelegate {
             }
             // the pointer stays put while the tape moves
             UIColor(red: 0.84, green: 0.14, blue: 0.14, alpha: 1).setFill()
-            c.fill(CGRect(x: mid - 1.25, y: 0, width: 2.5, height: bounds.height - (marks.isEmpty ? 0 : 0)))
+            c.fill(CGRect(x: mid - 1.5, y: 0, width: 3, height: 21))
             c.beginPath()
-            c.move(to: CGPoint(x: mid - 7, y: 0)); c.addLine(to: CGPoint(x: mid + 7, y: 0)); c.addLine(to: CGPoint(x: mid, y: 9)); c.closePath()
+            c.move(to: CGPoint(x: mid - 8, y: 0)); c.addLine(to: CGPoint(x: mid + 8, y: 0)); c.addLine(to: CGPoint(x: mid, y: 10)); c.closePath()
             c.fillPath()
         }
     }

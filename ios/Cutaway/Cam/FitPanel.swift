@@ -44,6 +44,7 @@ struct FitPanel: View {
                     toggle("Furniture", "sofa.fill", model.showsFurniture) { model.showsFurniture.toggle() }
                     toggle("All sizes", "square.on.square.dashed", model.showsAllSizes) { model.showsAllSizes.toggle() }
                     toggle("Your size", "ruler", false, onOwnSize)
+                    toggle("From a shop", "link", false) { shopping = true }.accessibilityIdentifier("fit.shop")
                     if let c = model.sizeCategory, c.hasRegions {
                         Menu {
                             Picker("Sizes sold in", selection: $model.region) { ForEach(SizeRegion.allCases) { Text($0.title).tag($0) } }
@@ -53,6 +54,9 @@ struct FitPanel: View {
                 }
             }
             .background(Theme.ink.opacity(0.82))
+        }
+        .sheet(isPresented: $shopping) {
+            ShopImportView(units: units) { p in shopping = false; model.choose(p) }.tint(Theme.accent)
         }
         .onAppear { shown = model.option?.id }
         .onChange(of: model.option) { _, o in if shown != o?.id { shown = o?.id } }

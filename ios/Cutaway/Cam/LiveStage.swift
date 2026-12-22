@@ -15,11 +15,11 @@ final class LiveStage: ObservableObject {
     let scene = StageScene()
     let sound = StageSound()
     @Published private(set) var cast: [Member] = []
-    @Published var selected: UUID? { didSet { if let s = selected { focus = s }; ring() } }
+    @Published var selected: UUID? { didSet { if let s = selected { focus = s }; mark() } }
     /// Whoever listens when you tap the floor or pinch: the last thing you put in or touched, picked or not.
     @Published private(set) var focus: UUID?
-    /// The ring under what's selected; off while filming.
-    var showsRing = true { didSet { ring() } }
+    /// Tape round what's selected; off while filming.
+    var showsCorners = true { didSet { mark() } }
     @Published var effects: [StageEffect] = [] { didSet { scene.effects.set(effects) } }
     @Published private(set) var setup: String?
     private(set) var loops: [String] = []
@@ -41,9 +41,9 @@ final class LiveStage: ObservableObject {
     private var cues: [SoundCue] = []
     private(set) var filmTime: Float?
 
-    private func ring() {
-        scene.selected = showsRing ? selected : nil
-        if scene.selected == nil { scene.hideRing() }
+    private func mark() {
+        scene.selected = showsCorners ? selected : nil
+        if scene.selected == nil { scene.hideCorners() }
     }
 
     func actor(_ id: UUID?) -> StageActor? { id.flatMap { actors[$0] } }
@@ -68,6 +68,10 @@ final class LiveStage: ObservableObject {
         let a = StageActor(id: id, lib: lib, shape: StageModels.shape(model), at: p, lift: lift ?? usual, yaw: yaw,
                            size: size ?? StageModels.usualSize(model), floats: balloon ? true : nil,
                            entrance: entrance ?? (usual > 0 || model.hasPrefix("tape:") ? .pop : .drop))
+        if !model.hasPrefix("tape:"), a.floats || a.lift == 0 {
+            let inside = space.goal(p, from: world.you, a.body)
+            a.place(at: inside + space.push(a.body, at: inside, yaw: yaw))
+        }
         actors[id] = a
         cast.append(Member(id: id, model: model, name: StageModels.name(model)))
         if usual > 0 || balloon { play("pop", gain: 0.8, at: a) }
@@ -147,7 +151,8 @@ final class LiveStage: ObservableObject {
 
     func go(_ id: UUID, to p: SIMD2<Float>) {
         guard let a = actors[id] else { return }
-        a.go(to: p, run: simd_length(p - a.at) > 2.5)
+        // it hurries if it would take a while
+        a.go(to: p, run: simd_length(p - a.at) > max(1, 3.2 * a.cruise(run: false)))
         tap.impactOccurred(intensity: 0.6)
     }
 
@@ -159,6 +164,12 @@ final class LiveStage: ObservableObject {
 
     // MARK: every frame
 
+    /// The walls and furniture found so far, which everyone keeps clear of.
+    var space: StageSpace {
+        get { world.space }
+        set { world.space = newValue }
+    }
+
     /// Moves everything on. `film` is how far into a recording this picture is, if one is being made.
     func tick(_ dt: Float, camera: simd_float4x4, film: Double?) {
         let step = min(0.1, max(0, dt))
@@ -167,6 +178,8 @@ final class LiveStage: ObservableObject {
         let back = camera.columns.2
         let flat = SIMD2<Float>(-back.x, -back.z)
         if simd_length(flat) > 0.05 { world.looking = simd_normalize(flat) }
+        world.space.you = world.you
+        world.space.floorY = scene.floorY
         world.others = actors.values.map { (id: $0.id, at: $0.at, radius: $0.radius) }
         if !waiting.isEmpty { enter() }
         if let f = film {

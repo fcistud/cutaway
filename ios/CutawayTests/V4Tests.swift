@@ -270,10 +270,16 @@ final class StageTests: XCTestCase {
                      StageWall(centre: SIMD3<Float>(-2, 1, 0), normal: SIMD2<Float>(1, 0), width: 3), StageWall(centre: SIMD3<Float>(2, 1, 0), normal: SIMD2<Float>(-1, 0), width: 3)]
         let snapped = try XCTUnwrap(WallGap.nearestBehind(SIMD2<Float>(0.4, -0.35), yaw: 0.2, depth: 2.1, walls: walls))
         XCTAssertEqual(snapped.at.y, -0.45, accuracy: 1e-4); XCTAssertEqual(snapped.yaw, 0, accuracy: 1e-4)
-        let gaps = Dictionary(uniqueKeysWithValues: WallGap.around(snapped.at, yaw: snapped.yaw, width: 1.6, depth: 2.1, walls: walls).map { ($0.side, $0.metres) })
+        let gaps = Dictionary(uniqueKeysWithValues: WallGap.around(snapped.at, yaw: snapped.yaw, width: 1.6, depth: 2.1, space: StageSpace(walls: walls)).map { ($0.side, $0.metres) })
         XCTAssertEqual(gaps[.right] ?? -1, 0.8, accuracy: 0.011); XCTAssertEqual(gaps[.left] ?? -1, 1.6, accuracy: 0.011)
         XCTAssertEqual(gaps[.front] ?? -1, 0.9, accuracy: 0.011); XCTAssertEqual(gaps[.back] ?? -1, 0, accuracy: 0.011)
         XCTAssertNil(WallGap.nearestBehind(SIMD2<Float>(0, 0.4), yaw: 0, depth: 2.1, walls: walls), "too far from the wall to jump to it")
+        // a chest of drawers beside it is nearer than the wall
+        let drawers = StageShelf(centre: SIMD3<Float>(1.7, 0.9, -0.6), width: 0.4, depth: 0.9, yaw: 0)
+        let with = WallGap.around(snapped.at, yaw: snapped.yaw, width: 1.6, depth: 2.1, space: StageSpace(walls: walls, blocks: [drawers]))
+        XCTAssertEqual(with.first { $0.side == .right }?.metres ?? -1, 0.3, accuracy: 0.011)
+        XCTAssertEqual(with.first { $0.side == .right }?.furniture, true)
+        XCTAssertEqual(with.first { $0.side == .left }?.furniture, false)
     }
 
     func testATableHoldsWhatsOnIt() throws {

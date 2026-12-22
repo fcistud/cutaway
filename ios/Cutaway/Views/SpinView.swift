@@ -26,7 +26,7 @@ final class SpinStage: UIView {
     private var id = UUID()
     private var model = ""
     private var wantsPerson = true
-    private var link: CADisplayLink?
+    private var pulse: Pulse?
     private var last: CFTimeInterval = 0
     private var angle: Float = 0.5
     private var held = false
@@ -55,16 +55,15 @@ final class SpinStage: UIView {
         isAccessibilityElement = true
         accessibilityTraits = .button
         accessibilityHint = "Plays its trick"
-        let l = CADisplayLink(target: self, selector: #selector(tick(_:)))
-        l.add(to: .main, forMode: .common)
-        link = l
+        ScreenshotMode.ease(view)
+        pulse = Pulse { [weak self] l in self?.tick(l) }
     }
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override func layoutSubviews() { super.layoutSubviews(); view.frame = bounds }
+    override func layoutSubviews() { super.layoutSubviews(); view.frame = bounds; aim() }
 
-    func stop() { link?.invalidate(); link = nil; sound.stop() }
+    func stop() { pulse?.stop(); pulse = nil; sound.stop() }
 
     func show(_ m: String, size: Float, person p: Bool) {
         wantsPerson = p
@@ -92,15 +91,16 @@ final class SpinStage: UIView {
         let compare = wantsPerson && h < 12 && max(h, l) > 0.25
         person.isHidden = !compare
         person.simdPosition = SIMD3<Float>(-(round + 0.55), 0.85, -round * 0.3)
-        let tall = max(h + a.lift, compare ? 1.75 : 0), wide = compare ? round * 2 + 1.1 : round * 2.1
-        let across = max(tall * 1.12, wide * (bounds.width > 0 ? Float(bounds.height / bounds.width) : 1) * 1.05)
+        // the controls sit over the top corners, so the middle of the view is what has to hold it
+        let tall = max(h + a.lift, compare ? 1.75 : 0), wide = compare ? round * 2 + 1.25 : round * 2.15
+        let across = max(tall * 1.2, wide * (bounds.width > 0 ? Float(bounds.height / bounds.width) : 1) * 1.08)
         let d = across / 2 / tan(17 * .pi / 180)
         let mid = SIMD3<Float>(compare ? -0.42 : 0, tall * 0.48, 0)
         eye.simdPosition = mid + SIMD3<Float>(0, 0.22 * d, d)
         eye.simdLook(at: mid, up: SIMD3<Float>(0, 1, 0), localFront: SIMD3<Float>(0, 0, -1))
     }
 
-    @objc private func tick(_ l: CADisplayLink) {
+    private func tick(_ l: CADisplayLink) {
         guard let a = actor, window != nil else { return }
         let dt = Float(last > 0 ? min(0.1, l.timestamp - last) : 1.0 / 60)
         last = l.timestamp
